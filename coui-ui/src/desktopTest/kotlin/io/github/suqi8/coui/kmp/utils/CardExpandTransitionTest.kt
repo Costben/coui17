@@ -283,4 +283,134 @@ class CardExpandTransitionTest {
         val restored = pixelAt(60, 60)
         assertTrue(restored.red > 0.99f && restored.blue > 0.99f, "p=0 must restore full white, got $restored")
     }
+
+    @Test
+    fun skikoBackdropBlurBleedsSoftlyIntoScaledMarginWithoutHardEdgeOrGrayHalo() = runSkikoComposeUiTest(
+        size = Size(200f, 200f),
+        density = Density(1f),
+    ) {
+        var fillColor by mutableStateOf(Color(0xFFFF6D00))
+
+        setContent {
+            Box(
+                modifier = Modifier
+                    .size(200.dp)
+                    .background(Color.White)
+                    .cardExpandBackdrop(
+                        active = { true },
+                        progress = { 1f },
+                        style = CardExpandBackdropStyle(
+                            blurEnabled = true,
+                            maxBlurRadius = CardExpandTransitionDefaults.BackdropBlurMaxRadius,
+                            minScale = CardExpandTransitionDefaults.BACKDROP_MIN_SCALE,
+                            blurScrimMaxAlpha = 0f,
+                        ),
+                    ),
+            ) {
+                Box(Modifier.size(200.dp).background(fillColor))
+            }
+        }
+        waitForIdle()
+
+        val orangeMap = onRoot().captureToImage().toPixelMap()
+        val center = orangeMap[100, 100]
+        val outerMarginLeft = orangeMap[4, 100]
+        val outerMarginRight = orangeMap[195, 100]
+        assertTrue(center.red > 0.95f && center.blue < 0.10f, "center should stay saturated orange, got $center")
+        // Orange blur must softly bleed into the outer 5% margin (x=4 and x=195) instead of a crisp white cut.
+        assertTrue(
+            outerMarginLeft.blue in 0.15f..0.85f && outerMarginLeft.red > 0.95f,
+            "left 5% margin should receive soft orange blur bleed, got $outerMarginLeft",
+        )
+        assertTrue(
+            outerMarginRight.blue in 0.15f..0.85f && outerMarginRight.red > 0.95f,
+            "right 5% margin should receive soft orange blur bleed, got $outerMarginRight",
+        )
+        // Verify smooth gradient across the 90% boundary (x = 10) with no sharp cliff.
+        val sampleXs = listOf(6, 8, 10, 12, 14)
+        for (i in 0 until sampleXs.lastIndex) {
+            val leftBlue = orangeMap[sampleXs[i], 100].blue
+            val rightBlue = orangeMap[sampleXs[i + 1], 100].blue
+            val stepDelta = kotlin.math.abs(leftBlue - rightBlue)
+            assertTrue(
+                stepDelta < 0.18f,
+                "expected gradual blur transition across 90% boundary at x=${sampleXs[i]}->${sampleXs[i + 1]}, delta=$stepDelta",
+            )
+        }
+
+        // White-on-white must remain pure white across the 90% boundary (no gray/dark premultiplied halo).
+        fillColor = Color.White
+        waitForIdle()
+        val whiteMap = onRoot().captureToImage().toPixelMap()
+        for (x in listOf(4, 10, 100, 190, 195)) {
+            val px = whiteMap[x, 100]
+            assertTrue(
+                px.red > 0.99f && px.green > 0.99f && px.blue > 0.99f,
+                "white-on-white boundary at x=$x must not turn gray, got $px",
+            )
+        }
+    }
+
+    @Test
+    fun downscaledBackdropBlurBleedsSoftlyIntoScaledMarginWithoutHardEdgeOrGrayHalo() = runSkikoComposeUiTest(
+        size = Size(200f, 200f),
+        density = Density(1f),
+    ) {
+        var fillColor by mutableStateOf(Color(0xFFFF6D00))
+
+        setContent {
+            Box(
+                modifier = Modifier
+                    .size(200.dp)
+                    .background(Color.White)
+                    .cardExpandDownscaledBackdrop(
+                        active = { true },
+                        progress = { 1f },
+                        maxBlurRadiusPx = 30f,
+                        minScale = CardExpandTransitionDefaults.BACKDROP_MIN_SCALE,
+                        scrimColor = CardExpandTransitionDefaults.BackdropBlurScrimColor,
+                        scrimMaxAlpha = 0f,
+                    ),
+            ) {
+                Box(Modifier.size(200.dp).background(fillColor))
+            }
+        }
+        waitForIdle()
+
+        val orangeMap = onRoot().captureToImage().toPixelMap()
+        val center = orangeMap[100, 100]
+        val outerMarginLeft = orangeMap[4, 100]
+        val outerMarginRight = orangeMap[195, 100]
+        assertTrue(center.red > 0.95f && center.blue < 0.10f, "center should stay saturated orange, got $center")
+        assertTrue(
+            outerMarginLeft.blue in 0.15f..0.85f && outerMarginLeft.red > 0.95f,
+            "left 5% margin should receive soft orange blur bleed in downscaled path, got $outerMarginLeft",
+        )
+        assertTrue(
+            outerMarginRight.blue in 0.15f..0.85f && outerMarginRight.red > 0.95f,
+            "right 5% margin should receive soft orange blur bleed in downscaled path, got $outerMarginRight",
+        )
+        val sampleXs = listOf(6, 8, 10, 12, 14)
+        for (i in 0 until sampleXs.lastIndex) {
+            val leftBlue = orangeMap[sampleXs[i], 100].blue
+            val rightBlue = orangeMap[sampleXs[i + 1], 100].blue
+            val stepDelta = kotlin.math.abs(leftBlue - rightBlue)
+            assertTrue(
+                stepDelta < 0.18f,
+                "expected gradual blur transition across 90% boundary in downscaled path at x=${sampleXs[i]}->${sampleXs[i + 1]}, delta=$stepDelta",
+            )
+        }
+
+        // White-on-white must remain pure white across the 90% boundary (no gray/dark premultiplied halo).
+        fillColor = Color.White
+        waitForIdle()
+        val whiteMap = onRoot().captureToImage().toPixelMap()
+        for (x in listOf(4, 10, 100, 190, 195)) {
+            val px = whiteMap[x, 100]
+            assertTrue(
+                px.red > 0.99f && px.green > 0.99f && px.blue > 0.99f,
+                "downscaled white-on-white boundary at x=$x must not turn gray, got $px",
+            )
+        }
+    }
 }

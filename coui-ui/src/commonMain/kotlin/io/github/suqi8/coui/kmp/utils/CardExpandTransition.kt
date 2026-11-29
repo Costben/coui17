@@ -13,10 +13,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -336,10 +336,22 @@ fun Modifier.cardExpandBackdrop(
         }
         .graphicsLayer {
             if (!active() || !useBlurTier) {
-                transformOrigin = TransformOrigin.Center
+                renderEffect = null
+                return@graphicsLayer
+            }
+            val p = progress().coerceIn(0f, 1f)
+            applyCardExpandBackdropBlur(
+                calculateCardExpandBackdropBlurRadiusPx(
+                    progress = p,
+                    maxBlurRadiusPx = maxBlurRadiusPx,
+                ),
+            )
+        }
+        .graphicsLayer {
+            transformOrigin = TransformOrigin.Center
+            if (!active() || !useBlurTier) {
                 scaleX = 1f
                 scaleY = 1f
-                renderEffect = null
                 return@graphicsLayer
             }
             val p = progress().coerceIn(0f, 1f)
@@ -347,15 +359,8 @@ fun Modifier.cardExpandBackdrop(
                 progress = p,
                 minScale = style.minScale,
             )
-            transformOrigin = TransformOrigin.Center
             scaleX = scale
             scaleY = scale
-            applyCardExpandBackdropBlur(
-                calculateCardExpandBackdropBlurRadiusPx(
-                    progress = p,
-                    maxBlurRadiusPx = maxBlurRadiusPx,
-                ),
-            )
         }
 }
 
@@ -408,21 +413,28 @@ internal fun Modifier.cardExpandDownscaledBackdrop(
             val sx = scaledW / size.width
             val sy = scaledH / size.height
             val targetEffect = createBackdropBlurRenderEffect(blurRadiusPx * ((sx + sy) * 0.5f))
+            blurLayer.setRectOutline(Offset.Zero, Size(scaledW.toFloat(), scaledH.toFloat()))
             blurLayer.clip = true
             if (blurLayer.renderEffect != targetEffect) {
                 blurLayer.renderEffect = targetEffect
             }
             blurLayer.record(size = IntSize(scaledW, scaledH)) {
-                scale(scaleX = sx, scaleY = sy, pivot = Offset.Zero) {
+                withTransform({
+                    if (backdropScale != 1f) {
+                        scale(
+                            scaleX = backdropScale,
+                            scaleY = backdropScale,
+                            pivot = Offset(scaledW * 0.5f, scaledH * 0.5f),
+                        )
+                    }
+                    scale(scaleX = sx, scaleY = sy, pivot = Offset.Zero)
+                }) {
                     this@drawWithContent.drawContent()
                 }
             }
             val invScaleX = size.width / scaledW
             val invScaleY = size.height / scaledH
             withTransform({
-                if (backdropScale != 1f) {
-                    scale(scaleX = backdropScale, scaleY = backdropScale, pivot = center)
-                }
                 scale(scaleX = invScaleX, scaleY = invScaleY, pivot = Offset.Zero)
             }) {
                 drawLayer(blurLayer)
