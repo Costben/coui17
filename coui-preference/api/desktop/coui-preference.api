@@ -64,6 +64,7 @@ public final class io/github/suqi8/coui/kmp/preference/ArrowPreferenceDefaults {
 	public static final field INSTANCE Lio/github/suqi8/coui/kmp/preference/ArrowPreferenceDefaults;
 	public final fun endActionColors (Landroidx/compose/runtime/Composer;I)Lio/github/suqi8/coui/kmp/preference/EndActionColors;
 	public final fun getRedDotEndPadding-D9Ej5fM ()F
+	public final fun getStatusTextEndPadding-D9Ej5fM ()F
 	public final fun getStatusTextMaxWidth-D9Ej5fM ()F
 	public final fun getStatusTextStartPadding-D9Ej5fM ()F
 }

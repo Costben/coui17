@@ -104,6 +104,7 @@ The ArrowPreferenceDefaults object provides default color configuration for the 
 | endActionColors   | EndActionColors   | Returns tint colors used by the trailing arrow icon |
 | StatusTextMaxWidth    | Dp | Widest the status text may get (`coui_preference_status_text_max_width`) |
 | StatusTextStartPadding | Dp | Gap before the status text (`support_preference_widget_focus_jump_margin_start`) |
+| StatusTextEndPadding  | Dp | Gap between the status text and the trailing arrow (`support_preference_image_margin_start`) |
 | RedDotEndPadding      | Dp | Gap between the hint dot and the arrow |
 
 ### Arrow Tint

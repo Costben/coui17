@@ -104,6 +104,7 @@ ArrowPreferenceDefaults 对象提供右侧箭头图标的默认颜色配置。
 | endActionColors   | EndActionColors   | 返回用于右侧箭头图标的着色（tint）配置 |
 | StatusTextMaxWidth    | Dp | 状态文字最大宽度(`coui_preference_status_text_max_width`) |
 | StatusTextStartPadding | Dp | 状态文字前的间距(`support_preference_widget_focus_jump_margin_start`) |
+| StatusTextEndPadding  | Dp | 状态文字与右侧箭头之间的间距(`support_preference_image_margin_start`) |
 | RedDotEndPadding      | Dp | 红点与箭头之间的间距 |
 
 ### 箭头着色说明
