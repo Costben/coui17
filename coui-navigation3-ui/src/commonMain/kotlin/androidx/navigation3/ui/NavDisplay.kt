@@ -36,9 +36,7 @@ import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -51,13 +49,14 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
@@ -737,6 +736,7 @@ fun <T : Any> NavDisplay(
     // allows OverlayScenes to access animatedContentScope even if it's no-op so that
     // LocalNavAnimatedContentScope doesn't need to be nullable
     lateinit var animatedContentScope: AnimatedContentScope
+    val latestDimAmount = rememberUpdatedState(transitionEffects.dimAmount)
 
     transition.AnimatedContent(
         contentKey = { scene -> AnimatedSceneKey(scene) },
@@ -823,38 +823,36 @@ fun <T : Any> NavDisplay(
                     Modifier
                 }
 
+            val dimModifier = Modifier.drawWithContent {
+                drawContent()
+                val current = transition.currentState
+                val target = transition.targetState
+                if (current == target) return@drawWithContent
+                val currentZ = zIndices.getOrElse(AnimatedSceneKey(current)) { 0f }
+                val targetZ = zIndices.getOrElse(AnimatedSceneKey(target)) { 0f }
+                val myZ = zIndices.getOrElse(AnimatedSceneKey(targetScene)) { targetZ }
+                val topZ = maxOf(currentZ, targetZ)
+                if (myZ < topZ) {
+                    val alpha = calculateSceneDimAlpha(
+                        dimAmount = latestDimAmount.value,
+                        fraction = transitionState.fraction,
+                        isSettled = false,
+                        isCurrentScene = targetScene == current,
+                    )
+                    if (alpha > 0f) {
+                        drawRect(color = Color.Black, alpha = alpha)
+                    }
+                }
+            }
+
             Box(
                 modifier =
                     Modifier
                         .then(roundedModifier)
-                        .then(blockInputModifier),
+                        .then(blockInputModifier)
+                        .then(dimModifier),
             ) {
                 targetScene.content()
-
-                if (transitionEffects.dimAmount > 0f && myZIndex < topZIndex) {
-                    val isCurrentScene = targetScene == transition.currentState
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .graphicsLayer {
-                                    val settled =
-                                        transition.currentState == transition.targetState
-                                    alpha = if (!settled) {
-                                        if (isCurrentScene) {
-                                            transitionState.fraction *
-                                                    transitionEffects.dimAmount
-                                        } else {
-                                            (1f - transitionState.fraction) *
-                                                    transitionEffects.dimAmount
-                                        }
-                                    } else {
-                                        0f
-                                    }
-                                }
-                                .background(Color.Black),
-                    )
-                }
             }
         }
     }
@@ -1011,6 +1009,20 @@ private fun flippedPredictivePopTransitionSpec(): ContentTransform =
 
 /** Default easing for navigation animations. */
 private val NavAnimationEasing = NavTransitionEasing(0.8f, 0.95f)
+
+internal fun calculateSceneDimAlpha(
+    dimAmount: Float,
+    fraction: Float,
+    isSettled: Boolean,
+    isCurrentScene: Boolean,
+): Float {
+    if (isSettled) return 0f
+    val clampedDim = dimAmount.coerceIn(0f, 1f)
+    if (clampedDim <= 0f) return 0f
+    val clampedFraction = fraction.coerceIn(0f, 1f)
+    val dimFraction = if (isCurrentScene) clampedFraction else 1f - clampedFraction
+    return clampedDim * dimFraction
+}
 
 internal data class AnimatedSceneKey(val clazz: KClass<*>, val key: Any) {
     constructor(scene: Scene<*>) : this(scene::class, scene.key)

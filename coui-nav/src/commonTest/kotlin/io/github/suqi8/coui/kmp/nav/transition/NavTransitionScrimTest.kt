@@ -5,6 +5,7 @@ package io.github.suqi8.coui.kmp.nav.transition
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import io.github.suqi8.coui.kmp.nav.core.calculateNavScrimAlpha
 import io.github.suqi8.coui.kmp.nav.runtime.NavChange
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,5 +59,16 @@ class NavTransitionScrimTest {
     fun nullScrimParameter_inheritsDefaultCurve() {
         val explicitNull = navGraphicsTransition(scrim = null) { }
         assertEquals(0.5f, explicitNull.scrimFraction(FakeScope(0.5f)))
+    }
+
+    @Test
+    fun navScrimAlpha_clampsBothInputsToUnitRange() {
+        assertEquals(0.5f, calculateNavScrimAlpha(dimAmount = 0.5f, scrimFraction = 1f), 1e-4f)
+        assertEquals(0.25f, calculateNavScrimAlpha(dimAmount = 0.5f, scrimFraction = 0.5f), 1e-4f)
+        assertEquals(0f, calculateNavScrimAlpha(dimAmount = 0.5f, scrimFraction = 0f), 1e-4f)
+        assertEquals(0f, calculateNavScrimAlpha(dimAmount = -0.2f, scrimFraction = 0.5f), 1e-4f)
+        assertEquals(0.5f, calculateNavScrimAlpha(dimAmount = 1.5f, scrimFraction = 0.5f), 1e-4f)
+        assertEquals(0f, calculateNavScrimAlpha(dimAmount = 0.5f, scrimFraction = -0.3f), 1e-4f)
+        assertEquals(0.5f, calculateNavScrimAlpha(dimAmount = 0.5f, scrimFraction = 1.4f), 1e-4f)
     }
 }

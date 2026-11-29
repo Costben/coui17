@@ -6856,6 +6856,8 @@ public final class io/github/suqi8/coui/kmp/utils/PredictiveBackDragTracker {
 public final class io/github/suqi8/coui/kmp/utils/PredictiveBackMotionDefaults {
 	public static final field $stable I
 	public static final field BACK_BLUR_THRESHOLD_PX F
+	public static final field BACK_SCRIM_MAX_ALPHA F
+	public static final field BACK_SCRIM_THRESHOLD_ALPHA F
 	public static final field DRAG_FOLLOW_FACTOR F
 	public static final field FLING_RETURN_STIFFNESS F
 	public static final field INSTANCE Lio/github/suqi8/coui/kmp/utils/PredictiveBackMotionDefaults;
@@ -6871,8 +6873,12 @@ public final class io/github/suqi8/coui/kmp/utils/PredictiveBackMotionDefaults {
 public final class io/github/suqi8/coui/kmp/utils/PredictiveBackMotionKt {
 	public static final fun applyPredictiveBackBlur (Landroidx/compose/ui/graphics/GraphicsLayerScope;F)V
 	public static final fun calculatePredictiveBackBlurRadiusPx (FFFF)F
+	public static final fun calculatePredictiveBackScrimAlpha (FF)F
+	public static synthetic fun calculatePredictiveBackScrimAlpha$default (FFILjava/lang/Object;)F
 	public static final fun isPredictiveBackBlurSupported ()Z
 	public static final fun predictiveBackBackgroundBlur-AGcomas (Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;FFLandroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+	public static final fun predictiveBackBackgroundScrim-xwkQ0AY (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;FJ)Landroidx/compose/ui/Modifier;
+	public static synthetic fun predictiveBackBackgroundScrim-xwkQ0AY$default (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;FJILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 }
 
 public final class io/github/suqi8/coui/kmp/utils/PressFeedbackType : java/lang/Enum {

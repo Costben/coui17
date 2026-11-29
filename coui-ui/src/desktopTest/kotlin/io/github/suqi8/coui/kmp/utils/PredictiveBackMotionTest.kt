@@ -2,11 +2,29 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.suqi8.coui.kmp.utils
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalTestApi::class)
 class PredictiveBackMotionTest {
 
     @Test
@@ -79,5 +97,70 @@ class PredictiveBackMotionTest {
             blurOffsetSpanPx = 480f,
         )
         assertTrue(clamped <= 84f + 1e-3f && clamped >= 84f - 1e-3f)
+    }
+
+    @Test
+    fun scrimAlphaStartsDarkAtZeroProgressAndLightensToTransparent() {
+        assertEquals(0.5f, calculatePredictiveBackScrimAlpha(backProgress = 0f), 1e-4f)
+        assertEquals(0.375f, calculatePredictiveBackScrimAlpha(backProgress = 0.25f), 1e-4f)
+        assertEquals(0.25f, calculatePredictiveBackScrimAlpha(backProgress = 0.5f), 1e-4f)
+        assertEquals(0.1f, calculatePredictiveBackScrimAlpha(backProgress = 0.8f), 1e-4f)
+        assertEquals(0f, calculatePredictiveBackScrimAlpha(backProgress = 1f), 1e-4f)
+
+        // Sub-threshold values collapse cleanly to zero.
+        assertEquals(0f, calculatePredictiveBackScrimAlpha(backProgress = 0.999f), 1e-6f)
+
+        // Out-of-range progress and maxAlpha are clamped to [0f, 1f].
+        assertEquals(0.5f, calculatePredictiveBackScrimAlpha(backProgress = -0.5f), 1e-4f)
+        assertEquals(0f, calculatePredictiveBackScrimAlpha(backProgress = 1.5f), 1e-4f)
+        assertEquals(0.6f, calculatePredictiveBackScrimAlpha(backProgress = 0.4f, maxAlpha = 1.5f), 1e-4f)
+        assertEquals(0f, calculatePredictiveBackScrimAlpha(backProgress = 0.4f, maxAlpha = -0.2f), 1e-4f)
+        assertEquals(0f, calculatePredictiveBackScrimAlpha(backProgress = 0.4f, maxAlpha = 0f), 1e-4f)
+    }
+
+    @Test
+    fun predictiveBackBackgroundScrimDimsAndBrightensWithProgress() = runSkikoComposeUiTest(
+        size = Size(100f, 100f),
+        density = Density(1f),
+    ) {
+        var active by mutableStateOf(false)
+        var progress by mutableFloatStateOf(0f)
+
+        setContent {
+            Box(
+                modifier = Modifier
+                    .size(100.dp)
+                    .background(Color.White)
+                    .predictiveBackBackgroundScrim(
+                        active = { active },
+                        backProgress = { progress },
+                        maxAlpha = 0.5f,
+                    ),
+            )
+        }
+        waitForIdle()
+
+        fun centerRed(): Float {
+            val map = onRoot().captureToImage().toPixelMap()
+            return map[map.width / 2, map.height / 2].red
+        }
+
+        assertTrue(centerRed() > 0.99f, "inactive scrim must keep full brightness")
+
+        active = true
+        progress = 0.2f
+        waitForIdle()
+        val at20 = centerRed()
+        assertTrue(at20 in 0.50f..0.70f, "expected ~0.60 at progress 0.2, got $at20")
+
+        progress = 0.8f
+        waitForIdle()
+        val at80 = centerRed()
+        assertTrue(at80 > at20 + 0.15f && at80 < 0.96f, "expected brighter ~0.90 at progress 0.8, got $at80")
+
+        progress = 1f
+        waitForIdle()
+        val at100 = centerRed()
+        assertTrue(at100 > 0.99f, "completed gesture must restore full brightness, got $at100")
     }
 }
