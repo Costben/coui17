@@ -81,6 +81,51 @@ internal actual fun createBlurRenderEffect(
     return ImageFilter.makeBlur(sigmaX, sigmaY, edgeTreatment.toSkiaFilterTileMode(), null, null).asComposeRenderEffect()
 }
 
+private val backdropClampBlurCache = HashMap<Int, RenderEffect>(64)
+
+internal actual fun createBackdropBlurRenderEffect(radiusPx: Float): RenderEffect {
+    val sigma = if (radiusPx > 0f) radiusPx * 0.57735f + 0.5f else 0f
+    if (sigma <= 0f) {
+        return ImageFilter.makeOffset(0f, 0f, null, null).asComposeRenderEffect()
+    }
+    // Quantize animated fullscreen backdrop blur into coarse sigma buckets and downscale large
+    // radii (0.5x at 8..12px, 0.25x at >=12px) so Skiko/Metal stays 120Hz on 3x Retina displays
+    // with minimal PSO compilation and zero edge darkening (FilterTileMode.CLAMP).
+    val quantizedSigma = when {
+        sigma >= 12f -> kotlin.math.round(sigma / 2f) * 2f
+        sigma >= 8f -> kotlin.math.round(sigma)
+        else -> kotlin.math.round(sigma * 2f) / 2f
+    }.coerceAtLeast(0.5f)
+    val key = (quantizedSigma * 2f).toInt()
+    backdropClampBlurCache[key]?.let { return it }
+    val created = if (quantizedSigma >= 8f) {
+        val scale = if (quantizedSigma >= 12f) 0.25f else 0.5f
+        val invScale = 1f / scale
+        val down = ImageFilter.makeMatrixTransform(
+            Matrix33.makeScale(scale, scale),
+            SamplingMode.LINEAR,
+            null,
+        )
+        val blurred = ImageFilter.makeBlur(
+            quantizedSigma * scale,
+            quantizedSigma * scale,
+            FilterTileMode.CLAMP,
+            down,
+            null,
+        )
+        ImageFilter.makeMatrixTransform(
+            Matrix33.makeScale(invScale, invScale),
+            SamplingMode.LINEAR,
+            blurred,
+        ).asComposeRenderEffect()
+    } else {
+        ImageFilter.makeBlur(quantizedSigma, quantizedSigma, FilterTileMode.CLAMP, null, null).asComposeRenderEffect()
+    }
+    if (backdropClampBlurCache.size >= 64) backdropClampBlurCache.clear()
+    backdropClampBlurCache[key] = created
+    return created
+}
+
 private val unifiedDecalBlurCache = HashMap<Long, RenderEffect>(32)
 
 private fun cachedUnifiedDecalBlurEffect(sigmaX: Float, sigmaY: Float): RenderEffect {

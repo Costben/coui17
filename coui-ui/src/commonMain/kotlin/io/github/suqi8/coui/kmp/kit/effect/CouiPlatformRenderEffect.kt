@@ -50,6 +50,13 @@ internal expect fun createBlurRenderEffect(
     edgeTreatment: TileMode = TileMode.Clamp,
 ): RenderEffect
 
+/**
+ * Creates a clamped fullscreen backdrop blur [RenderEffect] optimized for animating radii (such as
+ * predictive-back or card-expand transitions). On Skiko/Metal, large radii downscale and quantize
+ * into cached buckets so animations stay 120Hz without compiling dozens of Metal PSOs.
+ */
+internal expect fun createBackdropBlurRenderEffect(radiusPx: Float): RenderEffect
+
 /** Chains [outer] after [inner] into a single [RenderEffect]. */
 internal expect fun createChainRenderEffect(outer: RenderEffect, inner: RenderEffect): RenderEffect
 

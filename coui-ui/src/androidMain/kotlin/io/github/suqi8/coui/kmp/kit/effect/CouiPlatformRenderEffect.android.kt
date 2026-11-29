@@ -53,6 +53,13 @@ internal actual fun createBlurRenderEffect(
 ).asComposeRenderEffect()
 
 @RequiresApi(Build.VERSION_CODES.S)
+internal actual fun createBackdropBlurRenderEffect(radiusPx: Float): RenderEffect = AndroidRenderEffect.createBlurEffect(
+    radiusPx,
+    radiusPx,
+    Shader.TileMode.CLAMP,
+).asComposeRenderEffect()
+
+@RequiresApi(Build.VERSION_CODES.S)
 internal actual fun createChainRenderEffect(outer: RenderEffect, inner: RenderEffect): RenderEffect = AndroidRenderEffect.createChainEffect(
     outer.asAndroidRenderEffect(),
     inner.asAndroidRenderEffect(),

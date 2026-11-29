@@ -6692,6 +6692,94 @@ public final class io/github/suqi8/coui/kmp/utils/COUIWindowSizeClass : java/lan
 	public static fun values ()[Lio/github/suqi8/coui/kmp/utils/COUIWindowSizeClass;
 }
 
+public final class io/github/suqi8/coui/kmp/utils/CardExpandBackdropStyle {
+	public static final field $stable I
+	public synthetic fun <init> (ZFFJFJFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ZFFJFJFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2-D9Ej5fM ()F
+	public final fun component3 ()F
+	public final fun component4-0d7_KjU ()J
+	public final fun component5 ()F
+	public final fun component6-0d7_KjU ()J
+	public final fun component7 ()F
+	public final fun copy-CEL2_f8 (ZFFJFJF)Lio/github/suqi8/coui/kmp/utils/CardExpandBackdropStyle;
+	public static synthetic fun copy-CEL2_f8$default (Lio/github/suqi8/coui/kmp/utils/CardExpandBackdropStyle;ZFFJFJFILjava/lang/Object;)Lio/github/suqi8/coui/kmp/utils/CardExpandBackdropStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlurEnabled ()Z
+	public final fun getBlurScrimColor-0d7_KjU ()J
+	public final fun getBlurScrimMaxAlpha ()F
+	public final fun getFallbackScrimColor-0d7_KjU ()J
+	public final fun getFallbackScrimMaxAlpha ()F
+	public final fun getMaxBlurRadius-D9Ej5fM ()F
+	public final fun getMinScale ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/suqi8/coui/kmp/utils/CardExpandTransitionDefaults {
+	public static final field $stable I
+	public static final field BACKDROP_BLUR_SCRIM_MAX_ALPHA F
+	public static final field BACKDROP_BLUR_THRESHOLD_PX F
+	public static final field BACKDROP_CLOSE_DAMPING_RATIO F
+	public static final field BACKDROP_CLOSE_STIFFNESS F
+	public static final field BACKDROP_FALLBACK_DIM_MAX_ALPHA F
+	public static final field BACKDROP_MIN_SCALE F
+	public static final field BACKDROP_OPEN_DAMPING_RATIO F
+	public static final field BACKDROP_OPEN_STIFFNESS F
+	public static final field BACKDROP_SCRIM_THRESHOLD_ALPHA F
+	public static final field CIRCLE_CLOSE_STIFFNESS F
+	public static final field CIRCLE_OPEN_STIFFNESS F
+	public static final field CLOSE_DAMPING_RATIO F
+	public static final field CLOSE_MASK_FADE_END F
+	public static final field CLOSE_MASK_FADE_START F
+	public static final field CLOSE_STIFFNESS F
+	public static final field CLOSE_VISIBILITY_THRESHOLD F
+	public static final field CORNER_BLEND_END F
+	public static final field CORNER_BLEND_START F
+	public static final field INSTANCE Lio/github/suqi8/coui/kmp/utils/CardExpandTransitionDefaults;
+	public static final field LARGE_SCREEN_BACKDROP_CLOSE_STIFFNESS F
+	public static final field LARGE_SCREEN_BACKDROP_OPEN_STIFFNESS F
+	public static final field LARGE_SCREEN_CLOSE_STIFFNESS F
+	public static final field LARGE_SCREEN_OPEN_MASK_FADE_END F
+	public static final field LARGE_SCREEN_OPEN_MASK_FADE_START F
+	public static final field LARGE_SCREEN_OPEN_STIFFNESS F
+	public static final field OPEN_DAMPING_RATIO F
+	public static final field OPEN_MASK_FADE_END F
+	public static final field OPEN_MASK_FADE_START F
+	public static final field OPEN_STIFFNESS F
+	public static final field OPEN_VISIBILITY_THRESHOLD F
+	public final fun backdropCloseSpringSpec (Z)Landroidx/compose/animation/core/SpringSpec;
+	public static synthetic fun backdropCloseSpringSpec$default (Lio/github/suqi8/coui/kmp/utils/CardExpandTransitionDefaults;ZILjava/lang/Object;)Landroidx/compose/animation/core/SpringSpec;
+	public final fun backdropOpenSpringSpec (Z)Landroidx/compose/animation/core/SpringSpec;
+	public static synthetic fun backdropOpenSpringSpec$default (Lio/github/suqi8/coui/kmp/utils/CardExpandTransitionDefaults;ZILjava/lang/Object;)Landroidx/compose/animation/core/SpringSpec;
+	public final fun closeSpringSpec (Z)Landroidx/compose/animation/core/SpringSpec;
+	public static synthetic fun closeSpringSpec$default (Lio/github/suqi8/coui/kmp/utils/CardExpandTransitionDefaults;ZILjava/lang/Object;)Landroidx/compose/animation/core/SpringSpec;
+	public final fun getBackdropBlurMaxRadius-D9Ej5fM ()F
+	public final fun getBackdropBlurScrimColor-0d7_KjU ()J
+	public final fun getBackdropFallbackScrimColor-0d7_KjU ()J
+	public final fun getCardShadowElevation-D9Ej5fM ()F
+	public final fun getDefaultBackdropStyle ()Lio/github/suqi8/coui/kmp/utils/CardExpandBackdropStyle;
+	public final fun getDimOnlyBackdropStyle ()Lio/github/suqi8/coui/kmp/utils/CardExpandBackdropStyle;
+	public final fun openSpringSpec (Z)Landroidx/compose/animation/core/SpringSpec;
+	public static synthetic fun openSpringSpec$default (Lio/github/suqi8/coui/kmp/utils/CardExpandTransitionDefaults;ZILjava/lang/Object;)Landroidx/compose/animation/core/SpringSpec;
+}
+
+public final class io/github/suqi8/coui/kmp/utils/CardExpandTransitionKt {
+	public static final fun applyCardExpandBackdropBlur (Landroidx/compose/ui/graphics/GraphicsLayerScope;F)V
+	public static final fun calculateCardExpandBackdropBlurRadiusPx (FF)F
+	public static final fun calculateCardExpandBackdropScale (FF)F
+	public static synthetic fun calculateCardExpandBackdropScale$default (FFILjava/lang/Object;)F
+	public static final fun calculateCardExpandBackdropScrimAlpha (FF)F
+	public static synthetic fun calculateCardExpandBackdropScrimAlpha$default (FFILjava/lang/Object;)F
+	public static final fun calculateCardExpandCornerBlend (FFF)F
+	public static synthetic fun calculateCardExpandCornerBlend$default (FFFILjava/lang/Object;)F
+	public static final fun calculateCardExpandMaskAlpha (FZZ)F
+	public static synthetic fun calculateCardExpandMaskAlpha$default (FZZILjava/lang/Object;)F
+	public static final fun cardExpandBackdrop (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lio/github/suqi8/coui/kmp/utils/CardExpandBackdropStyle;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+	public static final fun rememberCardExpandBackdropProgress (ZZLandroidx/compose/runtime/Composer;II)Landroidx/compose/runtime/State;
+}
+
 public final class io/github/suqi8/coui/kmp/utils/ComposableSingletons$COUIPopupUtilsKt {
 	public static final field INSTANCE Lio/github/suqi8/coui/kmp/utils/ComposableSingletons$COUIPopupUtilsKt;
 	public fun <init> ()V
