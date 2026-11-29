@@ -31,6 +31,8 @@ internal actual val isAgslEs3Supported: Boolean = false
 
 internal actual val preferFastAnimatingFloatingSurfaces: Boolean = true
 
+internal actual val useDownscaledBackdropBlurLayer: Boolean = false
+
 internal actual fun RuntimeShader.asComposeRenderEffect(inputUniformName: String): RenderEffect = ImageFilter.makeRuntimeShader(
     asSkikoRuntimeShader(),
     inputUniformName,

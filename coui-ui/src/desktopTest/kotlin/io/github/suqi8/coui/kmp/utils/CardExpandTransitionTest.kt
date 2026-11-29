@@ -220,4 +220,67 @@ class CardExpandTransitionTest {
         waitForIdle()
         assertEquals(0f, latestProgress, 1e-3f)
     }
+
+    @Test
+    fun downscaleTiersMatchBlurRadiusThresholds() {
+        assertEquals(1.0f, calculateCardExpandBackdropDownscale(0f), 1e-4f)
+        assertEquals(1.0f, calculateCardExpandBackdropDownscale(9.9f), 1e-4f)
+        assertEquals(0.5f, calculateCardExpandBackdropDownscale(10f), 1e-4f)
+        assertEquals(0.5f, calculateCardExpandBackdropDownscale(19.9f), 1e-4f)
+        assertEquals(0.25f, calculateCardExpandBackdropDownscale(20f), 1e-4f)
+        assertEquals(0.25f, calculateCardExpandBackdropDownscale(120f), 1e-4f)
+    }
+
+    @Test
+    fun downscaledBackdropPathPreservesUniformScrimAndCenteredScaleAcrossAllTiers() = runSkikoComposeUiTest(
+        size = Size(120f, 120f),
+        density = Density(1f),
+    ) {
+        var active by mutableStateOf(false)
+        var progress by mutableFloatStateOf(0f)
+
+        setContent {
+            Box(
+                modifier = Modifier
+                    .size(120.dp)
+                    .background(Color.White)
+                    .cardExpandDownscaledBackdrop(
+                        active = { active },
+                        progress = { progress },
+                        maxBlurRadiusPx = 60f,
+                        minScale = CardExpandTransitionDefaults.BACKDROP_MIN_SCALE,
+                        scrimColor = CardExpandTransitionDefaults.BackdropBlurScrimColor,
+                        scrimMaxAlpha = CardExpandTransitionDefaults.BACKDROP_BLUR_SCRIM_MAX_ALPHA,
+                    ),
+            ) {
+                Box(Modifier.size(120.dp).background(Color.White))
+            }
+        }
+        waitForIdle()
+
+        fun pixelAt(x: Int, y: Int): Color {
+            val map = onRoot().captureToImage().toPixelMap()
+            return map[x, y]
+        }
+
+        assertTrue(pixelAt(60, 60).red > 0.99f, "inactive downscaled backdrop must remain full white")
+
+        // Exercise 1.0x (<10px), 0.5x (10..20px), and 0.25x (>=20px) downscale tiers cleanly without dark edges.
+        active = true
+        for (p in listOf(0.10f, 0.25f, 0.50f)) {
+            progress = p
+            waitForIdle()
+            val center = pixelAt(60, 60)
+            val edge = pixelAt(2, 2)
+            assertTrue(center.blue >= center.red, "cool slate tint expected at p=$p, got $center")
+            assertTrue(center.red < 0.99f && center.red > 0.70f, "valid dim range expected at p=$p, got $center")
+            assertTrue(kotlin.math.abs(edge.red - center.red) < 0.04f, "no dark border edge at p=$p: edge=$edge center=$center")
+        }
+
+        // Bypass at p = 0f restores full white brightness.
+        progress = 0f
+        waitForIdle()
+        val restored = pixelAt(60, 60)
+        assertTrue(restored.red > 0.99f && restored.blue > 0.99f, "p=0 must restore full white, got $restored")
+    }
 }

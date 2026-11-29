@@ -12,15 +12,23 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.kit.effect.createBackdropBlurRenderEffect
 import io.github.suqi8.coui.kmp.kit.effect.isKitRenderEffectSupported
+import io.github.suqi8.coui.kmp.kit.effect.useDownscaledBackdropBlurLayer
+import kotlin.math.roundToInt
 
 /**
  * Default physics and visual parameters for ColorOS 17 card-to-fullscreen seamless container
@@ -303,6 +311,17 @@ fun Modifier.cardExpandBackdrop(
     val scrimColor = if (useBlurTier) style.blurScrimColor else style.fallbackScrimColor
     val scrimMaxAlpha = if (useBlurTier) style.blurScrimMaxAlpha else style.fallbackScrimMaxAlpha
 
+    if (useBlurTier && useDownscaledBackdropBlurLayer) {
+        return cardExpandDownscaledBackdrop(
+            active = active,
+            progress = progress,
+            maxBlurRadiusPx = maxBlurRadiusPx,
+            minScale = style.minScale,
+            scrimColor = scrimColor,
+            scrimMaxAlpha = scrimMaxAlpha,
+        )
+    }
+
     return this
         .drawWithContent {
             drawContent()
@@ -338,4 +357,97 @@ fun Modifier.cardExpandBackdrop(
                 ),
             )
         }
+}
+
+internal fun calculateCardExpandBackdropDownscale(blurRadiusPx: Float): Float = when {
+    blurRadiusPx >= 20f -> 0.25f
+    blurRadiusPx >= 10f -> 0.5f
+    else -> 1.0f
+}
+
+/**
+ * Downscaled offscreen `GraphicsLayer` blur path used on Android API 31+ so fullscreen backdrop
+ * blur renders into a 0.5x/0.25x buffer instead of blurring the full-resolution viewport.
+ */
+@Composable
+internal fun Modifier.cardExpandDownscaledBackdrop(
+    active: () -> Boolean,
+    progress: () -> Float,
+    maxBlurRadiusPx: Float,
+    minScale: Float,
+    scrimColor: Color,
+    scrimMaxAlpha: Float,
+): Modifier {
+    val blurLayer = rememberGraphicsLayer()
+    return drawWithContent {
+        if (!active()) {
+            if (!blurLayer.isReleased && blurLayer.renderEffect != null) {
+                blurLayer.renderEffect = null
+            }
+            drawContent()
+            return@drawWithContent
+        }
+        val p = progress().coerceIn(0f, 1f)
+        val blurRadiusPx = calculateCardExpandBackdropBlurRadiusPx(
+            progress = p,
+            maxBlurRadiusPx = maxBlurRadiusPx,
+        )
+        val backdropScale = calculateCardExpandBackdropScale(
+            progress = p,
+            minScale = minScale,
+        )
+        val canRecordDownscaled = blurRadiusPx > CardExpandTransitionDefaults.BACKDROP_BLUR_THRESHOLD_PX &&
+            !blurLayer.isReleased &&
+            size.width >= 1f &&
+            size.height >= 1f
+
+        if (canRecordDownscaled) {
+            val downscale = calculateCardExpandBackdropDownscale(blurRadiusPx)
+            val scaledW = (size.width * downscale).roundToInt().coerceAtLeast(1)
+            val scaledH = (size.height * downscale).roundToInt().coerceAtLeast(1)
+            val sx = scaledW / size.width
+            val sy = scaledH / size.height
+            val targetEffect = createBackdropBlurRenderEffect(blurRadiusPx * ((sx + sy) * 0.5f))
+            blurLayer.clip = true
+            if (blurLayer.renderEffect != targetEffect) {
+                blurLayer.renderEffect = targetEffect
+            }
+            blurLayer.record(size = IntSize(scaledW, scaledH)) {
+                scale(scaleX = sx, scaleY = sy, pivot = Offset.Zero) {
+                    this@drawWithContent.drawContent()
+                }
+            }
+            val invScaleX = size.width / scaledW
+            val invScaleY = size.height / scaledH
+            withTransform({
+                if (backdropScale != 1f) {
+                    scale(scaleX = backdropScale, scaleY = backdropScale, pivot = center)
+                }
+                scale(scaleX = invScaleX, scaleY = invScaleY, pivot = Offset.Zero)
+            }) {
+                drawLayer(blurLayer)
+            }
+        } else {
+            if (!blurLayer.isReleased && blurLayer.renderEffect != null) {
+                blurLayer.renderEffect = null
+            }
+            if (backdropScale != 1f) {
+                withTransform({
+                    scale(scaleX = backdropScale, scaleY = backdropScale, pivot = center)
+                }) {
+                    this@drawWithContent.drawContent()
+                }
+            } else {
+                drawContent()
+            }
+        }
+
+        val scrimAlpha = calculateCardExpandBackdropScrimAlpha(
+            progress = p,
+            maxAlpha = scrimMaxAlpha,
+        )
+        if (scrimAlpha > 0f) {
+            drawRect(color = scrimColor, alpha = scrimColor.alpha * scrimAlpha)
+        }
+    }
 }
