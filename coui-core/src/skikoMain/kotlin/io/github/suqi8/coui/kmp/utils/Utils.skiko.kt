@@ -6,13 +6,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 
 actual val hasFocusReassignBug: Boolean = false
 
 @Composable
-actual fun getRoundedCorner(): Dp = 0.dp
+actual fun getRoundedCorner(): Dp = platformRoundedCorner()
+
+@Composable
+internal expect fun platformRoundedCorner(): Dp
 
 @Composable
 actual fun RemovePlatformDialogDefaultEffects() {
