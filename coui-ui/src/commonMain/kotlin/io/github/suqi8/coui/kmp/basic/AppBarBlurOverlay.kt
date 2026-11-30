@@ -46,7 +46,6 @@ import io.github.suqi8.coui.kmp.blur.ProgressiveBlur
 import io.github.suqi8.coui.kmp.blur.isBlurEnabled
 import io.github.suqi8.coui.kmp.blur.progressiveTextureBlur
 import io.github.suqi8.coui.kmp.kit.backdrop.CouiBackdrop
-import io.github.suqi8.coui.kmp.kit.effect.preferFastAnimatingFloatingSurfaces
 import io.github.suqi8.coui.kmp.kit.topappbar.CouiTopAppBarDefaults
 import io.github.suqi8.coui.kmp.kit.topappbar.LocalCouiToolbarBackdrop
 import io.github.suqi8.coui.kmp.kit.topappbar.LocalCouiToolbarSampleBlurRadius
@@ -761,19 +760,13 @@ internal fun AppBarMaterial(
                 // buffer only exists while the material is translucent.
                 compositingStrategy = CompositingStrategy.Auto
             }
-            .then(
-                if (preferFastAnimatingFloatingSurfaces) {
-                    Modifier.drawWithContent {
-                        // Keep the blur node attached and its RenderEffects warm at scrollFraction == 0,
-                        // while skipping the offscreen progressive-blur draw work when completely invisible.
-                        if (scrollFraction() > 0.001f) {
-                            drawContent()
-                        }
-                    }
-                } else {
-                    Modifier
-                },
-            )
+            .drawWithContent {
+                // Keep the blur node attached and its RenderEffects warm at scrollFraction == 0,
+                // while skipping the offscreen progressive-blur draw work when completely invisible.
+                if (scrollFraction() > 0.001f) {
+                    drawContent()
+                }
+            }
             .then(effect),
     )
 }
