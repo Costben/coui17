@@ -1301,6 +1301,13 @@ public final class io/github/suqi8/coui/kmp/basic/ComposableSingletons$SnackbarK
 	public final fun getLambda$-961843116$io_github_suqi8_coui_kmp_coui_ui ()Lkotlin/jvm/functions/Function3;
 }
 
+public final class io/github/suqi8/coui/kmp/basic/ComposableSingletons$StickyTwoRowTopAppBarKt {
+	public static final field INSTANCE Lio/github/suqi8/coui/kmp/basic/ComposableSingletons$StickyTwoRowTopAppBarKt;
+	public fun <init> ()V
+	public final fun getLambda$-1485115081$io_github_suqi8_coui_kmp_coui_ui ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1739399056$io_github_suqi8_coui_kmp_coui_ui ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class io/github/suqi8/coui/kmp/basic/ComposableSingletons$TopAppBarKt {
 	public static final field INSTANCE Lio/github/suqi8/coui/kmp/basic/ComposableSingletons$TopAppBarKt;
 	public fun <init> ()V
@@ -1331,6 +1338,13 @@ public final class io/github/suqi8/coui/kmp/basic/ComposableSingletons$TopAppBar
 	public fun <init> ()V
 	public final fun getLambda$1688520326$io_github_suqi8_coui_kmp_coui_ui ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$2042706264$io_github_suqi8_coui_kmp_coui_ui ()Lkotlin/jvm/functions/Function2;
+}
+
+public final class io/github/suqi8/coui/kmp/basic/ComposableSingletons$TwoRowSegmentTopAppBarKt {
+	public static final field INSTANCE Lio/github/suqi8/coui/kmp/basic/ComposableSingletons$TwoRowSegmentTopAppBarKt;
+	public fun <init> ()V
+	public final fun getLambda$1275639893$io_github_suqi8_coui_kmp_coui_ui ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$88494231$io_github_suqi8_coui_kmp_coui_ui ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class io/github/suqi8/coui/kmp/basic/DatePickerDefaults {
@@ -4818,6 +4832,11 @@ public final class io/github/suqi8/coui/kmp/basic/StepperKt {
 	public static final fun Stepper (ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;IIIZLio/github/suqi8/coui/kmp/basic/StepperColors;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class io/github/suqi8/coui/kmp/basic/StickyTwoRowTopAppBarKt {
+	public static final fun StickySegmentTabBarOverlay-fYkS-qs (Ljava/util/List;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;JLio/github/suqi8/coui/kmp/blur/Backdrop;ZFZZLjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function5;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final fun StickyTwoRowBarUnderlay-awseSDI (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;FFJLio/github/suqi8/coui/kmp/blur/Backdrop;ZZLandroidx/compose/runtime/Composer;II)V
+}
+
 public final class io/github/suqi8/coui/kmp/basic/SurfaceDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lio/github/suqi8/coui/kmp/basic/SurfaceDefaults;
@@ -5723,6 +5742,11 @@ public final class io/github/suqi8/coui/kmp/basic/TouchSearchViewKt {
 	public static final fun TouchSearchView (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZZLio/github/suqi8/coui/kmp/basic/TouchSearchViewColors;Ljava/util/Map;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class io/github/suqi8/coui/kmp/basic/TwoRowSegmentTopAppBarKt {
+	public static final fun TwoRowSegmentTopAppBar-6IM5LxQ (Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;FJLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;JLio/github/suqi8/coui/kmp/blur/Backdrop;Lkotlin/jvm/functions/Function0;ZZZZZLjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function5;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun TwoRowTitleBarRow-1WOgKVk (Ljava/lang/String;Landroidx/compose/ui/Modifier;FJLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class io/github/suqi8/coui/kmp/basic/TwoRowTopAppBarDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lio/github/suqi8/coui/kmp/basic/TwoRowTopAppBarDefaults;
@@ -5734,12 +5758,29 @@ public final class io/github/suqi8/coui/kmp/basic/TwoRowTopAppBarDefaults {
 	public final fun getSecondRowBottom-D9Ej5fM ()F
 	public final fun getSecondRowGap-D9Ej5fM ()F
 	public final fun getSecondRowHeight-D9Ej5fM ()F
+	public final fun getSegmentSecondRowHeight-D9Ej5fM ()F
+	public final fun pagerScrollAlpha-uNZK_IA (Landroidx/compose/foundation/pager/PagerState;ILandroidx/compose/ui/unit/Density;FFLkotlin/jvm/functions/Function1;)F
+	public static synthetic fun pagerScrollAlpha-uNZK_IA$default (Lio/github/suqi8/coui/kmp/basic/TwoRowTopAppBarDefaults;Landroidx/compose/foundation/pager/PagerState;ILandroidx/compose/ui/unit/Density;FFLkotlin/jvm/functions/Function1;ILjava/lang/Object;)F
 	public final fun scrollAlpha-4j6BHR0 (FLandroidx/compose/ui/unit/Density;FF)F
 	public static synthetic fun scrollAlpha-4j6BHR0$default (Lio/github/suqi8/coui/kmp/basic/TwoRowTopAppBarDefaults;FLandroidx/compose/ui/unit/Density;FFILjava/lang/Object;)F
+	public final fun scrollPx (Landroidx/compose/foundation/lazy/LazyListState;)F
+	public final fun scrollPx (Landroidx/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridState;)F
+	public final fun segmentBarHeight-5rwHm24 (F)F
+	public static synthetic fun segmentBarHeight-5rwHm24$default (Lio/github/suqi8/coui/kmp/basic/TwoRowTopAppBarDefaults;FILjava/lang/Object;)F
+	public final fun zeroDipCrossfadeBottomAlpha (FF)F
 }
 
 public final class io/github/suqi8/coui/kmp/basic/TwoRowTopAppBarKt {
 	public static final fun TwoRowTopAppBar-VS-hO3I (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;FFJLio/github/suqi8/coui/kmp/blur/Backdrop;FLkotlin/jvm/functions/Function0;ZZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class io/github/suqi8/coui/kmp/basic/TwoStageHeaderCollapseMath {
+	public static final field $stable I
+	public static final field INSTANCE Lio/github/suqi8/coui/kmp/basic/TwoStageHeaderCollapseMath;
+	public final fun collapseDelta (FFF)Lkotlin/Pair;
+	public final fun dockFraction (FFF)F
+	public final fun expandDelta (FF)Lkotlin/Pair;
+	public final fun expandTwoStage (FFF)Lkotlin/Triple;
 }
 
 public final class io/github/suqi8/coui/kmp/color/api/ExtensionsKt {
