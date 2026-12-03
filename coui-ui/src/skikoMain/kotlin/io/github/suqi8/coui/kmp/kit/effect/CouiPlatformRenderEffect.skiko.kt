@@ -31,7 +31,11 @@ internal actual val isAgslEs3Supported: Boolean = false
 
 internal actual val preferFastAnimatingFloatingSurfaces: Boolean = true
 
-internal actual val useDownscaledBackdropBlurLayer: Boolean = false
+internal actual val useDownscaledBackdropBlurLayer: Boolean = true
+
+internal actual val useSharedTopStripBackdropLayer: Boolean = false
+
+internal actual val useDownscaledFloatingMaterialInputLayer: Boolean = false
 
 internal actual fun RuntimeShader.asComposeRenderEffect(inputUniformName: String): RenderEffect = ImageFilter.makeRuntimeShader(
     asSkikoRuntimeShader(),
@@ -125,6 +129,26 @@ internal actual fun createBackdropBlurRenderEffect(radiusPx: Float): RenderEffec
     }
     if (backdropClampBlurCache.size >= 64) backdropClampBlurCache.clear()
     backdropClampBlurCache[key] = created
+    return created
+}
+
+private val backdropDirectClampBlurCache = HashMap<Int, RenderEffect>(64)
+
+internal actual fun createDirectBackdropBlurRenderEffect(radiusPx: Float): RenderEffect {
+    val sigma = if (radiusPx > 0f) radiusPx * 0.57735f + 0.5f else 0f
+    if (sigma <= 0f) {
+        return ImageFilter.makeOffset(0f, 0f, null, null).asComposeRenderEffect()
+    }
+    val quantizedSigma = when {
+        sigma >= 12f -> kotlin.math.round(sigma / 2f) * 2f
+        sigma >= 8f -> kotlin.math.round(sigma)
+        else -> kotlin.math.round(sigma * 2f) / 2f
+    }.coerceAtLeast(0.5f)
+    val key = (quantizedSigma * 2f).toInt()
+    backdropDirectClampBlurCache[key]?.let { return it }
+    val created = ImageFilter.makeBlur(quantizedSigma, quantizedSigma, FilterTileMode.CLAMP, null, null).asComposeRenderEffect()
+    if (backdropDirectClampBlurCache.size >= 64) backdropDirectClampBlurCache.clear()
+    backdropDirectClampBlurCache[key] = created
     return created
 }
 

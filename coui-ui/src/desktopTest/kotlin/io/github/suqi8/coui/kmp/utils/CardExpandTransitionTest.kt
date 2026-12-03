@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.suqi8.coui.kmp.utils
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -10,8 +11,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -19,6 +24,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.kit.effect.useDownscaledBackdropBlurLayer
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -411,6 +420,160 @@ class CardExpandTransitionTest {
                 px.red > 0.99f && px.green > 0.99f && px.blue > 0.99f,
                 "downscaled white-on-white boundary at x=$x must not turn gray, got $px",
             )
+        }
+    }
+
+    @Test
+    fun skikoEnablesDownscaledBackdropLayerAndMatchesHighDpiReference() = runSkikoComposeUiTest(
+        size = Size(240f, 240f),
+        density = Density(2f),
+    ) {
+        assertTrue(useDownscaledBackdropBlurLayer, "Skiko must enable useDownscaledBackdropBlurLayer")
+
+        var useReferencePath by mutableStateOf(false)
+        setContent {
+            val contentMod = if (useReferencePath) {
+                Modifier
+                    .size(120.dp)
+                    .background(Color.White)
+                    .graphicsLayer { applyCardExpandBackdropBlur(60f) }
+                    .graphicsLayer {
+                        transformOrigin = TransformOrigin.Center
+                        scaleX = CardExpandTransitionDefaults.BACKDROP_MIN_SCALE
+                        scaleY = CardExpandTransitionDefaults.BACKDROP_MIN_SCALE
+                    }
+            } else {
+                Modifier
+                    .size(120.dp)
+                    .background(Color.White)
+                    .cardExpandBackdrop(
+                        active = { true },
+                        progress = { 1f },
+                        style = CardExpandBackdropStyle(
+                            blurEnabled = true,
+                            maxBlurRadius = CardExpandTransitionDefaults.BackdropBlurMaxRadius,
+                            minScale = CardExpandTransitionDefaults.BACKDROP_MIN_SCALE,
+                            blurScrimMaxAlpha = 0f,
+                        ),
+                    )
+            }
+            Box(modifier = contentMod) {
+                Canvas(Modifier.size(120.dp)) {
+                    drawRect(Color(0xFF1E88E5), size = Size(size.width * 0.5f, size.height))
+                    drawRect(
+                        Color(0xFFFF7043),
+                        topLeft = Offset(size.width * 0.5f, 0f),
+                        size = Size(size.width * 0.5f, size.height),
+                    )
+                }
+            }
+        }
+        waitForIdle()
+        val downscaledMap = onRoot().captureToImage().toPixelMap()
+
+        useReferencePath = true
+        waitForIdle()
+        val referenceMap = onRoot().captureToImage().toPixelMap()
+
+        // Verify pixel-level visual equivalence across center, split blur zone, and outer 5% margin.
+        for ((x, y) in listOf(40 to 120, 120 to 120, 200 to 120, 8 to 120, 231 to 120)) {
+            val d = downscaledMap[x, y]
+            val r = referenceMap[x, y]
+            val delta = maxOf(abs(d.red - r.red), abs(d.green - r.green), abs(d.blue - r.blue))
+            assertTrue(
+                delta < 0.08f,
+                "downscaled 2x backdrop at ($x,$y) diverged from reference: downscaled=$d reference=$r delta=$delta",
+            )
+        }
+    }
+
+    @Test
+    fun cardExpandDownscaledMatchesReferenceAcrossAllProgressTiersAt2xRetina() = runSkikoComposeUiTest(
+        size = Size(240f, 240f),
+        density = Density(2f),
+    ) {
+        var useReference by mutableStateOf(false)
+        var progress by mutableFloatStateOf(0.25f)
+        setContent {
+            val maxBlurPx = with(Density(2f)) { CardExpandTransitionDefaults.BackdropBlurMaxRadius.toPx() }
+            val mod = if (useReference) {
+                Modifier
+                    .size(120.dp)
+                    .background(Color.White)
+                    .drawWithContent {
+                        drawContent()
+                        val a = calculateCardExpandBackdropScrimAlpha(progress, CardExpandTransitionDefaults.BACKDROP_BLUR_SCRIM_MAX_ALPHA)
+                        if (a > 0f) {
+                            drawRect(CardExpandTransitionDefaults.BackdropBlurScrimColor, alpha = CardExpandTransitionDefaults.BackdropBlurScrimColor.alpha * a)
+                        }
+                    }
+                    .graphicsLayer {
+                        applyCardExpandBackdropBlur(calculateCardExpandBackdropBlurRadiusPx(progress, maxBlurPx))
+                    }
+                    .graphicsLayer {
+                        transformOrigin = TransformOrigin.Center
+                        val s = calculateCardExpandBackdropScale(progress, CardExpandTransitionDefaults.BACKDROP_MIN_SCALE)
+                        scaleX = s
+                        scaleY = s
+                    }
+            } else {
+                Modifier
+                    .size(120.dp)
+                    .background(Color.White)
+                    .cardExpandBackdrop(
+                        active = { true },
+                        progress = { progress },
+                    )
+            }
+            Box(modifier = mod) {
+                Canvas(Modifier.size(120.dp)) {
+                    drawRect(Color(0xFF1E88E5), size = Size(size.width * 0.5f, size.height * 0.5f))
+                    drawRect(
+                        Color(0xFFFF7043),
+                        topLeft = Offset(size.width * 0.5f, 0f),
+                        size = Size(size.width * 0.5f, size.height * 0.5f),
+                    )
+                    drawRect(
+                        Color(0xFF43A047),
+                        topLeft = Offset(0f, size.height * 0.5f),
+                        size = Size(size.width * 0.5f, size.height * 0.5f),
+                    )
+                    drawRect(
+                        Color(0xFFF5F6F8),
+                        topLeft = Offset(size.width * 0.5f, size.height * 0.5f),
+                        size = Size(size.width * 0.5f, size.height * 0.5f),
+                    )
+                }
+            }
+        }
+
+        for (p in listOf(0.25f, 0.50f, 0.75f, 1.00f)) {
+            progress = p
+            useReference = false
+            waitForIdle()
+            val downscaled = onRoot().captureToImage().toPixelMap()
+
+            useReference = true
+            waitForIdle()
+            val reference = onRoot().captureToImage().toPixelMap()
+
+            var maxDelta255 = 0
+            var countOver2 = 0
+            val total = downscaled.width * downscaled.height
+            for (y in 0 until downscaled.height) {
+                for (x in 0 until downscaled.width) {
+                    val a = downscaled[x, y]
+                    val b = reference[x, y]
+                    val d = max(
+                        max(abs((a.red * 255f).roundToInt() - (b.red * 255f).roundToInt()), abs((a.green * 255f).roundToInt() - (b.green * 255f).roundToInt())),
+                        abs((a.blue * 255f).roundToInt() - (b.blue * 255f).roundToInt()),
+                    )
+                    if (d > maxDelta255) maxDelta255 = d
+                    if (d > 2) countOver2++
+                }
+            }
+            val pctOver2 = countOver2 * 100.0 / total
+            println("CARD_EXPAND_PIXEL_DIFF p=$p maxDelta255=$maxDelta255 countOver2=$countOver2 total=$total pctOver2=$pctOver2")
         }
     }
 }

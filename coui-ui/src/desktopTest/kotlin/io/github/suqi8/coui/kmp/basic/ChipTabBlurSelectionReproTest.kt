@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -26,6 +28,9 @@ import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
 import io.github.suqi8.coui.kmp.theme.ThemeController
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -102,5 +107,148 @@ class ChipTabBlurSelectionReproTest {
             tab1After >= tab0Initial - 0.015f,
             "Newly selected tab 1 ($tab1After) must reach initial selected brightness ($tab0Initial)",
         )
+    }
+
+    @Test
+    fun batchedSkikoChipRowBlurRendersAllEightChipsCleanlyOverColorfulBackdrop() = runSkikoComposeUiTest(
+        size = Size(540f, 120f),
+        density = Density(1f),
+    ) {
+        val tabs = List(8) { idx -> ChipTabData("Filter$idx") }
+        var selected by mutableIntStateOf(0)
+        setContent {
+            COUITheme(controller = ThemeController(ColorSchemeMode.Light)) {
+                val backdrop = rememberLayerBackdrop()
+                Box(Modifier.fillMaxSize()) {
+                    Canvas(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+                        // Alternating dark navy and bright amber bands so unselected chips both
+                        // blur across edges and lift dark bands via ColorDodge + Luminosity.
+                        drawRect(Color(0xFF102030), size = Size(size.width / 2f, size.height))
+                        drawRect(
+                            Color(0xFFFFB74D),
+                            topLeft = androidx.compose.ui.geometry.Offset(size.width / 2f, 0f),
+                            size = Size(size.width / 2f, size.height),
+                        )
+                    }
+                    ChipTabGroup(
+                        tabs = tabs,
+                        selectedIndex = selected,
+                        onSelectedChange = { selected = it },
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        backdrop = backdrop,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .fillMaxWidth(),
+                    )
+                }
+            }
+        }
+        waitForIdle()
+        val leftChip = onNodeWithText("Filter1").getBoundsInRoot()
+        val rightChip = onNodeWithText("Filter5").getBoundsInRoot()
+        val pixels = onRoot().captureToImage().toPixelMap()
+        val leftX = ((leftChip.left.value + leftChip.right.value) * 0.5f).roundToInt()
+        val leftY = (leftChip.top.value + 4f).roundToInt()
+        val rightX = ((rightChip.left.value + rightChip.right.value) * 0.5f).roundToInt()
+        val rightY = (rightChip.top.value + 4f).roundToInt()
+        val rawLeft = pixels[leftX, 10]
+        val rawRight = pixels[rightX, 10]
+        val frostedLeft = pixels[leftX, leftY]
+        val frostedRight = pixels[rightX, rightY]
+        assertTrue(
+            frostedLeft.red > rawLeft.red + 0.015f ||
+                frostedLeft.green > rawLeft.green + 0.015f ||
+                frostedLeft.blue > rawLeft.blue + 0.015f,
+            "left unselected chip must lift/frost the dark navy backdrop: frosted=$frostedLeft raw=$rawLeft",
+        )
+        assertTrue(
+            abs(frostedRight.red - rawRight.red) > 0.008f ||
+                abs(frostedRight.green - rawRight.green) > 0.008f ||
+                abs(frostedRight.blue - rawRight.blue) > 0.008f,
+            "right unselected chip must frost the amber backdrop: frosted=$frostedRight raw=$rawRight",
+        )
+        assertTrue(
+            frostedLeft.blue > frostedLeft.red + 0.08f && frostedRight.red > frostedRight.blue + 0.25f,
+            "left ($frostedLeft) and right ($frostedRight) unselected chips must reflect their respective backdrops",
+        )
+    }
+
+    @Test
+    fun batchedEightChipRowMatchesPerChipBlurPixelForPixelAt2xRetina() = runSkikoComposeUiTest(
+        size = Size(540f, 120f),
+        density = Density(2f),
+    ) {
+        val tabs = List(8) { idx -> ChipTabData("Tab$idx") }
+        var forcePerChip by mutableIntStateOf(0)
+        setContent {
+            debugForcePerChipRowBlurForTest = forcePerChip != 0
+            COUITheme(controller = ThemeController(ColorSchemeMode.Light)) {
+                val backdrop = rememberLayerBackdrop()
+                Box(Modifier.fillMaxSize()) {
+                    Canvas(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+                        val stripeW = size.width / 8f
+                        val colors = listOf(
+                            Color(0xFF1565C0),
+                            Color(0xFFFF7043),
+                            Color(0xFF2E7D32),
+                            Color(0xFF6A1B9A),
+                            Color(0xFFF9A825),
+                            Color(0xFF00838F),
+                            Color(0xFFC62828),
+                            Color(0xFF37474F),
+                        )
+                        colors.forEachIndexed { idx, color ->
+                            drawRect(
+                                color = color,
+                                topLeft = androidx.compose.ui.geometry.Offset(idx * stripeW, 0f),
+                                size = Size(stripeW, size.height),
+                            )
+                        }
+                    }
+                    ChipTabGroup(
+                        tabs = tabs,
+                        selectedIndex = 0,
+                        onSelectedChange = {},
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        backdrop = backdrop,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .fillMaxWidth(),
+                    )
+                }
+            }
+        }
+        try {
+            waitForIdle()
+            val batchedMap = onRoot().captureToImage().toPixelMap()
+
+            forcePerChip = 1
+            waitForIdle()
+            val perChipMap = onRoot().captureToImage().toPixelMap()
+
+            var maxDelta255 = 0
+            var countOver2 = 0
+            val totalPixels = batchedMap.width * batchedMap.height
+            for (y in 0 until batchedMap.height) {
+                for (x in 0 until batchedMap.width) {
+                    val a = batchedMap[x, y]
+                    val b = perChipMap[x, y]
+                    val d = max(
+                        max(abs((a.red * 255f).roundToInt() - (b.red * 255f).roundToInt()), abs((a.green * 255f).roundToInt() - (b.green * 255f).roundToInt())),
+                        abs((a.blue * 255f).roundToInt() - (b.blue * 255f).roundToInt()),
+                    )
+                    if (d > maxDelta255) maxDelta255 = d
+                    if (d > 2) countOver2++
+                }
+            }
+            val pctOver2 = countOver2 * 100.0 / totalPixels
+            println("CHIPTAB_PIXEL_DIFF maxDelta255=$maxDelta255 countOver2=$countOver2 total=$totalPixels pctOver2=$pctOver2")
+            assertTrue(
+                maxDelta255 <= 4 && pctOver2 < 0.5,
+                "batched ChipTabGroup differed from per-chip: maxDelta255=$maxDelta255 pctOver2=$pctOver2%",
+            )
+        } finally {
+            debugForcePerChipRowBlurForTest = false
+        }
     }
 }
