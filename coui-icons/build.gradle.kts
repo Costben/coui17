@@ -51,5 +51,10 @@ kotlin {
             api(projects.couiCore)
             implementation(libs.jetbrains.compose.foundation)
         }
+        val desktopTest by getting {
+            dependencies {
+                implementation(kotlin("test"))
+            }
+        }
     }
 }

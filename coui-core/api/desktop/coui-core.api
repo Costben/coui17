@@ -16,9 +16,19 @@ public final class io/github/suqi8/coui/kmp/icon/COUIIcons$Demibold {
 	public static final field INSTANCE Lio/github/suqi8/coui/kmp/icon/COUIIcons$Demibold;
 }
 
+public final class io/github/suqi8/coui/kmp/icon/COUIIcons$DualTone {
+	public static final field $stable I
+	public static final field INSTANCE Lio/github/suqi8/coui/kmp/icon/COUIIcons$DualTone;
+}
+
 public final class io/github/suqi8/coui/kmp/icon/COUIIcons$Light {
 	public static final field $stable I
 	public static final field INSTANCE Lio/github/suqi8/coui/kmp/icon/COUIIcons$Light;
+}
+
+public final class io/github/suqi8/coui/kmp/icon/COUIIcons$Line {
+	public static final field $stable I
+	public static final field INSTANCE Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;
 }
 
 public final class io/github/suqi8/coui/kmp/icon/COUIIcons$Medium {
@@ -34,6 +44,11 @@ public final class io/github/suqi8/coui/kmp/icon/COUIIcons$Normal {
 public final class io/github/suqi8/coui/kmp/icon/COUIIcons$Regular {
 	public static final field $stable I
 	public static final field INSTANCE Lio/github/suqi8/coui/kmp/icon/COUIIcons$Regular;
+}
+
+public final class io/github/suqi8/coui/kmp/icon/COUIIcons$Solid {
+	public static final field $stable I
+	public static final field INSTANCE Lio/github/suqi8/coui/kmp/icon/COUIIcons$Solid;
 }
 
 public final class io/github/suqi8/coui/kmp/utils/Platform : java/lang/Enum {
