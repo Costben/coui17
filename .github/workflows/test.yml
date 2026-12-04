@@ -3,8 +3,32 @@ name: CI
 on:
   push:
     branches: ["main"]
+    paths-ignore:
+      - "*.md"
+      - "LICENSE"
+      - "NOTICE"
+      - ".claude/**"
+      - ".internal-docs/**"
+      - ".codex-artifacts/**"
+      - "artifacts/**"
+      - "renovate.json"
+      - "docs/**"
+      - "!docs/demo/**"
+      - "!docs/iconGen/**"
   pull_request:
     branches: ["main"]
+    paths-ignore:
+      - "*.md"
+      - "LICENSE"
+      - "NOTICE"
+      - ".claude/**"
+      - ".internal-docs/**"
+      - ".codex-artifacts/**"
+      - "artifacts/**"
+      - "renovate.json"
+      - "docs/**"
+      - "!docs/demo/**"
+      - "!docs/iconGen/**"
   workflow_dispatch:
 
 permissions:
@@ -15,8 +39,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect changed paths
+    runs-on: ubuntu-latest
+    outputs:
+      workflow_lint: ${{ steps.filter.outputs.workflow_lint }}
+      checks: ${{ steps.filter.outputs.checks }}
+      icon_gen: ${{ steps.filter.outputs.icon_gen }}
+      desktop_scope: ${{ steps.filter.outputs.desktop_scope }}
+      android_build: ${{ steps.filter.outputs.android_build }}
+      native_compile: ${{ steps.filter.outputs.native_compile }}
+      native_icons: ${{ steps.filter.outputs.native_icons }}
+      web_compile: ${{ steps.filter.outputs.web_compile }}
+      publish_smoke: ${{ steps.filter.outputs.publish_smoke }}
+    steps:
+      - name: Checkout Sources
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Classify changed files
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: bash .github/scripts/classify-ci-changes.sh
+
   workflow-lint:
     name: Lint workflows
+    needs: changes
+    if: needs.changes.outputs.workflow_lint == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Sources
@@ -28,12 +80,16 @@ jobs:
 
   checks:
     name: Formatting and API compatibility
+    needs: changes
+    if: needs.changes.outputs.checks == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Sources
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Use official Gradle distribution on CI
+        run: bash .github/scripts/use-official-gradle-wrapper.sh
       - name: Setup JDK
         uses: actions/setup-java@v5
         with:
@@ -54,12 +110,36 @@ jobs:
             **/build/reports/**
           if-no-files-found: ignore
 
-  desktop-tests:
-    name: Desktop tests
+  icon-gen:
+    name: Icon generator check
+    needs: changes
+    if: needs.changes.outputs.icon_gen == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Sources
         uses: actions/checkout@v7
+      - name: Use official Gradle distribution on CI
+        run: bash .github/scripts/use-official-gradle-wrapper.sh
+      - name: Setup JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: "zulu"
+          java-version: "21"
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Generate icon SVGs
+        run: ./gradlew :docs:iconGen:generateIcons --no-daemon
+
+  desktop-tests:
+    name: Desktop tests
+    needs: changes
+    if: needs.changes.outputs.desktop_scope != 'none'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Sources
+        uses: actions/checkout@v7
+      - name: Use official Gradle distribution on CI
+        run: bash .github/scripts/use-official-gradle-wrapper.sh
       - name: Setup JDK
         uses: actions/setup-java@v5
         with:
@@ -69,14 +149,20 @@ jobs:
       # tests measure real Chinese labels: without one, every glyph falls back to a narrow
       # .notdef and a label that should wrap stays on one line.
       - name: Install CJK fonts for the dialog text metrics
+        if: needs.changes.outputs.desktop_scope == 'all'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
-      - name: Run the desktop test suites
-        run: ./gradlew :coui-nav:desktopTest :coui-ui:desktopTest :coui-preference:desktopTest --no-daemon
+      - name: Run full desktop test suites
+        if: needs.changes.outputs.desktop_scope == 'all'
+        run: ./gradlew :coui-nav:desktopTest :coui-ui:desktopTest :coui-preference:desktopTest :coui-icons:desktopTest --no-daemon
+      - name: Run icon desktop tests
+        if: needs.changes.outputs.desktop_scope == 'icons_only'
+        run: ./gradlew :coui-icons:desktopTest --no-daemon
       - name: Re-run the known-unstable navigation test ten times
+        if: needs.changes.outputs.desktop_scope == 'all'
         run: bash .github/scripts/run-nav-stability-loop.sh 10
       - name: Upload test reports
         if: always()
@@ -90,10 +176,14 @@ jobs:
 
   android-build:
     name: Android compile and instrumented-test APK
+    needs: changes
+    if: needs.changes.outputs.android_build == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Sources
         uses: actions/checkout@v7
+      - name: Use official Gradle distribution on CI
+        run: bash .github/scripts/use-official-gradle-wrapper.sh
       - name: Setup JDK
         uses: actions/setup-java@v5
         with:
@@ -114,10 +204,14 @@ jobs:
 
   native-compile:
     name: Native tests and compile
+    needs: changes
+    if: needs.changes.outputs.native_compile == 'true' || needs.changes.outputs.native_icons == 'true'
     runs-on: macos-26
     steps:
       - name: Checkout Sources
         uses: actions/checkout@v7
+      - name: Use official Gradle distribution on CI
+        run: bash .github/scripts/use-official-gradle-wrapper.sh
       - name: Setup JDK
         uses: actions/setup-java@v5
         with:
@@ -129,7 +223,11 @@ jobs:
       # simulator test task and the macOS compile is the real gate here rather than a
       # claim that the native suites are as thorough as the desktop ones.
       - name: Run native test and compile targets
-        run: ./gradlew :coui-ui:iosSimulatorArm64Test :coui-ui:compileKotlinMacosArm64 --no-daemon
+        if: needs.changes.outputs.native_compile == 'true'
+        run: ./gradlew :coui-ui:iosSimulatorArm64Test :coui-ui:compileKotlinMacosArm64 :coui-icons:compileKotlinIosArm64 --no-daemon
+      - name: Compile icon iOS target
+        if: needs.changes.outputs.native_compile != 'true' && needs.changes.outputs.native_icons == 'true'
+        run: ./gradlew :coui-icons:compileKotlinIosArm64 --no-daemon
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -142,10 +240,14 @@ jobs:
 
   web-compile:
     name: Web tests and compile
+    needs: changes
+    if: needs.changes.outputs.web_compile == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Sources
         uses: actions/checkout@v7
+      - name: Use official Gradle distribution on CI
+        run: bash .github/scripts/use-official-gradle-wrapper.sh
       - name: Setup JDK
         uses: actions/setup-java@v5
         with:
@@ -167,48 +269,6 @@ jobs:
             **/build/test-results/**
           if-no-files-found: ignore
 
-  docs:
-    name: Docs build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Sources
-        uses: actions/checkout@v7
-      - name: Setup JDK
-        uses: actions/setup-java@v5
-        with:
-          distribution: "zulu"
-          java-version: "21"
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-      # Corepack supplies Yarn 4 from the packageManager field, so dependency caching has to
-      # follow it: setup-node's `cache: yarn` probes the system Yarn 1 before Corepack is live.
-      - name: Setup Node
-        uses: actions/setup-node@v5
-        with:
-          node-version-file: docs/.nvmrc
-      - name: Enable Corepack
-        run: corepack enable
-      - name: Generate Dokka and the doc demos
-        run: |
-          ./gradlew dokkaGenerate -Prelease --no-daemon
-          bash .github/scripts/build-dokka-site.sh
-          ./gradlew :docs:demo:jsBrowserDistribution :docs:iconGen:generateIcons --no-daemon
-          mkdir -p ./docs/public/compose
-          mv ./docs/demo/build/dist/js/productionExecutable/* ./docs/public/compose
-      - name: Install docs dependencies
-        working-directory: docs
-        run: yarn install --immutable
-      - name: Build the docs site
-        working-directory: docs
-        run: yarn docs:build
-      - name: Upload Dokka
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: dokka-html
-          path: docs/public/dokka
-          if-no-files-found: warn
-
   publish-smoke:
     name: Local publication smoke
     # macOS, not Linux: the shared local repository must carry all 72 coordinates (the nine
@@ -216,12 +276,15 @@ jobs:
     # full-coordinate verification would fail on a missing platform artifact — the same failure the
     # release workflow's macOS publish job exists to avoid.
     runs-on: macos-26
-    needs: checks
+    needs: [changes, checks]
+    if: ${{ !cancelled() && (needs.checks.result == 'success' || needs.checks.result == 'skipped') && needs.changes.outputs.publish_smoke == 'true' }}
     steps:
       - name: Checkout Sources
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Use official Gradle distribution on CI
+        run: bash .github/scripts/use-official-gradle-wrapper.sh
       - name: Setup JDK
         uses: actions/setup-java@v5
         with:

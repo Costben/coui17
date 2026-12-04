@@ -54,7 +54,7 @@ elif [[ "${BUILD_MODE}" == "android" ]]; then
     tasks+=(":${module}:publishAndroidPublicationToLocalRepository")
   done
   echo "==> 编译并发布本地 Android 快照 (${VERSION}) ..."
-  (cd "${ROOT}" && ./gradlew "${tasks[@]}" -ProllingSnapshot --console=plain)
+  (cd "${ROOT}" && ./gradlew "${tasks[@]}" -ProllingSnapshot -PquickLocal --console=plain)
 fi
 
 if [[ ! -d "${LOCAL_REPO}/${GROUP_PATH}" ]]; then

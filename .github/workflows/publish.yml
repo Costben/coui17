@@ -40,6 +40,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Use official Gradle distribution on CI
+        run: bash .github/scripts/use-official-gradle-wrapper.sh
       - name: Setup JDK
         uses: actions/setup-java@v5
         with:

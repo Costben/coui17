@@ -43,6 +43,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Use official Gradle distribution on CI
+        run: bash .github/scripts/use-official-gradle-wrapper.sh
       - name: Resolve the tag to a commit and derive the release version
         id: resolve
         run: bash .github/scripts/resolve-release-tag.sh "$TAG"
@@ -63,6 +65,8 @@ jobs:
         env:
           EXPECTED_SHA: ${{ needs.resolve.outputs.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - name: Use official Gradle distribution on CI
+        run: bash .github/scripts/use-official-gradle-wrapper.sh
       - name: Prove the release is built from the tagged commit
         run: bash .github/scripts/test-release-tag-resolution.sh
       - name: Setup JDK
@@ -113,6 +117,8 @@ jobs:
         env:
           EXPECTED_SHA: ${{ needs.resolve.outputs.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - name: Use official Gradle distribution on CI
+        run: bash .github/scripts/use-official-gradle-wrapper.sh
       - name: Setup JDK
         uses: actions/setup-java@v5
         with:
@@ -222,6 +228,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ needs.resolve.outputs.sha }}
+      - name: Use official Gradle distribution on CI
+        run: bash .github/scripts/use-official-gradle-wrapper.sh
       - name: Setup JDK
         uses: actions/setup-java@v5
         with:

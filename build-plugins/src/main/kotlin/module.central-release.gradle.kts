@@ -113,6 +113,16 @@ val stageLocal = tasks.register("publishAllToLocalRepository") {
     description = "Publishes every module into the shared local repository for consumption tests"
 }
 
+val publishAndroidLocalQuick = tasks.register("publishAndroidLocalQuick") {
+    group = "publishing"
+    description = "Quickly publishes KMP metadata and Android publications of all modules to the shared local repository without Dokka"
+}
+
+val publishMobileLocalQuick = tasks.register("publishMobileLocalQuick") {
+    group = "publishing"
+    description = "Quickly publishes KMP metadata, Android, and iOS publications of all modules to the shared local repository without Dokka"
+}
+
 val publishGithub = tasks.register("publishAllToGithubPackages") {
     group = "publishing"
     description = "Publishes every module to GitHub Packages (used for main-branch snapshots)"
@@ -323,6 +333,28 @@ gradle.projectsEvaluated {
     }
     stageLocal.configure {
         dependsOn(published.map { "${it.path}:publishAllPublicationsToLocalRepository" })
+    }
+    publishAndroidLocalQuick.configure {
+        dependsOn(
+            published.flatMap {
+                listOf(
+                    "${it.path}:publishKotlinMultiplatformPublicationToLocalRepository",
+                    "${it.path}:publishAndroidPublicationToLocalRepository",
+                )
+            },
+        )
+    }
+    publishMobileLocalQuick.configure {
+        dependsOn(
+            published.flatMap {
+                listOf(
+                    "${it.path}:publishKotlinMultiplatformPublicationToLocalRepository",
+                    "${it.path}:publishAndroidPublicationToLocalRepository",
+                    "${it.path}:publishIosArm64PublicationToLocalRepository",
+                    "${it.path}:publishIosSimulatorArm64PublicationToLocalRepository",
+                )
+            },
+        )
     }
 
     // Every task that actually writes a repository wipes it first. Attaching the clean-up to the

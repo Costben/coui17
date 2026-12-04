@@ -66,13 +66,22 @@ val javadocJar by tasks.registering(Jar::class) {
     archiveClassifier.set("javadoc")
 }
 
+val startTaskNames = gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
+val quickLocalOnly = startTaskNames.isNotEmpty() && startTaskNames.all {
+    it == "publishAndroidLocalQuick" || it == "publishMobileLocalQuick"
+}
+val skipDokka = project.hasProperty("quickLocal") || quickLocalOnly
+
 // Wire the real Dokka HTML output into the javadoc artifact. Without this the module
 // would ship a javadoc jar that contains nothing but a MANIFEST, which Maven Central
-// accepts but which is useless (and is rejected by strict consumers).
-pluginManager.withPlugin("org.jetbrains.dokka") {
-    javadocJar.configure {
-        dependsOn("dokkaGenerate")
-        from(layout.buildDirectory.dir("dokka/html"))
+// accepts but which is useless (and is rejected by strict consumers). Local quick
+// development skips Dokka generation via `-PquickLocal` or `*LocalQuick` tasks.
+if (!skipDokka) {
+    pluginManager.withPlugin("org.jetbrains.dokka") {
+        javadocJar.configure {
+            dependsOn("dokkaGenerate")
+            from(layout.buildDirectory.dir("dokka/html"))
+        }
     }
 }
 
