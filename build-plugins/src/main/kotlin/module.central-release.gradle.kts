@@ -51,6 +51,8 @@ if (localPropertiesFile.exists()) {
 fun credential(name: String) = providers.environmentVariable(name)
     .orElse(providers.provider { localProperties.getProperty(name) ?: "" })
 
+val quickModulesProperty = providers.gradleProperty("quickModules").orNull
+
 val releaseBuild = project.hasProperty("release")
 val prereleaseBuild = project.hasProperty("alpha") || project.hasProperty("beta") || project.hasProperty("rc")
 // Maven Central rejects unsigned artifacts, and it does not care whether the version carries a
@@ -86,6 +88,23 @@ gradle.taskGraph.whenReady {
                 "without -Prelease/-Palpha/-Pbeta/-Prc.",
         )
     }
+    if (quickModulesProperty != null) {
+        val fullRepositoryTasks = setOf(
+            "publishAllToLocalRepository",
+            "verifyLocalPublication",
+            "verifyLocalRepository",
+            "stageMavenCentralRelease",
+            "verifyStagedMavenCentral",
+            "verifyStagedRepository",
+            "publishToMavenCentral",
+        )
+        if (allTasks.any { it.name in fullRepositoryTasks }) {
+            throw GradleException(
+                "-PquickModules is only for incremental local quick publishing (publishAndroidLocalQuick / " +
+                    "publishMobileLocalQuick) and cannot be combined with full-repository tasks.",
+            )
+        }
+    }
 }
 
 // Both shared repositories are wiped before every staging run. Gradle appends timestamped snapshot
@@ -101,6 +120,12 @@ val cleanLocal = tasks.register<Delete>("cleanLocalRepository") {
     group = "publishing"
     description = "Removes the shared local repository consumed by the smoke project"
     delete(localRepoDir)
+}
+
+val cleanQuickLocalModules = tasks.register("cleanQuickLocalModules") {
+    group = "publishing"
+    description = "Removes only the selected -PquickModules artifacts from the shared local repository"
+    outputs.upToDateWhen { false }
 }
 
 val stageSnapshot = tasks.register("stageMavenCentralRelease") {
@@ -288,6 +313,53 @@ gradle.projectsEvaluated {
         .filter { it.plugins.hasPlugin("maven-publish") }
         .sortedBy { it.path }
 
+    val publishedByName = published.associateBy { it.name }
+    val requestedQuickModules = quickModulesProperty?.let { raw ->
+        val parsed = raw.split(",")
+            .map { it.trim().removePrefix(":") }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        if (parsed.isEmpty()) {
+            throw GradleException(
+                "-PquickModules cannot be empty. Available modules: ${publishedByName.keys.joinToString(", ")}",
+            )
+        }
+        val unknown = parsed.filterNot { it in publishedByName }
+        if (unknown.isNotEmpty()) {
+            throw GradleException(
+                "Unknown module(s) in -PquickModules: ${unknown.joinToString(", ")}. " +
+                    "Available modules: ${publishedByName.keys.joinToString(", ")}",
+            )
+        }
+        parsed.map { publishedByName.getValue(it) }
+    }
+    val quickPublished = requestedQuickModules ?: published
+
+    val selectedQuickNames = requestedQuickModules?.map { it.name }.orEmpty()
+    val allPublishedNames = published.map { it.name }.toSet()
+    val localRepoRoot = localRepoDir
+    val groupPath = BuildConfig.LIBRARY_GROUP_ID.replace('.', '/')
+    cleanQuickLocalModules.configure {
+        doLast {
+            if (selectedQuickNames.isEmpty()) {
+                throw GradleException("cleanQuickLocalModules requires -PquickModules=<module1,module2>")
+            }
+            val groupDir = localRepoRoot.get().asFile.resolve(groupPath)
+            if (!groupDir.isDirectory) return@doLast
+            val targets = groupDir.listFiles()?.filter { entry ->
+                entry.isDirectory && selectedQuickNames.any { mod ->
+                    entry.name == mod || (
+                        entry.name.startsWith("$mod-") &&
+                            allPublishedNames.none { other ->
+                                other != mod && (entry.name == other || entry.name.startsWith("$other-"))
+                            }
+                        )
+                }
+            }.orEmpty()
+            targets.forEach { it.deleteRecursively() }
+        }
+    }
+
     // Every coordinate the release must carry, including the per-platform modules Gradle links from
     // the root module through `available-at`. Checking them here is what turns "the nine root
     // coordinates exist" into "no target was silently dropped".
@@ -335,8 +407,11 @@ gradle.projectsEvaluated {
         dependsOn(published.map { "${it.path}:publishAllPublicationsToLocalRepository" })
     }
     publishAndroidLocalQuick.configure {
+        if (requestedQuickModules != null) {
+            dependsOn(cleanQuickLocalModules)
+        }
         dependsOn(
-            published.flatMap {
+            quickPublished.flatMap {
                 listOf(
                     "${it.path}:publishKotlinMultiplatformPublicationToLocalRepository",
                     "${it.path}:publishAndroidPublicationToLocalRepository",
@@ -345,8 +420,11 @@ gradle.projectsEvaluated {
         )
     }
     publishMobileLocalQuick.configure {
+        if (requestedQuickModules != null) {
+            dependsOn(cleanQuickLocalModules)
+        }
         dependsOn(
-            published.flatMap {
+            quickPublished.flatMap {
                 listOf(
                     "${it.path}:publishKotlinMultiplatformPublicationToLocalRepository",
                     "${it.path}:publishAndroidPublicationToLocalRepository",
@@ -362,11 +440,18 @@ gradle.projectsEvaluated {
     // aggregate's publication children — the aggregate has no action of its own, so with
     // `org.gradle.parallel` a clean could run after (or alongside) a publish and delete files that
     // had just been written.
+    val quickModuleProjects = requestedQuickModules?.toSet()
     published.forEach { publishedProject ->
         publishedProject.tasks.withType<PublishToMavenRepository>().configureEach {
             when (repository.name) {
                 "sonatype" -> dependsOn(cleanStaging)
-                "local" -> dependsOn(cleanLocal)
+                "local" -> {
+                    if (quickModuleProjects != null && publishedProject in quickModuleProjects) {
+                        dependsOn(cleanQuickLocalModules)
+                    } else {
+                        dependsOn(cleanLocal)
+                    }
+                }
             }
         }
     }

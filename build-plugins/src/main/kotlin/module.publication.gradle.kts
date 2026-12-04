@@ -68,9 +68,11 @@ val javadocJar by tasks.registering(Jar::class) {
 
 val startTaskNames = gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
 val quickLocalOnly = startTaskNames.isNotEmpty() && startTaskNames.all {
-    it == "publishAndroidLocalQuick" || it == "publishMobileLocalQuick"
+    it == "publishAndroidLocalQuick" ||
+        it == "publishMobileLocalQuick" ||
+        it == "cleanQuickLocalModules"
 }
-val skipDokka = project.hasProperty("quickLocal") || quickLocalOnly
+val skipDokka = project.hasProperty("quickLocal") || project.hasProperty("quickModules") || quickLocalOnly
 
 // Wire the real Dokka HTML output into the javadoc artifact. Without this the module
 // would ship a javadoc jar that contains nothing but a MANIFEST, which Maven Central

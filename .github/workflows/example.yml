@@ -4,14 +4,11 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags:
+      - "v*"
     paths:
-      - "coui-*/**"
       - "example/**"
-      - "build-plugins/**"
-      - "gradle/**"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - "gradle.properties"
+      - ".github/workflows/example.yml"
 
 jobs:
   build:
