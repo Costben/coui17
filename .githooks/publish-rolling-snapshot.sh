@@ -9,9 +9,9 @@
 #   git config core.hooksPath .githooks
 #
 # Run it by hand to publish in the foreground; --force republishes even when no library path changed.
-# Gradle builds the working tree, so uncommitted edits to library sources are published too. The
-# publish wipes build/repository/local first, so an app build running at that moment cannot resolve
-# COUI until it finishes.
+# Gradle builds the working tree, so uncommitted edits to library sources are published too. Full
+# publishes wipe build/repository/local first, whereas incremental module-only changes refresh
+# only the changed modules via `-PquickModules`.
 # Log of background runs: build/rolling-snapshot.log.
 set -euo pipefail
 
@@ -41,28 +41,82 @@ fi
 FORCE=0
 [[ "${1:-}" == "--force" ]] && FORCE=1
 
+has_all_local_modules() {
+  local repo_group="${ROOT}/build/repository/local/io/github/costben/coui17"
+  local module
+  for module in "${MODULES[@]}"; do
+    [[ -d "${repo_group}/${module}/1.2.0-SNAPSHOT" ]] || return 1
+  done
+  return 0
+}
+
 publish_once() {
-  local head last
+  local head last=""
   head="$(git -C "${ROOT}" rev-parse HEAD)"
-  if [[ "${FORCE}" == "0" && -f "${STAMP}" ]]; then
-    last="$(cat "${STAMP}")"
-    if git -C "${ROOT}" cat-file -e "${last}^{commit}" 2>/dev/null \
-      && git -C "${ROOT}" diff --quiet "${last}" "${head}" -- "${LIBRARY_PATHS[@]}"; then
-      echo "== $(date '+%F %T') ${head:0:8}: no library change since ${last:0:8}, skipped"
-      return
+  if [[ -f "${STAMP}" ]]; then
+    local candidate
+    candidate="$(cat "${STAMP}")"
+    if git -C "${ROOT}" cat-file -e "${candidate}^{commit}" 2>/dev/null; then
+      last="${candidate}"
     fi
   fi
 
-  local tasks=()
-  for module in "${MODULES[@]}"; do
-    tasks+=(":${module}:publishKotlinMultiplatformPublicationToLocalRepository")
-    tasks+=(":${module}:publishAndroidPublicationToLocalRepository")
-    tasks+=(":${module}:publishIosArm64PublicationToLocalRepository")
-    tasks+=(":${module}:publishIosSimulatorArm64PublicationToLocalRepository")
-  done
+  if [[ "${FORCE}" == "0" && -n "${last}" ]] \
+    && git -C "${ROOT}" diff --quiet "${last}" "${head}" -- "${LIBRARY_PATHS[@]}"; then
+    echo "== $(date '+%F %T') ${head:0:8}: no library change since ${last:0:8}, skipped"
+    return
+  fi
 
-  echo "== $(date '+%F %T') ${head:0:8}: publishing 1.2.0-SNAPSHOT"
-  (cd "${ROOT}" && ./gradlew "${tasks[@]}" -ProllingSnapshot --console=plain --quiet)
+  local gradle_args=(-ProllingSnapshot --console=plain --quiet)
+  if [[ "${FORCE}" == "0" && -n "${last}" ]] && has_all_local_modules; then
+    local changed_files full_rebuild=0
+    local -a quick_modules=()
+    changed_files="$(git -C "${ROOT}" diff --name-only "${last}" "${head}")"
+    if [[ -n "${changed_files}" ]]; then
+      while IFS= read -r path; do
+        [[ -z "${path}" ]] && continue
+        case "${path}" in
+          coui-core/*|build-plugins/*|gradle/*|settings.gradle.kts|build.gradle.kts|gradle.properties)
+            full_rebuild=1
+            break
+            ;;
+          coui-*/*)
+            local mod="${path%%/*}"
+            local is_published=0 m
+            for m in "${MODULES[@]}"; do
+              if [[ "${m}" == "${mod}" ]]; then
+                is_published=1
+                break
+              fi
+            done
+            if [[ "${is_published}" == "1" ]]; then
+              local seen=0 q
+              for q in "${quick_modules[@]+"${quick_modules[@]}"}"; do
+                if [[ "${q}" == "${mod}" ]]; then
+                  seen=1
+                  break
+                fi
+              done
+              if [[ "${seen}" == "0" ]]; then
+                quick_modules+=("${mod}")
+              fi
+            fi
+            ;;
+        esac
+      done <<< "${changed_files}"
+    else
+      full_rebuild=1
+    fi
+
+    if [[ "${full_rebuild}" == "0" && "${#quick_modules[@]}" -gt 0 && "${#quick_modules[@]}" -lt "${#MODULES[@]}" ]]; then
+      local joined
+      joined="$(IFS=,; echo "${quick_modules[*]}")"
+      gradle_args+=("-PquickModules=${joined}")
+    fi
+  fi
+
+  echo "== $(date '+%F %T') ${head:0:8}: publishing 1.2.0-SNAPSHOT (publishMobileLocalQuick ${gradle_args[*]})"
+  (cd "${ROOT}" && ./gradlew publishMobileLocalQuick "${gradle_args[@]}")
   echo "${head}" >"${STAMP}"
   echo "== $(date '+%F %T') ${head:0:8}: published"
 }
