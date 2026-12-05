@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -18,6 +19,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
@@ -37,14 +39,22 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.basic.Check
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.darkColorScheme
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Hollow square border: center `(12, 12)` stays transparent so it reads as linear/unfilled. */
@@ -467,6 +477,223 @@ class BottomFloatingNavigationBarSlideTest {
         mainClock.autoAdvance = true
         onRoot().performTouchInput { up() }
         waitForIdle()
+    }
+
+    @Test
+    fun customIconOverloadLightsUpCrossfadesAndCommitsOnSlide() = runSkikoComposeUiTest(
+        size = Size(400f, 120f),
+        density = Density(1f),
+    ) {
+        var selected by mutableIntStateOf(0)
+        val clicks = mutableListOf<Int>()
+        val shownStates = mutableMapOf<Int, Boolean>()
+        val selectedAlphas = mutableMapOf<Int, Float>()
+        val unselectedAlphas = mutableMapOf<Int, Float>()
+        setContent {
+            COUITheme(colors = darkColorScheme()) {
+                Box(Modifier.fillMaxSize().background(Color.Blue), contentAlignment = Alignment.BottomCenter) {
+                    BottomFloatingNavigationBar(
+                        modifier = Modifier.testTag("bar"),
+                        containerColor = Color.Blue,
+                        backdrop = null,
+                    ) {
+                        repeat(3) { index ->
+                            if (index == 1) {
+                                BottomFloatingNavigationBarItem(
+                                    selected = selected == index,
+                                    onClick = {
+                                        clicks += index
+                                        selected = index
+                                    },
+                                    icon = LinearSquareIcon,
+                                    selectedIcon = FilledSquareIcon,
+                                    label = "Tab $index",
+                                    modifier = Modifier.testTag("item$index"),
+                                )
+                            } else {
+                                BottomFloatingNavigationBarItem(
+                                    selected = selected == index,
+                                    onClick = {
+                                        clicks += index
+                                        selected = index
+                                    },
+                                    label = "Tab $index",
+                                    modifier = Modifier.testTag("item$index"),
+                                ) { shownSelected, selectedAlpha, unselectedAlpha ->
+                                    shownStates[index] = shownSelected
+                                    selectedAlphas[index] = selectedAlpha
+                                    unselectedAlphas[index] = unselectedAlpha
+                                    Box(
+                                        Modifier
+                                            .size(BottomFloatingNavigationBarDefaults.IconSize)
+                                            .graphicsLayer { alpha = unselectedAlpha }
+                                            .background(Color.Blue),
+                                    )
+                                    Box(
+                                        Modifier
+                                            .size(BottomFloatingNavigationBarDefaults.IconSize)
+                                            .graphicsLayer { alpha = selectedAlpha }
+                                            .background(Color.White),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+
+        assertEquals(true, shownStates[0])
+        assertEquals(false, shownStates[2])
+        assertTrue((selectedAlphas[0] ?: 0f) > 0.99f)
+        assertTrue((unselectedAlphas[2] ?: 0f) > 0.99f)
+        assertTrue(iconCenterBrightness("item0") > 0.7f)
+        assertTrue(iconCenterBrightness("item2") < 0.2f)
+
+        val first = onNodeWithTag("item0").getBoundsInRoot()
+        val third = onNodeWithTag("item2").getBoundsInRoot()
+        val slideY = with(density) { (first.bottom - 2.dp).toPx() }
+        val startX = with(density) { ((first.left + first.right) / 2).toPx() }
+        val endX = with(density) { ((third.left + third.right) / 2).toPx() }
+
+        mainClock.autoAdvance = false
+        onRoot().performTouchInput {
+            down(Offset(startX, slideY))
+            moveTo(Offset(endX, slideY))
+        }
+        mainClock.advanceTimeByFrame()
+
+        assertTrue(clicks.isEmpty(), "slide must not commit before release: $clicks")
+        onNodeWithTag("item2").assertIsSelected()
+        onNodeWithTag("item0").assertIsNotSelected()
+        assertEquals(true, shownStates[2])
+        assertEquals(false, shownStates[0])
+        assertTrue((selectedAlphas[2] ?: 1f) < 0.2f, "entered custom icon must start selectedAlpha near 0")
+        assertTrue(iconCenterBrightness("item2") < 0.2f)
+
+        mainClock.advanceTimeBy(100L)
+        mainClock.advanceTimeByFrame()
+        val midEnterAlpha = selectedAlphas[2] ?: 0f
+        val midExitAlpha = selectedAlphas[0] ?: 1f
+        val midUnselectedEnterAlpha = unselectedAlphas[0] ?: 0f
+        assertTrue(midEnterAlpha in 0.25f..0.7f, "at 100ms, item2 selectedAlpha should be mid-fade, got $midEnterAlpha")
+        assertTrue(midExitAlpha < 0.2f, "at 100ms, item0 selectedAlpha should have faded out, got $midExitAlpha")
+        assertTrue(
+            midUnselectedEnterAlpha in 0.25f..0.7f,
+            "at 100ms, item0 unselectedAlpha should be mid-fade, got $midUnselectedEnterAlpha",
+        )
+        assertTrue(iconCenterBrightness("item2") in 0.25f..0.7f)
+        assertTrue(iconCenterBrightness("item0") < 0.2f)
+
+        mainClock.advanceTimeBy(120L)
+        mainClock.advanceTimeByFrame()
+        assertTrue((selectedAlphas[2] ?: 0f) > 0.95f, "after 200ms, item2 selectedAlpha should settle at 1")
+        assertTrue((unselectedAlphas[0] ?: 0f) > 0.95f, "after 200ms, item0 unselectedAlpha should settle at 1")
+        assertTrue(iconCenterBrightness("item2") > 0.7f)
+
+        mainClock.autoAdvance = true
+        onRoot().performTouchInput { up() }
+        waitForIdle()
+        assertEquals(listOf(2), clicks)
+        assertEquals(2, selected)
+        onNodeWithTag("item2").assertIsSelected()
+    }
+
+    @Test
+    fun customIconOverloadLongClickUsesCallbackAndPopupContentWithoutFiringClick() = runSkikoComposeUiTest(
+        size = Size(400f, 200f),
+        density = Density(1f),
+    ) {
+        val clicks = mutableListOf<Int>()
+        val longClicks = mutableListOf<Int>()
+        var popupVisible by mutableStateOf(false)
+        var overflowRendered by mutableStateOf(false)
+        var capturedAnchorBounds by mutableStateOf<IntRect?>(null)
+        setContent {
+            COUITheme {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    BottomFloatingNavigationBar(modifier = Modifier.testTag("bar"), backdrop = null) {
+                        BottomFloatingNavigationBarItem(
+                            selected = true,
+                            onClick = { clicks += 0 },
+                            icon = COUIIcons.Basic.Check,
+                            label = "Home",
+                            modifier = Modifier.testTag("item0"),
+                        )
+                        BottomFloatingNavigationBarItem(
+                            selected = false,
+                            onClick = { clicks += 1 },
+                            label = "Me",
+                            modifier = Modifier.testTag("item1"),
+                            overflowMenu = {
+                                overflowRendered = true
+                                NavigationPopupMenuItem(
+                                    label = "Fallback",
+                                    icon = COUIIcons.Basic.Check,
+                                    onClick = {},
+                                )
+                            },
+                            onLongClick = {
+                                longClicks += 1
+                                popupVisible = true
+                            },
+                            popupContent = {
+                                if (popupVisible) {
+                                    Popup(
+                                        popupPositionProvider = object : PopupPositionProvider {
+                                            override fun calculatePosition(
+                                                anchorBounds: IntRect,
+                                                windowSize: IntSize,
+                                                layoutDirection: LayoutDirection,
+                                                popupContentSize: IntSize,
+                                            ): IntOffset {
+                                                capturedAnchorBounds = anchorBounds
+                                                return IntOffset(
+                                                    x = anchorBounds.left,
+                                                    y = (anchorBounds.top - popupContentSize.height).coerceAtLeast(0),
+                                                )
+                                            }
+                                        },
+                                    ) {
+                                        Box(Modifier.testTag("customPopup").size(24.dp))
+                                    }
+                                }
+                            },
+                        ) { _, _, _ ->
+                            Box(Modifier.size(BottomFloatingNavigationBarDefaults.IconSize).background(Color.Gray))
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+
+        val item1Bounds = onNodeWithTag("item1").getBoundsInRoot()
+        onNodeWithTag("item1").performTouchInput { longClick() }
+        waitForIdle()
+
+        assertEquals(listOf(1), longClicks)
+        assertTrue(clicks.isEmpty(), "long press must not trigger tab click: $clicks")
+        assertFalse(overflowRendered, "popupContent/onLongClick must take precedence over overflowMenu")
+        onNodeWithTag("customPopup").assertExists()
+        val expectedAnchor = with(density) {
+            IntRect(
+                left = item1Bounds.left.toPx().roundToInt(),
+                top = item1Bounds.top.toPx().roundToInt(),
+                right = item1Bounds.right.toPx().roundToInt(),
+                bottom = item1Bounds.bottom.toPx().roundToInt(),
+            )
+        }
+        assertEquals(expectedAnchor, capturedAnchorBounds)
+
+        // Subsequent tap on another tab still works normally.
+        onNodeWithTag("item0").performTouchInput {
+            down(center)
+            up()
+        }
+        waitForIdle()
+        assertEquals(listOf(0), clicks)
     }
 
     /** Samples luminance `(red + green) / 2` at the icon center `(itemCenterX, itemTop + 4dp + 12dp)` over the blue capsule. */
