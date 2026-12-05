@@ -4,6 +4,7 @@ package io.github.suqi8.coui.kmp.basic
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import io.github.suqi8.coui.kmp.theme.lightColorScheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -32,18 +34,28 @@ class ButtonDefaultColorsTest {
     fun defaultButtonAndTextButtonColorsMatchSecondaryMaterialFill() {
         var lightButtonColor: Color? = null
         var lightTextButtonColor: Color? = null
+        var lightCardButtonColor: Color? = null
+        var lightCardTextButtonColor: Color? = null
         var darkButtonColor: Color? = null
         var darkTextButtonColor: Color? = null
+        var darkCardButtonColor: Color? = null
 
         runSkikoComposeUiTest(size = Size(200f, 100f), density = Density(1f)) {
             setContent {
                 COUITheme(colors = lightColorScheme()) {
                     lightButtonColor = ButtonDefaults.buttonColors().color
                     lightTextButtonColor = ButtonDefaults.textButtonColors().color
+                    Card {
+                        lightCardButtonColor = ButtonDefaults.buttonColors().color
+                        lightCardTextButtonColor = ButtonDefaults.textButtonColors().color
+                    }
                 }
                 COUITheme(colors = darkColorScheme()) {
                     darkButtonColor = ButtonDefaults.buttonColors().color
                     darkTextButtonColor = ButtonDefaults.textButtonColors().color
+                    Card {
+                        darkCardButtonColor = ButtonDefaults.buttonColors().color
+                    }
                 }
             }
             waitForIdle()
@@ -51,8 +63,44 @@ class ButtonDefaultColorsTest {
 
         assertEquals(Color(0xCCFFFFFF), lightButtonColor)
         assertEquals(Color(0xCCFFFFFF), lightTextButtonColor)
+        assertEquals(lightColorScheme().secondaryVariant, lightCardButtonColor)
+        assertEquals(lightColorScheme().secondaryVariant, lightCardTextButtonColor)
         assertEquals(Color(0x33FFFFFF), darkButtonColor)
         assertEquals(Color(0x33FFFFFF), darkTextButtonColor)
+        assertEquals(Color(0x33FFFFFF), darkCardButtonColor)
+    }
+
+    @Test
+    fun defaultSpotLightMatchesDialogButtonsAndPressTintDefaultsOff() {
+        var lightPrimaryLight: SpotLightParams? = null
+        var lightSecondaryLight: SpotLightParams? = null
+        var lightBorderlessLight: SpotLightParams? = null
+        var darkPrimaryLight: SpotLightParams? = null
+        var darkSecondaryLight: SpotLightParams? = null
+        var defaultPressTintEnabled = true
+
+        runSkikoComposeUiTest(size = Size(200f, 100f), density = Density(1f)) {
+            setContent {
+                COUITheme(colors = lightColorScheme()) {
+                    defaultPressTintEnabled = LocalButtonPressTintEnabled.current
+                    lightPrimaryLight = ButtonDefaults.defaultSpotLight(ButtonDefaults.buttonColorsPrimary())
+                    lightSecondaryLight = ButtonDefaults.defaultSpotLight(ButtonDefaults.textButtonColors())
+                    lightBorderlessLight = ButtonDefaults.defaultSpotLight(ButtonDefaults.textButtonColorsBorderless())
+                }
+                COUITheme(colors = darkColorScheme()) {
+                    darkPrimaryLight = ButtonDefaults.defaultSpotLight(ButtonDefaults.buttonColorsPrimary())
+                    darkSecondaryLight = ButtonDefaults.defaultSpotLight(ButtonDefaults.textButtonColors())
+                }
+            }
+            waitForIdle()
+        }
+
+        assertFalse(defaultPressTintEnabled)
+        assertEquals(SpotLightDefaults.opaqueMedium1(isDark = false), lightPrimaryLight)
+        assertEquals(SpotLightDefaults.opaqueMedium2(isDark = false), lightSecondaryLight)
+        assertNull(lightBorderlessLight)
+        assertEquals(SpotLightDefaults.opaqueMedium1(isDark = true), darkPrimaryLight)
+        assertEquals(SpotLightDefaults.opaqueMedium2(isDark = true), darkSecondaryLight)
     }
 
     @Test
@@ -100,6 +148,44 @@ class ButtonDefaultColorsTest {
         assertTrue(
             buttonPixel.red > 0.97f && buttonPixel.green > 0.97f && buttonPixel.blue > 0.97f,
             "default light button ($buttonPixel) should composite to near-white over #F0F1F2",
+        )
+    }
+
+    @Test
+    fun lightDefaultButtonStaysVisibleInsideWhiteCard() {
+        var cardPixel = Color.Unspecified
+        var buttonPixel = Color.Unspecified
+
+        runSkikoComposeUiTest(size = Size(240f, 120f), density = Density(1f)) {
+            setContent {
+                COUITheme(colors = lightColorScheme()) {
+                    Scaffold {
+                        Box(Modifier.fillMaxSize().padding(12.dp), contentAlignment = Alignment.Center) {
+                            Card(modifier = Modifier.fillMaxSize()) {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Button(
+                                        onClick = {},
+                                        modifier = Modifier.size(width = 140.dp, height = 44.dp),
+                                    ) {}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            val pixels = onRoot().captureToImage().toPixelMap()
+            cardPixel = pixels[24, 24]
+            buttonPixel = pixels[120, 60]
+        }
+
+        assertTrue(
+            cardPixel.luminance() > 0.99f,
+            "white card pixel ($cardPixel) should be pure white",
+        )
+        assertTrue(
+            buttonPixel.luminance() < cardPixel.luminance() - 0.05f,
+            "button inside white card ($buttonPixel) must contrast clearly against white card ($cardPixel)",
         )
     }
 }

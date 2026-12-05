@@ -865,8 +865,9 @@ object ButtonDefaults {
     fun defaultEdgeStroke(colors: TextButtonColors): MaterialStrokeParams? = edgeStrokeFor(colors.color)
 
     /**
-     * The press spotlight `COUIButton` turns on for [colors]: [SpotLightDefaults.capsuleParams1] for
-     * the recommend button (`ButtonType.PRIMARY`), `null` for every other type.
+     * The press spotlight `COUIButton` turns on for [colors]: [SpotLightDefaults.opaqueMedium1] for
+     * the primary button (`ButtonType.PRIMARY`), [SpotLightDefaults.opaqueMedium2] for secondary /
+     * other filled buttons, and `null` for borderless buttons whose fill is transparent.
      */
     @Composable
     fun defaultSpotLight(colors: ButtonColors): SpotLightParams? = spotLightFor(colors.color)
@@ -888,23 +889,36 @@ object ButtonDefaults {
 
     @Composable
     private fun spotLightFor(fill: Color): SpotLightParams? {
+        if (fill.alpha == 0f) return null
         val scheme = COUITheme.colorScheme
-        return if (fill.alpha > 0f && isAccentFill(fill, scheme.containerTheme)) {
-            SpotLightDefaults.capsuleParams1(scheme.background.luminance() < 0.5f)
+        val isDark = scheme.background.luminance() < 0.5f
+        return if (isAccentFill(fill, scheme.containerTheme)) {
+            SpotLightDefaults.opaqueMedium1(isDark)
         } else {
-            null
+            SpotLightDefaults.opaqueMedium2(isDark)
         }
     }
 
     /** Whether [fill] is the theme accent, i.e. the button is `ButtonType.PRIMARY`. */
     internal fun isAccentFill(fill: Color, accent: Color): Boolean = fill.copy(alpha = 1f) == accent.copy(alpha = 1f)
 
-    /** Resolves the resting fill of a secondary button (`TYPE_CONTENT_SECONDARY_BUTTON`). */
+    /**
+     * Resolves the resting fill of a secondary button (`TYPE_CONTENT_SECONDARY_BUTTON`).
+     *
+     * On `#F0F1F2` surfaces and blurred panels this uses `#CCFFFFFF` (light) / `#33FFFFFF` (dark).
+     * When hosted directly on an opaque near-white light surface (such as a white [Card] or an
+     * unblurred white dialog), it falls back to `COUITheme.colorScheme.secondaryVariant` so the
+     * capsule keeps clear separation instead of blending into the white background.
+     */
     @Composable
-    internal fun secondaryFillColor(): Color = if (COUITheme.colorScheme.background.luminance() < 0.5f) {
-        SecondaryFillDark
-    } else {
-        SecondaryFillLight
+    internal fun secondaryFillColor(): Color {
+        val scheme = COUITheme.colorScheme
+        if (scheme.background.luminance() < 0.5f) return SecondaryFillDark
+        val hostColor = LocalButtonHostColor.current
+        val onNearWhiteLightSurface = hostColor != Color.Unspecified &&
+            hostColor.alpha >= 0.9f &&
+            hostColor.luminance() >= NEAR_WHITE_HOST_LUMINANCE_THRESHOLD
+        return if (onNearWhiteLightSurface) scheme.secondaryVariant else SecondaryFillLight
     }
 
     /** Whether [fill] matches either the default secondary fill or the legacy `secondaryVariant` slot. */
@@ -1006,14 +1020,23 @@ private val SecondaryFillLight = Color(0xCCFFFFFF)
 /** Dark-theme secondary button fill (`TYPE_CONTENT_SECONDARY_BUTTON`, `#33FFFFFF`). */
 private val SecondaryFillDark = Color(0x33FFFFFF)
 
+/** Luminance threshold above which a light host container is treated as near-white (`#FFFFFF`). */
+private const val NEAR_WHITE_HOST_LUMINANCE_THRESHOLD = 0.96f
+
+/**
+ * The background color of the nearest enclosing host surface ([Scaffold], [Surface], [Card],
+ * dialog, or bottom sheet) used to keep default secondary capsules legible on white cards.
+ */
+internal val LocalButtonHostColor = staticCompositionLocalOf { Color.Unspecified }
+
 /**
  * Whether a [Button] washes its fill with `couiColorPress` while pressed.
  *
- * `COUIButton.applyBlurEffect` calls `COUIMaskEffectDrawable.enablePressedState(false)` on a button
- * drawn over a blur window, so such a button gives no darkening wash at all and its press feedback
- * is the scale plus the spotlight. Surfaces that host blur-window buttons provide `false`.
+ * Matching ColorOS 17 dialog / material buttons (`COUIButton.applyBlurEffect` & `coui-kit`
+ * `DialogButton`), buttons do not darken/grey out when pressed and instead rely on touch motion
+ * deformation plus the follow-finger press spotlight.
  */
-internal val LocalButtonPressTintEnabled = staticCompositionLocalOf { true }
+internal val LocalButtonPressTintEnabled = staticCompositionLocalOf { false }
 
 /** The minimum press tint progress before a release may fade out (COUIMaskEffectDrawable). */
 private val PressedTintMinVisibleProgress = 0.7f

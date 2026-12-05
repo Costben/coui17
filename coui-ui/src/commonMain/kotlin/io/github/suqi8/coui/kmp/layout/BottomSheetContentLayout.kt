@@ -104,6 +104,7 @@ import io.github.suqi8.coui.kmp.basic.AppBarBlurOverlayDefaults
 import io.github.suqi8.coui.kmp.basic.CapsuleOutlineShape
 import io.github.suqi8.coui.kmp.basic.GradientStrokeStyle
 import io.github.suqi8.coui.kmp.basic.InnerShadowStyle
+import io.github.suqi8.coui.kmp.basic.LocalButtonHostColor
 import io.github.suqi8.coui.kmp.basic.MaterialShadowEdgeDefaults
 import io.github.suqi8.coui.kmp.basic.MaterialStrokeParams
 import io.github.suqi8.coui.kmp.basic.PopupBarrierBoundary
@@ -116,6 +117,7 @@ import io.github.suqi8.coui.kmp.blur.BlendColorEntry
 import io.github.suqi8.coui.kmp.blur.BlurBlendMode
 import io.github.suqi8.coui.kmp.blur.BlurDefaults
 import io.github.suqi8.coui.kmp.blur.LocalBackdrop
+import io.github.suqi8.coui.kmp.blur.isBlurEnabled
 import io.github.suqi8.coui.kmp.shader.RuntimeShader
 import io.github.suqi8.coui.kmp.shader.asBrush
 import io.github.suqi8.coui.kmp.shader.isRuntimeShaderSupported
@@ -874,16 +876,23 @@ private fun BottomSheetColumn(
                 )
             }
 
-            BottomSheetScrollableBody(
-                topScrollBlur = topScrollBlur,
-                scrollFraction = topScrollAlpha,
-                modifier = if (showInMaxHeight) {
-                    Modifier.weight(1f).fillMaxWidth()
-                } else {
-                    Modifier.weight(1f, fill = false).fillMaxWidth()
-                },
-                content = content,
-            )
+            val panelHostColor = if (LocalBackdrop.current != null && isBlurEnabled()) {
+                Color(0xFFF0F0F0)
+            } else {
+                backgroundColor
+            }
+            CompositionLocalProvider(LocalButtonHostColor provides panelHostColor) {
+                BottomSheetScrollableBody(
+                    topScrollBlur = topScrollBlur,
+                    scrollFraction = topScrollAlpha,
+                    modifier = if (showInMaxHeight) {
+                        Modifier.weight(1f).fillMaxWidth()
+                    } else {
+                        Modifier.weight(1f, fill = false).fillMaxWidth()
+                    },
+                    content = content,
+                )
+            }
         }
     }
 }
