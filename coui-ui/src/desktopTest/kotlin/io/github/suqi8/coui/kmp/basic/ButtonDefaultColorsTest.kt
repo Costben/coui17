@@ -18,9 +18,13 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarDefaults
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.darkColorScheme
 import io.github.suqi8.coui.kmp.theme.lightColorScheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -186,6 +190,148 @@ class ButtonDefaultColorsTest {
         assertTrue(
             buttonPixel.luminance() < cardPixel.luminance() - 0.05f,
             "button inside white card ($buttonPixel) must contrast clearly against white card ($cardPixel)",
+        )
+    }
+
+    @Test
+    fun primaryAndColoredButtonsUseContentCapsule4AndOpaqueMedium1WhileNeutralSecondaryUsesContentCapsule5() {
+        val customPrimary = Color(0xFF16A34A)
+        val customBrand = Color(0xFF2563EB)
+        var lightPrimaryEdge: MaterialStrokeParams? = null
+        var lightTextPrimaryEdge: MaterialStrokeParams? = null
+        var lightCustomColoredEdge: MaterialStrokeParams? = null
+        var lightTextPrimarySpot: SpotLightParams? = null
+        var lightCustomColoredSpot: SpotLightParams? = null
+        var lightSecondaryEdge: MaterialStrokeParams? = null
+        var lightTextSecondaryEdge: MaterialStrokeParams? = null
+        var lightDangerEdge: MaterialStrokeParams? = null
+        var lightDangerSpot: SpotLightParams? = null
+        var darkCustomColoredEdge: MaterialStrokeParams? = null
+        var darkSecondaryEdge: MaterialStrokeParams? = null
+
+        runSkikoComposeUiTest(size = Size(200f, 100f), density = Density(1f)) {
+            setContent {
+                COUITheme(colors = lightColorScheme(primary = customPrimary)) {
+                    lightPrimaryEdge = ButtonDefaults.defaultEdgeStroke(ButtonDefaults.buttonColorsPrimary())
+                    lightTextPrimaryEdge = ButtonDefaults.defaultEdgeStroke(ButtonDefaults.textButtonColorsPrimary())
+                    lightCustomColoredEdge = ButtonDefaults.defaultEdgeStroke(ButtonDefaults.buttonColors(color = customBrand))
+                    lightTextPrimarySpot = ButtonDefaults.defaultSpotLight(ButtonDefaults.textButtonColorsPrimary())
+                    lightCustomColoredSpot = ButtonDefaults.defaultSpotLight(ButtonDefaults.buttonColors(color = customBrand))
+                    lightSecondaryEdge = ButtonDefaults.defaultEdgeStroke(ButtonDefaults.buttonColors())
+                    lightTextSecondaryEdge = ButtonDefaults.defaultEdgeStroke(ButtonDefaults.textButtonColors())
+                    lightDangerEdge = ButtonDefaults.defaultEdgeStroke(DialogButtonBarDefaults.dangerButtonColors())
+                    lightDangerSpot = ButtonDefaults.defaultSpotLight(DialogButtonBarDefaults.dangerButtonColors())
+                }
+                COUITheme(colors = darkColorScheme(primary = customPrimary)) {
+                    darkCustomColoredEdge = ButtonDefaults.defaultEdgeStroke(ButtonDefaults.buttonColors(color = customBrand))
+                    darkSecondaryEdge = ButtonDefaults.defaultEdgeStroke(ButtonDefaults.buttonColors())
+                }
+            }
+            waitForIdle()
+        }
+
+        assertEquals(MaterialStrokeParams.contentCapsule4(isDark = false), lightPrimaryEdge)
+        assertEquals(MaterialStrokeParams.contentCapsule4(isDark = false), lightTextPrimaryEdge)
+        assertEquals(MaterialStrokeParams.contentCapsule4(isDark = false), lightCustomColoredEdge)
+        assertEquals(SpotLightDefaults.opaqueMedium1(isDark = false), lightTextPrimarySpot)
+        assertEquals(SpotLightDefaults.opaqueMedium1(isDark = false), lightCustomColoredSpot)
+        assertEquals(MaterialStrokeParams.contentCapsule5(isDark = false), lightSecondaryEdge)
+        assertEquals(MaterialStrokeParams.contentCapsule5(isDark = false), lightTextSecondaryEdge)
+        assertEquals(MaterialStrokeParams.contentCapsule5(isDark = false), lightDangerEdge)
+        assertEquals(SpotLightDefaults.opaqueMedium2(isDark = false), lightDangerSpot)
+        assertEquals(MaterialStrokeParams.contentCapsule4(isDark = true), darkCustomColoredEdge)
+        assertEquals(MaterialStrokeParams.contentCapsule5(isDark = true), darkSecondaryEdge)
+    }
+
+    @Test
+    fun disabledEdgeStrokeAttenuatesPrimaryAndSecondaryRims() {
+        val lightPrimary = ButtonDefaults.disabledEdgeStroke(
+            stroke = MaterialStrokeParams.contentCapsule4(isDark = false),
+            isPrimary = true,
+            isDark = false,
+        )
+        assertEquals(0.3f, lightPrimary.edgeAlpha, 0.001f)
+        assertEquals(0.04f, lightPrimary.shadowFadeIn, 0.001f)
+
+        val darkPrimary = ButtonDefaults.disabledEdgeStroke(
+            stroke = MaterialStrokeParams.contentCapsule4(isDark = true),
+            isPrimary = true,
+            isDark = true,
+        )
+        assertEquals(0.05f, darkPrimary.edgeAlpha, 0.001f)
+        assertEquals(0.06f, darkPrimary.shadowFadeIn, 0.001f)
+
+        val lightSecondary = ButtonDefaults.disabledEdgeStroke(
+            stroke = MaterialStrokeParams.contentCapsule5(isDark = false),
+            isPrimary = false,
+            isDark = false,
+        )
+        assertEquals(0.24f, lightSecondary.edgeAlpha, 0.001f)
+
+        val darkSecondary = ButtonDefaults.disabledEdgeStroke(
+            stroke = MaterialStrokeParams.contentCapsule5(isDark = true),
+            isPrimary = false,
+            isDark = true,
+        )
+        assertEquals(0.03f, darkSecondary.edgeAlpha, 0.001f)
+    }
+
+    @Test
+    fun nonRecommendedColoredDialogButtonMatchesRecommendedPrimaryRim() {
+        val blueColors = TextButtonColors(
+            color = Color(0xFF0080FF),
+            disabledColor = Color(0xFF0080FF).copy(alpha = 0.3f),
+            textColor = Color.White,
+            disabledTextColor = Color.White.copy(alpha = 0.5f),
+        )
+        var recommendedPixels: IntArray? = null
+        var nonRecommendedPixels: IntArray? = null
+
+        runSkikoComposeUiTest(size = Size(280f, 96f), density = Density(1f)) {
+            setContent {
+                COUITheme(colors = lightColorScheme()) {
+                    DialogButtonBar(
+                        negative = null,
+                        positive = DialogButtonBarAction(text = "OK", recommended = true, onClick = {}),
+                        colors = blueColors,
+                        recommendColors = blueColors,
+                    )
+                }
+            }
+            waitForIdle()
+            recommendedPixels = onRoot().captureToImage().toPixelMap().buffer.copyOf()
+        }
+
+        runSkikoComposeUiTest(size = Size(280f, 96f), density = Density(1f)) {
+            setContent {
+                COUITheme(colors = lightColorScheme()) {
+                    DialogButtonBar(
+                        negative = null,
+                        positive = DialogButtonBarAction(text = "OK", recommended = false, onClick = {}),
+                        colors = blueColors,
+                        recommendColors = blueColors,
+                    )
+                }
+            }
+            waitForIdle()
+            nonRecommendedPixels = onRoot().captureToImage().toPixelMap().buffer.copyOf()
+        }
+
+        val expected = recommendedPixels!!
+        val actual = nonRecommendedPixels!!
+        assertEquals(expected.size, actual.size)
+        var maxChannelDiff = 0
+        for (i in expected.indices) {
+            val a = expected[i]
+            val b = actual[i]
+            for (shift in listOf(0, 8, 16, 24)) {
+                val diff = abs(((a ushr shift) and 0xFF) - ((b ushr shift) and 0xFF))
+                if (diff > maxChannelDiff) maxChannelDiff = diff
+            }
+        }
+        assertTrue(
+            maxChannelDiff <= 1,
+            "colored DialogButtonBar action with recommended=false should share subtle ContentCapsule4 rim with recommended=true (maxChannelDiff=$maxChannelDiff)",
         )
     }
 }
