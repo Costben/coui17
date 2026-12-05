@@ -189,7 +189,11 @@ fun Button(
     val surfaceModifier = if (backdrop != null && fillColor.alpha > 0f) {
         val scheme = COUITheme.colorScheme
         val isAccent = ButtonDefaults.isAccentFill(colors.color, scheme.containerTheme)
-        val isDefaultSecondary = colors.color == scheme.secondaryVariant
+        val isDefaultSecondary = ButtonDefaults.isDefaultSecondaryFill(
+            fill = colors.color,
+            secondaryVariant = scheme.secondaryVariant,
+            isDark = isDark,
+        )
         val material = remember(fillColor, isAccent, isDefaultSecondary, isDark, enabled) {
             ButtonDefaults.glassMaterial(fillColor, isAccent, isDefaultSecondary, isDark, enabled)
         }
@@ -755,11 +759,12 @@ object ButtonDefaults {
     val InsideMarginTiny = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
 
     /**
-     * The default [ButtonColors] for all buttons.
+     * The default [ButtonColors] for all buttons (`couiButtonColorfulWhiteStyle`,
+     * `TYPE_CONTENT_SECONDARY_BUTTON`: `#CCFFFFFF` light / `#33FFFFFF` dark).
      */
     @Composable
     fun buttonColors(
-        color: Color = COUITheme.colorScheme.secondaryVariant,
+        color: Color = secondaryFillColor(),
         disabledColor: Color = COUITheme.colorScheme.disabledSecondaryVariant,
         contentColor: Color = COUITheme.colorScheme.onSecondaryVariant,
         disabledContentColor: Color = COUITheme.colorScheme.disabledOnSecondaryVariant,
@@ -792,11 +797,12 @@ object ButtonDefaults {
     }
 
     /**
-     * The default [TextButtonColors] for all text buttons.
+     * The default [TextButtonColors] for all text buttons (`couiButtonColorfulWhiteStyle`,
+     * `TYPE_CONTENT_SECONDARY_BUTTON`: `#CCFFFFFF` light / `#33FFFFFF` dark).
      */
     @Composable
     fun textButtonColors(
-        color: Color = COUITheme.colorScheme.secondaryVariant,
+        color: Color = secondaryFillColor(),
         disabledColor: Color = COUITheme.colorScheme.disabledSecondaryVariant,
         textColor: Color = COUITheme.colorScheme.onSecondaryVariant,
         disabledTextColor: Color = COUITheme.colorScheme.disabledOnSecondaryVariant,
@@ -893,6 +899,21 @@ object ButtonDefaults {
     /** Whether [fill] is the theme accent, i.e. the button is `ButtonType.PRIMARY`. */
     internal fun isAccentFill(fill: Color, accent: Color): Boolean = fill.copy(alpha = 1f) == accent.copy(alpha = 1f)
 
+    /** Resolves the resting fill of a secondary button (`TYPE_CONTENT_SECONDARY_BUTTON`). */
+    @Composable
+    internal fun secondaryFillColor(): Color = if (COUITheme.colorScheme.background.luminance() < 0.5f) {
+        SecondaryFillDark
+    } else {
+        SecondaryFillLight
+    }
+
+    /** Whether [fill] matches either the default secondary fill or the legacy `secondaryVariant` slot. */
+    internal fun isDefaultSecondaryFill(
+        fill: Color,
+        secondaryVariant: Color,
+        isDark: Boolean,
+    ): Boolean = fill == secondaryVariant || fill == if (isDark) SecondaryFillDark else SecondaryFillLight
+
     /**
      * The material `COUIButton.applyBlurEffect` lays over the blurred backdrop.
      *
@@ -934,7 +955,7 @@ object ButtonDefaults {
 
         isDefaultSecondary -> ButtonGlassMaterial(
             blurSigmaPx = 25f,
-            layers = listOf(BlendColorEntry(color = if (isDark) Color(0x33FFFFFF) else Color(0xCCFFFFFF))),
+            layers = listOf(BlendColorEntry(color = if (isDark) SecondaryFillDark else SecondaryFillLight)),
         )
 
         else -> ButtonGlassMaterial(blurSigmaPx = 25f, layers = listOf(BlendColorEntry(color = fill)))
@@ -978,6 +999,12 @@ private val PressedTintLight = Color(0x1F000000)
 
 /** couiColorPress in dark themes (coui_color_press_dark #33FFFFFF). */
 private val PressedTintDark = Color(0x33FFFFFF)
+
+/** Light-theme secondary button fill (`TYPE_CONTENT_SECONDARY_BUTTON`, `#CCFFFFFF`). */
+private val SecondaryFillLight = Color(0xCCFFFFFF)
+
+/** Dark-theme secondary button fill (`TYPE_CONTENT_SECONDARY_BUTTON`, `#33FFFFFF`). */
+private val SecondaryFillDark = Color(0x33FFFFFF)
 
 /**
  * Whether a [Button] washes its fill with `couiColorPress` while pressed.

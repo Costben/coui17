@@ -1,0 +1,105 @@
+// Copyright 2026, compose-coui-ui contributors
+// SPDX-License-Identifier: Apache-2.0
+package io.github.suqi8.coui.kmp.basic
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.theme.darkColorScheme
+import io.github.suqi8.coui.kmp.theme.lightColorScheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalTestApi::class)
+class ButtonDefaultColorsTest {
+
+    @Test
+    fun defaultButtonAndTextButtonColorsMatchSecondaryMaterialFill() {
+        var lightButtonColor: Color? = null
+        var lightTextButtonColor: Color? = null
+        var darkButtonColor: Color? = null
+        var darkTextButtonColor: Color? = null
+
+        runSkikoComposeUiTest(size = Size(200f, 100f), density = Density(1f)) {
+            setContent {
+                COUITheme(colors = lightColorScheme()) {
+                    lightButtonColor = ButtonDefaults.buttonColors().color
+                    lightTextButtonColor = ButtonDefaults.textButtonColors().color
+                }
+                COUITheme(colors = darkColorScheme()) {
+                    darkButtonColor = ButtonDefaults.buttonColors().color
+                    darkTextButtonColor = ButtonDefaults.textButtonColors().color
+                }
+            }
+            waitForIdle()
+        }
+
+        assertEquals(Color(0xCCFFFFFF), lightButtonColor)
+        assertEquals(Color(0xCCFFFFFF), lightTextButtonColor)
+        assertEquals(Color(0x33FFFFFF), darkButtonColor)
+        assertEquals(Color(0x33FFFFFF), darkTextButtonColor)
+    }
+
+    @Test
+    fun defaultSecondaryFillMatcherRecognizesBothCurrentAndLegacyDefaults() {
+        val lightScheme = lightColorScheme()
+        val darkScheme = darkColorScheme()
+
+        assertTrue(ButtonDefaults.isDefaultSecondaryFill(Color(0xCCFFFFFF), lightScheme.secondaryVariant, isDark = false))
+        assertTrue(ButtonDefaults.isDefaultSecondaryFill(lightScheme.secondaryVariant, lightScheme.secondaryVariant, isDark = false))
+        assertFalse(ButtonDefaults.isDefaultSecondaryFill(Color.Red, lightScheme.secondaryVariant, isDark = false))
+
+        assertTrue(ButtonDefaults.isDefaultSecondaryFill(Color(0x33FFFFFF), darkScheme.secondaryVariant, isDark = true))
+        assertTrue(ButtonDefaults.isDefaultSecondaryFill(darkScheme.secondaryVariant, darkScheme.secondaryVariant, isDark = true))
+        assertFalse(ButtonDefaults.isDefaultSecondaryFill(Color.Red, darkScheme.secondaryVariant, isDark = true))
+    }
+
+    @Test
+    fun lightDefaultButtonRendersWhiteOverPageSurface() {
+        var surfacePixel = Color.Unspecified
+        var buttonPixel = Color.Unspecified
+
+        runSkikoComposeUiTest(size = Size(240f, 120f), density = Density(1f)) {
+            setContent {
+                COUITheme(colors = lightColorScheme()) {
+                    Scaffold {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Button(
+                                onClick = {},
+                                modifier = Modifier.size(width = 160.dp, height = 44.dp),
+                            ) {}
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            val pixels = onRoot().captureToImage().toPixelMap()
+            surfacePixel = pixels[10, 10]
+            buttonPixel = pixels[120, 60]
+        }
+
+        assertTrue(
+            buttonPixel.luminance() > surfacePixel.luminance(),
+            "default light button ($buttonPixel) should be brighter than page surface ($surfacePixel)",
+        )
+        assertTrue(
+            buttonPixel.red > 0.97f && buttonPixel.green > 0.97f && buttonPixel.blue > 0.97f,
+            "default light button ($buttonPixel) should composite to near-white over #F0F1F2",
+        )
+    }
+}
