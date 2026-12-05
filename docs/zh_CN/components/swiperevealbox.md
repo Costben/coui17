@@ -44,14 +44,15 @@ fun SwipeableCardRow(onSettings: () -> Unit, onDelete: () -> Unit) {
 
 ## 样式预设与多种按钮形态
 
-`SwipeRevealDefaults` 提供五套可组合预设，每个参数均支持单独覆写：
+`SwipeRevealDefaults` 提供六套可组合预设，每个参数均支持单独覆写：
 
 | 预设 | 卡片圆角 | 按钮几何 | 模糊 / 边缘光 | 动效阻尼 |
 | --- | --- | --- | --- | --- |
-| `SwipeRevealDefaults.cardStyle()` | `17.dp` Lp `3.0` 超椭圆（`CardDefaults.CornerRadius`） | 居中紧凑 `48.dp × 48.dp`，`14.dp` 圆角 | 均关闭 | 临界阻尼停靠（`1.0`，`320f`），轻柔 `6.dp` 跟随 |
+| `SwipeRevealDefaults.cardStyle()` | `17.dp` Lp `3.0` 超椭圆（`CardDefaults.CornerRadius`） | 居中紧凑方圆 `48.dp × 48.dp`，`14.dp` 圆角 | 均关闭 | 临界阻尼停靠（`1.0`，`320f`），轻柔 `6.dp` 跟随 |
+| `SwipeRevealDefaults.largeActionStyle()` | `17.dp` Lp `3.0` 超椭圆 | 居中大号方圆 `60.dp × 68.dp`（与通知等高），`10.dp` 间距，默认跟随卡片圆角 | 均关闭 | 临界阻尼停靠，轻柔 `6.dp` 跟随 |
 | `SwipeRevealDefaults.circleActionStyle()` | `17.dp` Lp `3.0` 超椭圆 | COUI-Kit 圆形融球 `44.dp × 44.dp`（`22.dp` 圆角），`10.dp` 间距 | 均关闭 | 临界阻尼停靠，轻柔 `6.dp` 跟随 |
-| `SwipeRevealDefaults.roundRectActionStyle()` | `17.dp` Lp `3.0` 超椭圆 | 上游 `SwipeActionItem` 风格 `68.dp × 52.dp`，`12.dp` 圆角，`6.dp` 间距 | 均关闭 | 临界阻尼停靠，轻柔 `6.dp` 跟随 |
-| `SwipeRevealDefaults.groupCardStyle()` | `24.dp` Lp `2.5` 超椭圆（`CardDefaults.GroupCornerRadius`） | 居中紧凑 `48.dp × 48.dp`，`14.dp` 圆角 | 均关闭 | 临界阻尼停靠，轻柔 `6.dp` 跟随 |
+| `SwipeRevealDefaults.roundRectActionStyle()` | `17.dp` Lp `3.0` 超椭圆 | 上游 `SwipeActionItem` 圆角矩形 `68.dp × 52.dp`，`12.dp` 圆角，`6.dp` 间距 | 均关闭 | 临界阻尼停靠，轻柔 `6.dp` 跟随 |
+| `SwipeRevealDefaults.groupCardStyle()` | `24.dp` Lp `2.5` 超椭圆（`CardDefaults.GroupCornerRadius`） | 居中紧凑方圆 `48.dp × 48.dp`，`14.dp` 圆角 | 均关闭 | 临界阻尼停靠，轻柔 `6.dp` 跟随 |
 | `SwipeRevealDefaults.notificationStyle()` | `16.dp` `CONIC`（`weight = 1.1`，`24.dp` 贝塞尔跨度） | 顶距 `8.dp` 的 `60.dp × 68.dp` 按钮，`10.dp` 间距，`4.dp` 右留白 | 均开启 | SystemUI 通知弹簧（`0.75`，`200f`） |
 
 ### 彩色胶囊、纯文字与图标 + 文字按钮

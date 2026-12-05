@@ -362,4 +362,88 @@ class SwipeRevealBoxTest {
         val inside12dp = pixels[3, 3]
         assertTrue(inside12dp.blue > 0.85f && inside12dp.green < 0.15f, "Expected (3,3) inside detached 12dp corner, got $inside12dp")
     }
+
+    @Test
+    fun actionCornerRadiusControlsRevealedMetaballButtonShape() = runSkikoComposeUiTest(size = Size(360f, 84f), density = Density(1f)) {
+        val revealedState = SwipeRevealState(initiallyRevealed = true)
+        setContent {
+            Box(Modifier.fillMaxSize().background(Color.Green)) {
+                COUITheme {
+                    SwipeRevealBox(
+                        actions = listOf(
+                            SwipeRevealAction(
+                                icon = COUIIcons.Basic.Close,
+                                description = "Delete",
+                                containerColor = Color.Blue,
+                                color = Color.White,
+                                onClick = {},
+                            ),
+                        ),
+                        state = revealedState,
+                        style = SwipeRevealDefaults.cardStyle(
+                            containerColor = Color.DarkGray,
+                            cornerRadius = 17.dp,
+                            actionCornerRadius = 24.dp,
+                        ),
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(84.dp))
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        val pixels = onRoot().captureToImage().toPixelMap()
+        // The 48x48 primary button sits at x=312..360, y=18..66; with 24dp radius (circle of R=24),
+        // the corner (312+4, 18+4) has distance from center (336, 42) = sqrt(20^2 + 20^2) ≈ 28.28 > 24,
+        // so it must stay green background rather than blue (unlike a 12dp corner where inset is ~2.48px).
+        val cornerOutsideCircle = pixels[316, 22]
+        // Sample inside the R=24 circle near its top edge (distance 20px < 24px), away from the centered 20dp Close icon.
+        val interiorInsideCircle = pixels[336, 22]
+        assertTrue(cornerOutsideCircle.green > 0.85f && cornerOutsideCircle.blue < 0.15f, "Expected circular 24dp action corner at (316,22) outside, got $cornerOutsideCircle")
+        assertTrue(interiorInsideCircle.blue > 0.85f && interiorInsideCircle.green < 0.15f, "Expected blue action interior at (336,22), got $interiorInsideCircle")
+    }
+
+    @Test
+    fun varyingCardHeightsAdaptAndCenterCompactActions() {
+        val style = SwipeRevealStyle()
+        val revealWidth = SwipeRevealDefaults.revealWidth(1, style)
+
+        val shortCard = swipeRevealParticles(360.dp, 56.dp, revealWidth, style, actionFollowsDp = listOf(0.dp), actionCount = 1)
+        val mediumCard = swipeRevealParticles(360.dp, 84.dp, revealWidth, style, actionFollowsDp = listOf(0.dp), actionCount = 1)
+        val tallCard = swipeRevealParticles(360.dp, 124.dp, revealWidth, style, actionFollowsDp = listOf(0.dp), actionCount = 1)
+
+        assertEquals(44.dp, shortCard[1].height)
+        assertEquals(28.dp, shortCard[1].centerY)
+        assertEquals(48.dp, mediumCard[1].height)
+        assertEquals(42.dp, mediumCard[1].centerY)
+        assertEquals(48.dp, tallCard[1].height)
+        assertEquals(62.dp, tallCard[1].centerY)
+    }
+
+    @Test
+    fun largeActionStyleMatchesNotificationSizeAndCentersVertically() = runSkikoComposeUiTest(size = Size(360f, 124f), density = Density(1f)) {
+        lateinit var largeStyle: SwipeRevealStyle
+        setContent {
+            COUITheme {
+                largeStyle = SwipeRevealDefaults.largeActionStyle()
+            }
+        }
+        waitForIdle()
+        assertEquals(NotificationSwipeDefaults.ActionWidth, largeStyle.actionWidth)
+        assertEquals(NotificationSwipeDefaults.ActionHeight, largeStyle.actionMaxHeight)
+        assertTrue(largeStyle.centerActionsVertically)
+
+        val revealWidth = SwipeRevealDefaults.revealWidth(2, largeStyle)
+        val particles = swipeRevealParticles(
+            width = 360.dp,
+            height = 124.dp,
+            distance = revealWidth,
+            style = largeStyle,
+            actionFollowsDp = listOf(0.dp, 0.dp),
+            actionCount = 2,
+        )
+        assertEquals(60.dp, particles[1].width)
+        assertEquals(68.dp, particles[1].height)
+        assertEquals(62.dp, particles[1].centerY)
+    }
 }

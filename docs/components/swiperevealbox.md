@@ -44,11 +44,12 @@ Supply foreground content without an opaque background so it does not cover the 
 
 ## Style Presets & Button Variants
 
-`SwipeRevealDefaults` ships five composable presets whose parameters can all be overridden individually:
+`SwipeRevealDefaults` ships six composable presets whose parameters can all be overridden individually:
 
 | Preset | Card corner | Button geometry | Blur / Rim | Motion |
 | --- | --- | --- | --- | --- |
 | `SwipeRevealDefaults.cardStyle()` | `17.dp` Lp `3.0` squircle (`CardDefaults.CornerRadius`) | Compact `48.dp × 48.dp`, `14.dp` corner radius, centered | Both `false` | Critically damped settle (`1.0`, `320f`), gentle `6.dp` follow |
+| `SwipeRevealDefaults.largeActionStyle()` | `17.dp` Lp `3.0` squircle | Large `60.dp × 68.dp` centered (`10.dp` gap, follows card radius by default) | Both `false` | Critically damped settle, gentle `6.dp` follow |
 | `SwipeRevealDefaults.circleActionStyle()` | `17.dp` Lp `3.0` squircle | COUI-Kit droplet `44.dp × 44.dp` circle (`22.dp` radius), `10.dp` gap | Both `false` | Critically damped settle, gentle `6.dp` follow |
 | `SwipeRevealDefaults.roundRectActionStyle()` | `17.dp` Lp `3.0` squircle | Upstream `SwipeActionItem`-style `68.dp × 52.dp`, `12.dp` radius, `6.dp` gap | Both `false` | Critically damped settle, gentle `6.dp` follow |
 | `SwipeRevealDefaults.groupCardStyle()` | `24.dp` Lp `2.5` squircle (`CardDefaults.GroupCornerRadius`) | Compact `48.dp × 48.dp`, `14.dp` corner radius, centered | Both `false` | Critically damped settle, gentle `6.dp` follow |

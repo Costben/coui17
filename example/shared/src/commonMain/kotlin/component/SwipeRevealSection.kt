@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -26,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import i18n.str
 import io.github.suqi8.coui.kmp.basic.BasicComponent
@@ -48,10 +51,29 @@ import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlinx.coroutines.launch
 import utils.rememberBlurBackdrop
 
+@Immutable
+private data class SwipeRevealDemoItem(
+    val title: String,
+    val summaryKey: String?,
+    val minHeight: Dp,
+)
+
 private val InitialSwipeItems = listOf(
-    "Meeting notes.m4a" to "12.4 MB · Today 10:20",
-    "Voice memo 12.m4a" to "4.8 MB · Yesterday",
-    "Interview draft.m4a" to "28.1 MB · Mon",
+    SwipeRevealDemoItem(
+        title = "Meeting notes.m4a",
+        summaryKey = null,
+        minHeight = 56.dp,
+    ),
+    SwipeRevealDemoItem(
+        title = "Voice memo 12.m4a",
+        summaryKey = "4.8 MB · Yesterday",
+        minHeight = 84.dp,
+    ),
+    SwipeRevealDemoItem(
+        title = "Interview draft.m4a",
+        summaryKey = "28.1 MB · Mon · Multi-line tall card sample to check vertical alignment and proportions of expanded metaball actions",
+        minHeight = 124.dp,
+    ),
 )
 
 private val SwipeRevealDarkBackdrop = listOf(Color(0xFF283A44), Color(0xFF14181C), Color(0xFF1E2228))
@@ -70,6 +92,8 @@ fun SwipeRevealDemo() {
     val cardPresetIndex = remember { mutableIntStateOf(0) }
     val buttonStyleIndex = remember { mutableIntStateOf(0) }
     val radiusIndex = remember { mutableIntStateOf(1) }
+    val actionRadiusIndex = remember { mutableIntStateOf(0) }
+    val centerActions = remember { mutableStateOf(true) }
     val enableBlur = remember { mutableStateOf(false) }
     val enableRim = remember { mutableStateOf(false) }
     val fullSwipeDelete = remember { mutableStateOf(true) }
@@ -89,11 +113,16 @@ fun SwipeRevealDemo() {
             }
 
             2 -> {
+                buttonStyleIndex.intValue = 1
                 radiusIndex.intValue = 1
                 enableBlur.value = true
                 enableRim.value = true
             }
         }
+    }
+
+    LaunchedEffect(buttonStyleIndex.intValue) {
+        actionRadiusIndex.intValue = if (buttonStyleIndex.intValue == 2) 4 else 0
     }
 
     val items = remember { mutableStateListOf(*InitialSwipeItems.toTypedArray()) }
@@ -107,10 +136,12 @@ fun SwipeRevealDemo() {
         DemoChoice("Card style", listOf("Card", "Group card", "Notification"), cardPresetIndex),
         DemoChoice(
             "Button style",
-            listOf("Compact", "Circle (Kit)", "Colored", "Text", "Icon + Text", "Confirm"),
+            listOf("Compact squircle", "Large squircle", "Circle", "RoundRect"),
             buttonStyleIndex,
         ),
-        DemoChoice("Corner radius", listOf("12dp", "17dp", "24dp"), radiusIndex),
+        DemoChoice("Card corner radius", listOf("12dp", "17dp", "24dp"), radiusIndex),
+        DemoChoice("Button corner radius", listOf("Follow card", "8dp", "12dp", "17dp", "24dp"), actionRadiusIndex),
+        DemoToggle("Center actions", centerActions),
         DemoToggle("Glass blur", enableBlur),
         DemoToggle("Edge rim", enableRim),
         DemoToggle("Full swipe to delete", fullSwipeDelete),
@@ -121,6 +152,13 @@ fun SwipeRevealDemo() {
         2 -> CardDefaults.GroupCornerRadius
         else -> CardDefaults.CornerRadius
     }
+    val chosenActionRadius = when (actionRadiusIndex.intValue) {
+        1 -> 8.dp
+        2 -> 12.dp
+        3 -> CardDefaults.CornerRadius
+        4 -> CardDefaults.GroupCornerRadius
+        else -> chosenRadius
+    }
     val chosenWeight = if (cardPresetIndex.intValue == 1) CardDefaults.GroupWeight else CardDefaults.Weight
     val chosenConicWeight = if (cardPresetIndex.intValue == 2) 1.1f else 0f
     val chosenContainerColor = if (cardPresetIndex.intValue == 2 && enableBlur.value) {
@@ -130,42 +168,50 @@ fun SwipeRevealDemo() {
     }
 
     val style = when (buttonStyleIndex.intValue) {
-        1, 5 -> SwipeRevealDefaults.circleActionStyle(
+        1 -> SwipeRevealDefaults.largeActionStyle(
+            cornerRadius = chosenRadius,
+            actionCornerRadius = chosenActionRadius,
+            cornerWeight = chosenWeight,
+            conicCornerWeight = chosenConicWeight,
+            containerColor = chosenContainerColor,
+            enableBlur = enableBlur.value,
+            enableRim = enableRim.value,
+            centerActionsVertically = centerActions.value,
+        )
+
+        2 -> SwipeRevealDefaults.circleActionStyle(
             cornerRadius = chosenRadius,
             cornerWeight = chosenWeight,
             conicCornerWeight = chosenConicWeight,
             containerColor = chosenContainerColor,
             enableBlur = enableBlur.value,
             enableRim = enableRim.value,
+        ).copy(
+            actionCornerRadius = chosenActionRadius,
+            centerActionsVertically = centerActions.value,
         )
 
-        2, 3, 4 -> SwipeRevealDefaults.roundRectActionStyle(
+        3 -> SwipeRevealDefaults.roundRectActionStyle(
             cornerRadius = chosenRadius,
+            actionCornerRadius = chosenActionRadius,
             cornerWeight = chosenWeight,
             conicCornerWeight = chosenConicWeight,
             containerColor = chosenContainerColor,
             enableBlur = enableBlur.value,
             enableRim = enableRim.value,
+            centerActionsVertically = centerActions.value,
         )
 
-        else -> if (cardPresetIndex.intValue == 2) {
-            SwipeRevealDefaults.notificationStyle(
-                cornerRadius = chosenRadius,
-                enableBlur = enableBlur.value,
-                enableRim = enableRim.value,
-                minHeight = 0.dp,
-                containerColor = chosenContainerColor,
-            )
-        } else {
-            SwipeRevealDefaults.cardStyle(
-                cornerRadius = chosenRadius,
-                cornerWeight = chosenWeight,
-                conicCornerWeight = chosenConicWeight,
-                containerColor = chosenContainerColor,
-                enableBlur = enableBlur.value,
-                enableRim = enableRim.value,
-            )
-        }
+        else -> SwipeRevealDefaults.cardStyle(
+            cornerRadius = chosenRadius,
+            actionCornerRadius = chosenActionRadius,
+            cornerWeight = chosenWeight,
+            conicCornerWeight = chosenConicWeight,
+            containerColor = chosenContainerColor,
+            enableBlur = enableBlur.value,
+            enableRim = enableRim.value,
+            centerActionsVertically = centerActions.value,
+        )
     }
 
     val showGlassBackdrop = enableBlur.value || cardPresetIndex.intValue == 2
@@ -211,15 +257,16 @@ fun SwipeRevealDemo() {
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items.forEach { entry ->
-                        val (title, summary) = entry
+                        val title = entry.title
+                        val summary = entry.summaryKey?.let { str(it) }
                         key(title, buttonStyleIndex.intValue) {
                             val state = rememberSwipeRevealState()
                             val settingsMessage = str("Opened settings for {}", title)
                             val pinnedMessage = str("Pinned {}", title)
                             val favoritedMessage = str("Favorited {}", title)
                             val actions = when (buttonStyleIndex.intValue) {
-                                // COUI-Kit circular droplets (Settings + red trash icon)
-                                1 -> listOf(
+                                // COUI-Kit circular metaball droplets with two-step confirm delete
+                                2 -> listOf(
                                     SwipeRevealAction(
                                         icon = COUIIcons.Pin,
                                         description = pinLabel,
@@ -229,15 +276,18 @@ fun SwipeRevealDemo() {
                                     SwipeRevealAction(
                                         icon = null,
                                         description = deleteLabel,
+                                        confirmDescription = confirmDeleteLabel,
                                         color = colors.error,
+                                        requireConfirmation = true,
                                         onClick = { items.remove(entry) },
                                     ),
                                 )
 
-                                // Upstream SwipeActionItem colored RoundRect pills
-                                2 -> listOf(
+                                // Upstream SwipeActionItem RoundRect colored icon + text pills
+                                3 -> listOf(
                                     SwipeRevealAction(
                                         icon = COUIIcons.Pin,
+                                        label = pinLabel,
                                         description = pinLabel,
                                         containerColor = SwipeRevealPinColor,
                                         color = Color.White,
@@ -245,47 +295,11 @@ fun SwipeRevealDemo() {
                                     ),
                                     SwipeRevealAction(
                                         icon = COUIIcons.Favorites,
+                                        label = favoriteLabel,
                                         description = favoriteLabel,
                                         containerColor = SwipeRevealFavoriteColor,
                                         color = Color.White,
                                         onClick = { statusMessage = favoritedMessage },
-                                    ),
-                                    SwipeRevealAction(
-                                        icon = null,
-                                        description = deleteLabel,
-                                        containerColor = colors.error,
-                                        color = Color.White,
-                                        onClick = { items.remove(entry) },
-                                    ),
-                                )
-
-                                // Upstream SwipeActionItem text-only pills
-                                3 -> listOf(
-                                    SwipeRevealAction(
-                                        label = pinLabel,
-                                        description = pinLabel,
-                                        containerColor = SwipeRevealPinColor,
-                                        color = Color.White,
-                                        onClick = { statusMessage = pinnedMessage },
-                                    ),
-                                    SwipeRevealAction(
-                                        label = deleteLabel,
-                                        description = deleteLabel,
-                                        containerColor = colors.error,
-                                        color = Color.White,
-                                        onClick = { items.remove(entry) },
-                                    ),
-                                )
-
-                                // Upstream SwipeActionItem icon + text pills
-                                4 -> listOf(
-                                    SwipeRevealAction(
-                                        icon = COUIIcons.Pin,
-                                        label = pinLabel,
-                                        description = pinLabel,
-                                        containerColor = SwipeRevealPinColor,
-                                        color = Color.White,
-                                        onClick = { statusMessage = pinnedMessage },
                                     ),
                                     SwipeRevealAction(
                                         label = deleteLabel,
@@ -297,19 +311,7 @@ fun SwipeRevealDemo() {
                                     ),
                                 )
 
-                                // COUI-Kit single circular droplet with two-step checkmark confirm
-                                5 -> listOf(
-                                    SwipeRevealAction(
-                                        icon = null,
-                                        description = deleteLabel,
-                                        confirmDescription = confirmDeleteLabel,
-                                        color = colors.error,
-                                        requireConfirmation = true,
-                                        onClick = { items.remove(entry) },
-                                    ),
-                                )
-
-                                // Default compact floating squircle buttons
+                                // Compact squircle (0) & Large squircle (1) icon buttons
                                 else -> listOf(
                                     SwipeRevealAction(
                                         icon = COUIIcons.Settings,
@@ -332,6 +334,7 @@ fun SwipeRevealDemo() {
                                 dismissPrimaryOnClick = true,
                             ) {
                                 BasicComponent(
+                                    modifier = Modifier.heightIn(min = entry.minHeight),
                                     title = title,
                                     summary = summary,
                                     onClick = {

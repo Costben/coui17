@@ -4970,6 +4970,9 @@ public final class io/github/suqi8/coui/kmp/basic/SwipeRevealDefaults {
 	public final fun getCompactActionVerticalInset-D9Ej5fM ()F
 	public final fun getEndPadding-D9Ej5fM ()F
 	public final fun getFollowDistance-D9Ej5fM ()F
+	public final fun getLargeActionGap-D9Ej5fM ()F
+	public final fun getLargeActionMaxHeight-D9Ej5fM ()F
+	public final fun getLargeActionWidth-D9Ej5fM ()F
 	public final fun getMergeDistance-D9Ej5fM ()F
 	public final fun getRecoilSpring ()Landroidx/compose/animation/core/SpringSpec;
 	public final fun getRoundRectActionCornerRadius-D9Ej5fM ()F
@@ -4977,6 +4980,7 @@ public final class io/github/suqi8/coui/kmp/basic/SwipeRevealDefaults {
 	public final fun getRoundRectActionWidth-D9Ej5fM ()F
 	public final fun getSettleSpring ()Landroidx/compose/animation/core/SpringSpec;
 	public final fun groupCardStyle-8zIOTuU (FFFFJJZFLjava/util/List;ZJFLio/github/suqi8/coui/kmp/basic/GradientStrokeStyle;FFFFZFFFFLandroidx/compose/animation/core/SpringSpec;Landroidx/compose/animation/core/SpringSpec;Landroidx/compose/runtime/Composer;IIII)Lio/github/suqi8/coui/kmp/basic/SwipeRevealStyle;
+	public final fun largeActionStyle-8zIOTuU (FFFFJJZFLjava/util/List;ZJFLio/github/suqi8/coui/kmp/basic/GradientStrokeStyle;FFFFZFFFFLandroidx/compose/animation/core/SpringSpec;Landroidx/compose/animation/core/SpringSpec;Landroidx/compose/runtime/Composer;IIII)Lio/github/suqi8/coui/kmp/basic/SwipeRevealStyle;
 	public final fun notificationStyle-8zIOTuU (FFFFJJZFLjava/util/List;ZJFLio/github/suqi8/coui/kmp/basic/GradientStrokeStyle;FFFFZFFFFLandroidx/compose/animation/core/SpringSpec;Landroidx/compose/animation/core/SpringSpec;Landroidx/compose/runtime/Composer;IIII)Lio/github/suqi8/coui/kmp/basic/SwipeRevealStyle;
 	public final fun revealWidth-chRvn1I (ILio/github/suqi8/coui/kmp/basic/SwipeRevealStyle;)F
 	public final fun revealWidth-t5paGSw (IFFF)F
