@@ -1,0 +1,123 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-icons/1.2.0-SNAPSHOT/coui-icons-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-icons",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "androidApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-icons.aar",
+          "url": "coui-icons-android-1.2.0-SNAPSHOT.aar",
+          "size": 1941983,
+          "sha512": "a644126ab33ea9927d26fde85fc591e7a2e42a2766255629a021ce3ba9fdd2b4a4018844b9275b8fc1579036e91a748bf69d9cf35bf7f96a8bfb37e22639f550",
+          "sha256": "9e1ed4474d76377e6e8cd6bb890beac7343304041bd60b6b09e6f5e6e8ffbef3",
+          "sha1": "5f45a278914891b04250f6bd6042087305589474",
+          "md5": "53631e0a46294a1c4a929aedd564d185"
+        }
+      ]
+    },
+    {
+      "name": "androidRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-icons.aar",
+          "url": "coui-icons-android-1.2.0-SNAPSHOT.aar",
+          "size": 1941983,
+          "sha512": "a644126ab33ea9927d26fde85fc591e7a2e42a2766255629a021ce3ba9fdd2b4a4018844b9275b8fc1579036e91a748bf69d9cf35bf7f96a8bfb37e22639f550",
+          "sha256": "9e1ed4474d76377e6e8cd6bb890beac7343304041bd60b6b09e6f5e6e8ffbef3",
+          "sha1": "5f45a278914891b04250f6bd6042087305589474",
+          "md5": "53631e0a46294a1c4a929aedd564d185"
+        }
+      ]
+    },
+    {
+      "name": "androidSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "files": [
+        {
+          "name": "coui-icons-android-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-icons-android-1.2.0-SNAPSHOT-sources.jar",
+          "size": 773758,
+          "sha512": "e3f23aaab44fb6a61a0ff0d020b8925ea6c8aa526bb71bdcb3014b36056bd7b546fd681e833452f39cd69a4b8eaee69120252b092107b409fda3e03d68408a57",
+          "sha256": "25b500351b6fcf4146941ca96e9e3d3bd61bac52c00a4f4b5cc55fcfe03a3d98",
+          "sha1": "7db3f9f689d4394d815e94749bbd9ba28e25757d",
+          "md5": "297b5dfa5bd397755c04fc5f5498eedc"
+        }
+      ]
+    }
+  ]
+}

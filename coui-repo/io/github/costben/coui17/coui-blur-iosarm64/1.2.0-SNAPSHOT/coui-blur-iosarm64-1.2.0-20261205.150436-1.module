@@ -1,0 +1,176 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-blur/1.2.0-SNAPSHOT/coui-blur-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-blur",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "iosArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-blur-iosArm64Main-1.2.0-SNAPSHOT.klib",
+          "url": "coui-blur-iosarm64-1.2.0-SNAPSHOT.klib",
+          "size": 304817,
+          "sha512": "449c53e0646db05876e26bf352168ddb0b6226ebafb6ab236223bcbaff2070be9da534e71c1ef96d3dfa9486b3531df71eed401d298106257d7a7c0b9f64f216",
+          "sha256": "6bdbf2d130017b9eb5b4f78c422c22ce8b45d35a6a175b2117f123fee53624f6",
+          "sha1": "75bcc57638004cf67b656a87f11c25304f18c97e",
+          "md5": "6f573379870914611bfdfb0e90b2e3e5"
+        }
+      ]
+    },
+    {
+      "name": "iosArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "files": [
+        {
+          "name": "coui-blur-iosarm64-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-blur-iosarm64-1.2.0-SNAPSHOT-sources.jar",
+          "size": 86890,
+          "sha512": "cb1264137ffa452b425d520a9a2842e14052496b4c104e2cb2da2b341556dd81e4e2d4f7bf647d710506c6628f2ef53dfc8d7c8de51032a9e6085844dcc6642f",
+          "sha256": "67b033de6b513fc8653a9e06a1250f2e26f885b1c12aa9b5efa5bb8a989302fb",
+          "sha1": "cacc7f1497955105d7008889b5aaf8b5dae8255b",
+          "md5": "c1a1cb86b38ba5472c18795101fdef8d"
+        }
+      ]
+    },
+    {
+      "name": "iosArm64ResourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.libraryelements": "kotlin-multiplatformresources",
+        "org.gradle.usage": "kotlin-multiplatformresources",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-blur-1.2.0-SNAPSHOT.kotlin_resources.zip",
+          "url": "coui-blur-iosarm64-1.2.0-SNAPSHOT-kotlin_resources.kotlin_resources.zip",
+          "size": 356,
+          "sha512": "ac5495bde10179579cf2b6441bd20e9b64abd1967cfe39bc83eed7ca8abd32db5a7977afc2ea2298f135a6c7cd6058b84ee651000bdfed0ba98f49e8691a009e",
+          "sha256": "67044280fdc9229ee3b43e41a423bc758ab540f519a06098791f6f3b0da62c18",
+          "sha1": "ab55f262ee01f0f7c5e81a64d94b6af310b829b0",
+          "md5": "9abe5b499b0bc72718fafe960ac2361b"
+        }
+      ]
+    },
+    {
+      "name": "iosArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-blur-iosarm64-1.2.0-SNAPSHOT-metadata.jar",
+          "url": "coui-blur-iosarm64-1.2.0-SNAPSHOT-metadata.jar",
+          "size": 3334,
+          "sha512": "043a94bde7a31a276109856ef6632828ec9c778e2b93b064de3bdb0059048fdda634117b788e470e71611ce0ed4bfe20a563d0f649af493609aae82b7eb2c703",
+          "sha256": "9a93e1b143ca983812633bd36d7b29b516fe4a290ccaa251f644034e041186c4",
+          "sha1": "ff56a0637910fcc61ed1fc77d6c8320c2ffde964",
+          "md5": "ac46aec412364b6c11ae7fc89d2c4035"
+        }
+      ]
+    }
+  ]
+}

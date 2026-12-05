@@ -1,0 +1,260 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-ui/1.2.0-SNAPSHOT/coui-ui-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-ui",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "wasmJsApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-blur",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-squircle",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-ui-wasm-js-1.2.0-SNAPSHOT.klib",
+          "url": "coui-ui-wasm-js-1.2.0-SNAPSHOT.klib",
+          "size": 6480833,
+          "sha512": "10adc1d1776386bacdb9810e46aaa9a78607fc3464cda1aa835fba4ba58c2c19fa9105f7b04dbc139f8c31b0a9a9e220b87759a1af8b6937c9e5a21da5b64ad4",
+          "sha256": "da377ebb100e4e773977494c4f6076379897b53e71abf5cb231fd0a7071c01cc",
+          "sha1": "fc14da4428c23cbf64bd357d9970fe1a71d9a85c",
+          "md5": "14ac4a1b090f0bf0e004c18b42c2de83"
+        }
+      ]
+    },
+    {
+      "name": "wasmJsRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-blur",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-squircle",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "androidx.navigationevent",
+          "module": "navigationevent-compose",
+          "version": {
+            "requires": "1.1.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.material3",
+          "module": "material3-window-size-class",
+          "version": {
+            "requires": "1.9.0"
+          }
+        },
+        {
+          "group": "com.materialkolor",
+          "module": "material-color-utilities",
+          "version": {
+            "requires": "6.0.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-ui-wasm-js-1.2.0-SNAPSHOT.klib",
+          "url": "coui-ui-wasm-js-1.2.0-SNAPSHOT.klib",
+          "size": 6480833,
+          "sha512": "10adc1d1776386bacdb9810e46aaa9a78607fc3464cda1aa835fba4ba58c2c19fa9105f7b04dbc139f8c31b0a9a9e220b87759a1af8b6937c9e5a21da5b64ad4",
+          "sha256": "da377ebb100e4e773977494c4f6076379897b53e71abf5cb231fd0a7071c01cc",
+          "sha1": "fc14da4428c23cbf64bd357d9970fe1a71d9a85c",
+          "md5": "14ac4a1b090f0bf0e004c18b42c2de83"
+        }
+      ]
+    },
+    {
+      "name": "wasmJsSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "files": [
+        {
+          "name": "coui-ui-wasm-js-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-ui-wasm-js-1.2.0-SNAPSHOT-sources.jar",
+          "size": 1281718,
+          "sha512": "7fbbfcbf393f9567daae1706ce9a41977b15f78ee0598dc056b1393905f6a9aeac707defb66dbb45b4d7c867cdf260ce96e79c8a8267dbe66ccdfe30e5f94407",
+          "sha256": "75762a88ce35d5a6a9e6c10e8d0ab0d3250bb6a8ff5c176a34c829bc0a224b28",
+          "sha1": "82d84b6e69cfa752708bed994f2859add489f818",
+          "md5": "1b8c2308cd0025a5cc76f0111a8eca64"
+        }
+      ]
+    },
+    {
+      "name": "wasmJsResourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.libraryelements": "kotlin-multiplatformresourcesjs",
+        "org.gradle.usage": "kotlin-multiplatformresourcesjs",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-blur",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-squircle",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "androidx.navigationevent",
+          "module": "navigationevent-compose",
+          "version": {
+            "requires": "1.1.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.material3",
+          "module": "material3-window-size-class",
+          "version": {
+            "requires": "1.9.0"
+          }
+        },
+        {
+          "group": "com.materialkolor",
+          "module": "material-color-utilities",
+          "version": {
+            "requires": "6.0.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-ui-1.2.0-SNAPSHOT.kotlin_resources.zip",
+          "url": "coui-ui-wasm-js-1.2.0-SNAPSHOT-kotlin_resources.kotlin_resources.zip",
+          "size": 352,
+          "sha512": "0b3b3035a6702e2ba781ff4ab2de3869df4df7c82004dfbf5095cb8c6b001be2baf0dd5dedd7ab86395f2472a688639b8e6c0322cd300d5325e4584c8e0a637e",
+          "sha256": "a9dabfde9cbb1a5ad8704c5d63923d4e31bf8fcd1a0791312d42f67499ce880a",
+          "sha1": "5d785f202de67cc27468feb37eda42f4de619098",
+          "md5": "f9d813f03d3ed6cc5d03bbed4e7b5933"
+        }
+      ]
+    }
+  ]
+}

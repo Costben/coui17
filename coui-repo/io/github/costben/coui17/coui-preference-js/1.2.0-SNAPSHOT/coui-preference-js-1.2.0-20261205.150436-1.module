@@ -1,0 +1,197 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-preference/1.2.0-SNAPSHOT/coui-preference-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-preference",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "jsApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-dom-api-compat",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-ui",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-preference-js-1.2.0-SNAPSHOT.klib",
+          "url": "coui-preference-js-1.2.0-SNAPSHOT.klib",
+          "size": 4024022,
+          "sha512": "1228276a608006264ef15acc2bef525704e86944876aa1a8b7144f8fb07afaa110d8ef1554078bfb227f908ab363df41acfa0064078c7d4b5d004709f3e94b9c",
+          "sha256": "70d63422727c7c8a99b5d23bb00d8d602cb275174a6e103fd8f46f6e0aa4f525",
+          "sha1": "4b3826818a46ad7c989de611d21de5bc15c110cd",
+          "md5": "b73235d06ccb42e5fbf120d3275feebf"
+        }
+      ]
+    },
+    {
+      "name": "jsRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-dom-api-compat",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-ui",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-preference-js-1.2.0-SNAPSHOT.klib",
+          "url": "coui-preference-js-1.2.0-SNAPSHOT.klib",
+          "size": 4024022,
+          "sha512": "1228276a608006264ef15acc2bef525704e86944876aa1a8b7144f8fb07afaa110d8ef1554078bfb227f908ab363df41acfa0064078c7d4b5d004709f3e94b9c",
+          "sha256": "70d63422727c7c8a99b5d23bb00d8d602cb275174a6e103fd8f46f6e0aa4f525",
+          "sha1": "4b3826818a46ad7c989de611d21de5bc15c110cd",
+          "md5": "b73235d06ccb42e5fbf120d3275feebf"
+        }
+      ]
+    },
+    {
+      "name": "jsSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "files": [
+        {
+          "name": "coui-preference-js-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-preference-js-1.2.0-SNAPSHOT-sources.jar",
+          "size": 98745,
+          "sha512": "95a070b3256259e8f9f59cd11d14fa1eba67abe26c5fecf9c98f332d1c3e3867b67492dfddd34f2ce83b1860bf7f0400384257f2ef1112334aeada6f556e8803",
+          "sha256": "0a7323bccb1723f8d4cb253008c5f7c258b17c6ddae2fd1d433f3b8d55ea265f",
+          "sha1": "9386f8d2e1bbe32cc7e7b59b50af95fae19c989a",
+          "md5": "ece06588a89dce3223c3be69c3f83781"
+        }
+      ]
+    },
+    {
+      "name": "jsResourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.libraryelements": "kotlin-multiplatformresourcesjs",
+        "org.gradle.usage": "kotlin-multiplatformresourcesjs",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-dom-api-compat",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-ui",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-preference-1.2.0-SNAPSHOT.kotlin_resources.zip",
+          "url": "coui-preference-js-1.2.0-SNAPSHOT-kotlin_resources.kotlin_resources.zip",
+          "size": 368,
+          "sha512": "c8c15530970700b60534b05231d89343b4a0d8741bfe4c4fd5146491f5a157b8f2f50810cc8b489510f94ffbbeddb18f254c732413e3cd976081c67ffa015ed7",
+          "sha256": "4386eb9a3249475fbd02270c71c6a302754bc2fd9039d215353cac6eaac66a13",
+          "sha1": "e49b5e993a75507e572178e7f63d086b2df79dbd",
+          "md5": "228156179e34c35b5fbf3e18ed636ca7"
+        }
+      ]
+    }
+  ]
+}

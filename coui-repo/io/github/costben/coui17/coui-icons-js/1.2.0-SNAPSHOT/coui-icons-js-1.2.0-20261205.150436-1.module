@@ -1,0 +1,190 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-icons/1.2.0-SNAPSHOT/coui-icons-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-icons",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "jsApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-dom-api-compat",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-icons-js-1.2.0-SNAPSHOT.klib",
+          "url": "coui-icons-js-1.2.0-SNAPSHOT.klib",
+          "size": 4845313,
+          "sha512": "a7e7ad3ea4037780dd05cac27cd34438311fcee22e62baf60020092e3af4c1ddfc97e8de7c5d52f11fd2dc7e1ccc16f1aea4f2133517f5174184e30bc9f2b2b9",
+          "sha256": "052786c18bdd429a5585105890099744a794641e5ab2ef46e9eeb98ab97e5f1e",
+          "sha1": "09fcd6c58ad6f5331c62b1ba0cf95b4a6a09c99b",
+          "md5": "95416941a8b1dc624c9652545ed810ac"
+        }
+      ]
+    },
+    {
+      "name": "jsRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-dom-api-compat",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-icons-js-1.2.0-SNAPSHOT.klib",
+          "url": "coui-icons-js-1.2.0-SNAPSHOT.klib",
+          "size": 4845313,
+          "sha512": "a7e7ad3ea4037780dd05cac27cd34438311fcee22e62baf60020092e3af4c1ddfc97e8de7c5d52f11fd2dc7e1ccc16f1aea4f2133517f5174184e30bc9f2b2b9",
+          "sha256": "052786c18bdd429a5585105890099744a794641e5ab2ef46e9eeb98ab97e5f1e",
+          "sha1": "09fcd6c58ad6f5331c62b1ba0cf95b4a6a09c99b",
+          "md5": "95416941a8b1dc624c9652545ed810ac"
+        }
+      ]
+    },
+    {
+      "name": "jsSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "files": [
+        {
+          "name": "coui-icons-js-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-icons-js-1.2.0-SNAPSHOT-sources.jar",
+          "size": 773758,
+          "sha512": "e3f23aaab44fb6a61a0ff0d020b8925ea6c8aa526bb71bdcb3014b36056bd7b546fd681e833452f39cd69a4b8eaee69120252b092107b409fda3e03d68408a57",
+          "sha256": "25b500351b6fcf4146941ca96e9e3d3bd61bac52c00a4f4b5cc55fcfe03a3d98",
+          "sha1": "7db3f9f689d4394d815e94749bbd9ba28e25757d",
+          "md5": "297b5dfa5bd397755c04fc5f5498eedc"
+        }
+      ]
+    },
+    {
+      "name": "jsResourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.libraryelements": "kotlin-multiplatformresourcesjs",
+        "org.gradle.usage": "kotlin-multiplatformresourcesjs",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-dom-api-compat",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-icons-1.2.0-SNAPSHOT.kotlin_resources.zip",
+          "url": "coui-icons-js-1.2.0-SNAPSHOT-kotlin_resources.kotlin_resources.zip",
+          "size": 358,
+          "sha512": "dc1716a1dba82c77de58689e5f5180ac51ce1c43e6b7744bd030399827020cdf540835aac5d977045c6e5e77e04c80480e6acb369d16ed28c022a6df61e085bc",
+          "sha256": "a7632ed4fdd556cc41d464bf73a221ccf704d2ed07d5be9efc4271b529768fcd",
+          "sha1": "3b3c10fb295b0e92822345c9b7ae098f4aacf813",
+          "md5": "fc4a4452664730dae4acaa8a3aca6443"
+        }
+      ]
+    }
+  ]
+}

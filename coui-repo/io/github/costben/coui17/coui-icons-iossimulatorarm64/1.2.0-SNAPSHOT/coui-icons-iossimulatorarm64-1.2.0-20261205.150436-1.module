@@ -1,0 +1,176 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-icons/1.2.0-SNAPSHOT/coui-icons-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-icons",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "iosSimulatorArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-icons-iosSimulatorArm64Main-1.2.0-SNAPSHOT.klib",
+          "url": "coui-icons-iossimulatorarm64-1.2.0-SNAPSHOT.klib",
+          "size": 1386636,
+          "sha512": "f4b2309cabf6b09866306eefa1df1c5288e12da469b3e098d6b5175397dac8fb67e831f6bc3d3e1850658dcb7cb0b80de2beb54aeb871a09d686ac190e6faeef",
+          "sha256": "2783e293a1c6ce1f3fee35f5af1d82d2eb7782028341c1b94d42a23fd8b33b7d",
+          "sha1": "52d9e478371beb81bf13f85ffe5961db9b48191a",
+          "md5": "69434dea97965b4fb2eeb8ef6e23d267"
+        }
+      ]
+    },
+    {
+      "name": "iosSimulatorArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "files": [
+        {
+          "name": "coui-icons-iossimulatorarm64-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-icons-iossimulatorarm64-1.2.0-SNAPSHOT-sources.jar",
+          "size": 773758,
+          "sha512": "e3f23aaab44fb6a61a0ff0d020b8925ea6c8aa526bb71bdcb3014b36056bd7b546fd681e833452f39cd69a4b8eaee69120252b092107b409fda3e03d68408a57",
+          "sha256": "25b500351b6fcf4146941ca96e9e3d3bd61bac52c00a4f4b5cc55fcfe03a3d98",
+          "sha1": "7db3f9f689d4394d815e94749bbd9ba28e25757d",
+          "md5": "297b5dfa5bd397755c04fc5f5498eedc"
+        }
+      ]
+    },
+    {
+      "name": "iosSimulatorArm64ResourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.libraryelements": "kotlin-multiplatformresources",
+        "org.gradle.usage": "kotlin-multiplatformresources",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-icons-1.2.0-SNAPSHOT.kotlin_resources.zip",
+          "url": "coui-icons-iossimulatorarm64-1.2.0-SNAPSHOT-kotlin_resources.kotlin_resources.zip",
+          "size": 358,
+          "sha512": "dc1716a1dba82c77de58689e5f5180ac51ce1c43e6b7744bd030399827020cdf540835aac5d977045c6e5e77e04c80480e6acb369d16ed28c022a6df61e085bc",
+          "sha256": "a7632ed4fdd556cc41d464bf73a221ccf704d2ed07d5be9efc4271b529768fcd",
+          "sha1": "3b3c10fb295b0e92822345c9b7ae098f4aacf813",
+          "md5": "fc4a4452664730dae4acaa8a3aca6443"
+        }
+      ]
+    },
+    {
+      "name": "iosSimulatorArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-icons-iossimulatorarm64-1.2.0-SNAPSHOT-metadata.jar",
+          "url": "coui-icons-iossimulatorarm64-1.2.0-SNAPSHOT-metadata.jar",
+          "size": 261,
+          "sha512": "1487e5a20c9e4d74f298e07c42e96a61be11b7a768c3fbc199ee138cd68e1fc2267d1cfe3f11f288acc05df755315344d052cc5f6f751f126ab4fe1caa5125ea",
+          "sha256": "c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3",
+          "sha1": "2ad14aed781c4a73ed4dbb421966d408a0a06686",
+          "md5": "f43436d6bec321290f6af228ad602604"
+        }
+      ]
+    }
+  ]
+}
