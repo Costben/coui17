@@ -2,6 +2,23 @@
 
 ## 1.1.0 → 1.2.0
 
+### Extended icons are the ColorOS 17 drawings
+
+The icons in `coui-icons` are now the ones ColorOS 17 draws, taken from the ColorOS system apps.
+They come in a single weight, so `COUIIcons.Light.<Name>`, `Normal.<Name>`, `Regular.<Name>`,
+`Medium.<Name>` and `Demibold.<Name>` are removed. Use `COUIIcons.<Name>` instead; the icon names
+are unchanged.
+
+```kotlin
+// Before
+Icon(imageVector = COUIIcons.Light.Settings, contentDescription = "Settings")
+
+// After
+Icon(imageVector = COUIIcons.Settings, contentDescription = "Settings")
+```
+
+The shapes changed with the new drawings, so check icon sizes in your layouts after upgrading.
+
 Switch the Maven group to `io.github.costben.coui17` and update the version in every COUI
 coordinate you depend on (Kotlin imports remain `io.github.suqi8.coui.kmp.*` for drop-in
 compatibility):

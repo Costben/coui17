@@ -2,6 +2,22 @@
 
 ## 1.1.0 → 1.2.0
 
+### 扩展图标改为 ColorOS 17 的图标
+
+`coui-icons` 中的图标现在是 ColorOS 17 自己绘制的图标，取自 ColorOS 系统应用。它们只有一种粗细，因此移除了
+`COUIIcons.Light.<Name>`、`Normal.<Name>`、`Regular.<Name>`、`Medium.<Name>` 和 `Demibold.<Name>`，改用
+`COUIIcons.<Name>`；图标名称不变。
+
+```kotlin
+// 之前
+Icon(imageVector = COUIIcons.Light.Settings, contentDescription = "Settings")
+
+// 之后
+Icon(imageVector = COUIIcons.Settings, contentDescription = "Settings")
+```
+
+新图标的形状有变化，升级后请检查布局中的图标尺寸。
+
 将你依赖的每个 COUI 坐标的 Maven 组切换为 `io.github.costben.coui17` 并更新版本号（Kotlin
 `import` 保持 `io.github.suqi8.coui.kmp.*` 不变，无需改动业务源码）：
 

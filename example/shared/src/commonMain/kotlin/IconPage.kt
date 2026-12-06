@@ -41,6 +41,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import appstate.LocalAppState
 import appstate.LocalIsWideScreen
@@ -78,6 +79,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private val IconListTopShape = SquircleShape(topStart = 12.dp, topEnd = 12.dp, bottomEnd = 0.dp, bottomStart = 0.dp)
 private val IconListBottomShape = SquircleShape(topStart = 0.dp, topEnd = 0.dp, bottomEnd = 12.dp, bottomStart = 12.dp)
+private val PreviewSizes = listOf(16.dp, 24.dp, 32.dp, 48.dp)
 
 @Composable
 fun IconsPage(
@@ -99,13 +101,7 @@ fun IconsPage(
 
     // Icon data
     val allIcons = remember { COUIIcons.All }
-    val regularIcons = remember(allIcons) { allIcons["Regular"] ?: emptyList() }
-    val weightVariants: List<Pair<String, List<ImageVector>>> = remember(allIcons) {
-        listOf("Light", "Normal", "Regular", "Medium", "Demibold").map { name ->
-            name to (allIcons[name] ?: emptyList())
-        }
-    }
-    val iconNames = remember(regularIcons) { regularIcons.map { it.name.substringBefore(".") } }
+    val iconNames = remember(allIcons) { allIcons.map { it.name } }
 
     // Accordion state — only one row may be expanded at a time. -1 = none.
     var expandedIndex by remember { mutableIntStateOf(-1) }
@@ -200,7 +196,7 @@ fun IconsPage(
                             title = iconNames[index],
                             startAction = {
                                 Icon(
-                                    imageVector = regularIcons[index],
+                                    imageVector = allIcons[index],
                                     contentDescription = iconNames[index],
                                     tint = colorScheme.onBackground,
                                     modifier = Modifier.size(24.dp),
@@ -260,17 +256,17 @@ fun IconsPage(
                             color = colorScheme.onSurfaceVariantActions,
                         )
                         Text(
-                            text = str("Tap to compare weights"),
+                            text = str("Tap to compare sizes"),
                             style = COUITheme.textStyles.footnote2,
                             color = colorScheme.onSurfaceVariantActions,
                         )
                     }
                 }
                 items(
-                    count = regularIcons.size,
+                    count = allIcons.size,
                     key = { "icon_$it" },
                 ) { index ->
-                    val isLast = index == regularIcons.lastIndex
+                    val isLast = index == allIcons.lastIndex
                     val shape = if (isLast) IconListBottomShape else RectangleShape
                     val bottomPadding = if (isLast) 6.dp else 0.dp
                     val expanded = expandedIndex == index
@@ -293,7 +289,7 @@ fun IconsPage(
                                 color = colorScheme.onSurface,
                             )
                             Icon(
-                                imageVector = regularIcons[index],
+                                imageVector = allIcons[index],
                                 contentDescription = iconNames[index],
                                 tint = colorScheme.onBackground,
                                 modifier = Modifier.size(24.dp),
@@ -311,28 +307,15 @@ fun IconsPage(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(top = 10.dp, bottom = 4.dp),
-                                verticalAlignment = Alignment.Top,
+                                verticalAlignment = Alignment.Bottom,
                             ) {
-                                weightVariants.forEach { (label, icons) ->
-                                    Column(
+                                PreviewSizes.forEach { size ->
+                                    IconSizePreview(
+                                        name = iconNames[index],
+                                        icon = allIcons[index],
+                                        size = size,
                                         modifier = Modifier.weight(1f),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Icon(
-                                            imageVector = icons[index],
-                                            contentDescription = "${iconNames[index]} ($label)",
-                                            tint = colorScheme.onBackground,
-                                            modifier = Modifier.size(28.dp),
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = str(label),
-                                            style = COUITheme.textStyles.footnote2,
-                                            color = colorScheme.onSurfaceVariantActions,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 1,
-                                        )
-                                    }
+                                    )
                                 }
                             }
                         }
@@ -346,5 +329,34 @@ fun IconsPage(
                 trackPadding = contentPadding,
             )
         }
+    }
+}
+
+@Composable
+private fun IconSizePreview(
+    name: String,
+    icon: ImageVector,
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val label = "${size.value.toInt()} dp"
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = "$name ($label)",
+            tint = colorScheme.onBackground,
+            modifier = Modifier.size(size),
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = label,
+            style = COUITheme.textStyles.footnote2,
+            color = colorScheme.onSurfaceVariantActions,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+        )
     }
 }

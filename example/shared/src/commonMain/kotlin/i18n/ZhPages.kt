@@ -106,10 +106,7 @@ internal val zhPages: Map<String, String> = mapOf(
     // Icon page
     "Name" to "名称",
     "Search icons" to "搜索图标",
-    "Tap to compare weights" to "点击对比字重",
-    "Regular" to "常规",
-    "Medium" to "中等",
-    "Demibold" to "半粗",
+    "Tap to compare sizes" to "点击查看各尺寸效果",
     // System alignment page
     "Segmented control: drag from the selected segment" to "分段控件：从选中项按住横滑",
     "Selected option: tinted fill and inner glow" to "选项选中样式：着色填充与内发光",

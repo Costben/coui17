@@ -50,8 +50,8 @@ object CouiConsumerCapabilities {
     val blurRuntimeShaderSupported: Boolean = isBlurRuntimeShaderSupported()
 }
 
-/** The icon the consumer renders, taken from `coui-icons` in COUI's regular weight. */
-val consumerAddIcon: ImageVector = COUIIcons.Regular.Add
+/** The icon the consumer renders, taken from `coui-icons`. */
+val consumerAddIcon: ImageVector = COUIIcons.Add
 
 /** The corner extension `coui-squircle` draws with, read from its public defaults object. */
 val consumerCornerExtension: Float = SquircleDefaults.Extension
