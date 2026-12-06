@@ -99,9 +99,12 @@ class SwipeRevealBoxTest {
     }
 
     @Test
-    fun cardStyleButtonsAreCompactCenteredAndCriticallyDamped() {
+    fun cardStyleButtonsAreCompactCenteredAndUnderdamped() {
         val style = SwipeRevealStyle()
-        assertEquals(1f, style.settleSpring.dampingRatio)
+        assertEquals(0.75f, style.settleSpring.dampingRatio)
+        assertEquals(200f, style.settleSpring.stiffness)
+        assertEquals(0.45f, style.recoilSpring.dampingRatio)
+        assertEquals(8.dp, style.followDistance)
         assertEquals(SwipeRevealDefaults.CompactActionSize, style.actionWidth)
         assertEquals(SwipeRevealDefaults.CompactActionSize, style.actionMaxHeight)
 
@@ -445,5 +448,39 @@ class SwipeRevealBoxTest {
         assertEquals(60.dp, particles[1].width)
         assertEquals(68.dp, particles[1].height)
         assertEquals(62.dp, particles[1].centerY)
+    }
+
+    @Test
+    fun nonDismissingOverDragUsesRubberBandAndBouncesBackToRevealWidth() = runSkikoComposeUiTest(size = Size(360f, 84f), density = Density(1f)) {
+        val state = SwipeRevealState()
+        var deleted = 0
+        setContent {
+            COUITheme {
+                SwipeRevealBox(
+                    actions = listOf(
+                        SwipeRevealAction(COUIIcons.Basic.Close, "Pin", {}),
+                        SwipeRevealAction(null, "Delete", { deleted++ }),
+                    ),
+                    state = state,
+                    dismissOnFullSwipe = false,
+                ) {
+                    Box(Modifier.fillMaxWidth().height(84.dp))
+                }
+            }
+        }
+        waitForIdle()
+        onRoot().performTouchInput {
+            down(Offset(340f, 42f))
+            moveBy(Offset(-180f, 0f))
+        }
+        waitForIdle()
+        assertTrue(state.overshootPx > 0f, "Expected rubber-band over-drag past revealWidth, got overshootPx=${state.overshootPx}")
+        assertTrue(state.overshootPx < 36f, "Expected damped over-drag below max 36dp, got overshootPx=${state.overshootPx}")
+        onRoot().performTouchInput { up() }
+        waitForIdle()
+        assertEquals(0, deleted)
+        assertTrue(state.isRevealed)
+        assertEquals(1f, state.revealFraction)
+        assertEquals(0f, state.overshootPx, 0.5f)
     }
 }
