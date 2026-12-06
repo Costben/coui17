@@ -88,6 +88,8 @@ internal val zhChrome: Map<String, String> = mapOf(
     "CodeTextField (security)" to "验证码输入框（安全）",
     "MessageInputBar" to "胶囊消息输入栏",
     "TextField Forms" to "表单输入框",
+    "Card (Default)" to "卡片无边框",
+    "Card (Underline)" to "卡片下划线",
     "Titled form rows" to "带标题表单项",
     "Expandable contact form" to "可展开联系人姓名",
     "Prefix selector & dynamic rows" to "前置选择器与动态增删",

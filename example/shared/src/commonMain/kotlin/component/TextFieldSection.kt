@@ -121,9 +121,8 @@ private val DemoCapitalizations = listOf(
 @Composable
 fun TextFieldDemo(focusManager: FocusManager) {
     val modeOptions = listOf(
-        TextFieldMode.Line to "Line (Default)",
-        TextFieldMode.None to "Card (None)",
-        TextFieldMode.Rectangle to "Rectangle (Legacy)",
+        TextFieldMode.None to "Card (Default)",
+        TextFieldMode.Line to "Card (Underline)",
     )
     val modeIndex = remember { mutableIntStateOf(0) }
     val enabled = remember { mutableStateOf(true) }
@@ -136,10 +135,9 @@ fun TextFieldDemo(focusManager: FocusManager) {
     var text by remember { mutableStateOf("") }
     val stateText = rememberTextFieldState(initialText = "")
     val mode = modeOptions[modeIndex.intValue].first
-    val onCard = mode == TextFieldMode.None || focusLineOnly.value
 
     DemoOptions(
-        DemoChoice("Background", modeOptions.map { it.second }, modeIndex),
+        DemoChoice("Style", modeOptions.map { it.second }, modeIndex),
         DemoToggle("Enabled", enabled),
         DemoToggle("Floating label", floatingLabel),
         DemoToggle("Focus line only", focusLineOnly),
@@ -148,12 +146,21 @@ fun TextFieldDemo(focusManager: FocusManager) {
         DemoToggle("Max 10 characters", counter),
         DemoToggle("Digits only (error state)", digitsOnly),
     )
-    val field: @Composable (Modifier) -> Unit = { modifier ->
+
+    Card(
+        cornerRadius = CardDefaults.GroupCornerRadius,
+        weight = CardDefaults.GroupWeight,
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 12.dp)
+            .fillMaxWidth(),
+    ) {
         TextField(
             value = text,
             onValueChange = { text = it },
             label = str("Device name"),
             backgroundMode = mode,
+            insideMargin = if (mode == TextFieldMode.Line) DpSize(0.dp, 12.dp) else CardFormPadding,
             useLabelAsPlaceholder = !floatingLabel.value,
             justShowFocusLine = focusLineOnly.value,
             enabled = enabled.value,
@@ -162,7 +169,15 @@ fun TextFieldDemo(focusManager: FocusManager) {
             showClearButton = clearButton.value,
             showPasswordToggle = passwordToggle.value,
             singleLine = true,
-            modifier = modifier,
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (mode == TextFieldMode.Line) {
+                        Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    } else {
+                        Modifier
+                    },
+                ),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (passwordToggle.value) KeyboardType.Password else KeyboardType.Text,
@@ -170,36 +185,35 @@ fun TextFieldDemo(focusManager: FocusManager) {
             ),
         )
     }
-    if (onCard) {
-        Card(
-            cornerRadius = CardDefaults.GroupCornerRadius,
-            weight = CardDefaults.GroupWeight,
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp)
-                .fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                field(Modifier.padding(vertical = 6.dp))
-            }
-        }
-    } else {
-        field(
-            Modifier
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 12.dp),
-        )
-    }
-    TextField(
-        state = stateText,
-        label = str("State-based"),
-        enabled = enabled.value,
+
+    Card(
+        cornerRadius = CardDefaults.GroupCornerRadius,
+        weight = CardDefaults.GroupWeight,
         modifier = Modifier
             .padding(horizontal = 16.dp)
-            .padding(bottom = 16.dp),
-        onKeyboardAction = { focusManager.clearFocus() },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-    )
+            .padding(bottom = 16.dp)
+            .fillMaxWidth(),
+    ) {
+        TextField(
+            state = stateText,
+            label = str("State-based"),
+            backgroundMode = mode,
+            insideMargin = if (mode == TextFieldMode.Line) DpSize(0.dp, 12.dp) else CardFormPadding,
+            justShowFocusLine = focusLineOnly.value,
+            enabled = enabled.value,
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (mode == TextFieldMode.Line) {
+                        Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    } else {
+                        Modifier
+                    },
+                ),
+            onKeyboardAction = { focusManager.clearFocus() },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        )
+    }
 }
 
 /**
