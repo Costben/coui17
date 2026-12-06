@@ -133,6 +133,7 @@ internal fun Modifier.couiFloatingSurface(
     contourGlowEnabled: Boolean,
     foregroundComposition: Boolean = false,
     beforeContent: (DrawScope.(Path) -> Unit)? = null,
+    sampleDrawnSurfaces: Boolean = false,
     surface: () -> CouiFloatingSurface,
 ): Modifier = couiFloatingSurface(
     backdrop = backdrop,
@@ -145,6 +146,7 @@ internal fun Modifier.couiFloatingSurface(
     foregroundComposition = foregroundComposition,
     beforeContent = beforeContent,
     useMenuLightEdge = false,
+    sampleDrawnSurfaces = sampleDrawnSurfaces,
     surface = surface,
 )
 
@@ -160,6 +162,7 @@ internal fun Modifier.couiFloatingSurface(
     foregroundComposition: Boolean,
     beforeContent: (DrawScope.(Path) -> Unit)?,
     useMenuLightEdge: Boolean,
+    sampleDrawnSurfaces: Boolean = false,
     surface: () -> CouiFloatingSurface,
 ): Modifier {
     require(renderer.standalone)
@@ -173,6 +176,7 @@ internal fun Modifier.couiFloatingSurface(
         contourGlowEnabled,
         foregroundComposition,
         useMenuLightEdge = useMenuLightEdge,
+        sampleDrawnSurfaces = sampleDrawnSurfaces,
         beforeContent = beforeContent?.let { draw -> { _, path -> draw(path) } },
     ) { listOf(surface()) }
 }
@@ -234,6 +238,7 @@ private fun Modifier.floatingSurfaces(
     contourGlowEnabled: Boolean,
     foregroundComposition: Boolean = false,
     useMenuLightEdge: Boolean = false,
+    sampleDrawnSurfaces: Boolean = false,
     animating: Boolean = false,
     beforeContent: (DrawScope.(Int, Path) -> Unit)? = null,
     drawOrder: List<Int>? = null,
@@ -520,7 +525,7 @@ private fun Modifier.floatingSurfaces(
                         materialLayers[index],
                         node.materialRect(material.extension),
                         blendMode = if (resolvedForegroundComposition) BlendMode.SrcOver else BlendMode.Src,
-                        includePrefix = !resolvedForegroundComposition,
+                        includePrefix = !resolvedForegroundComposition || sampleDrawnSurfaces,
                         downscaledBlurLayer = blurLayerForPatch,
                         downscaledBlurScale = downscaledInput?.scale ?: 1f,
                     ) { bounds ->

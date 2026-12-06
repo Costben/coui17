@@ -44,6 +44,7 @@ import component.LockAndBannerDemo
 import component.MarkPreferenceDemo
 import component.MarqueeTextDemo
 import component.MaterialShadowEdgeDemo
+import component.MessageInputBarDemo
 import component.MultiLineIconRowsDemo
 import component.NavigationBarEnterExitDemo
 import component.NavigationPopupMenuDemo
@@ -188,6 +189,7 @@ internal val Coui17CatalogGroups: List<List<Coui17Category>> = listOf(
                 demo("InputView") { InputViewDemo(LocalFocusManager.current) }
             }
             single("CodeTextField") { CodeTextFieldDemo(LocalFocusManager.current) }
+            single("MessageInputBar") { MessageInputBarDemo() }
             component("Search") {
                 demo("SearchBar") { SearchBarDemo() }
                 demo("SearchViewAnimate") { SearchViewAnimateDemo() }

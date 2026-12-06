@@ -2936,6 +2936,58 @@ public final class io/github/suqi8/coui/kmp/basic/MenuRotationLayout {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class io/github/suqi8/coui/kmp/basic/MessageInputAction {
+	public static final field $stable I
+	public fun <init> (Landroidx/compose/ui/graphics/painter/Painter;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Z)V
+	public synthetic fun <init> (Landroidx/compose/ui/graphics/painter/Painter;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Landroidx/compose/ui/graphics/painter/Painter;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lkotlin/jvm/functions/Function0;
+	public final fun component4 ()Z
+	public final fun copy (Landroidx/compose/ui/graphics/painter/Painter;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Z)Lio/github/suqi8/coui/kmp/basic/MessageInputAction;
+	public static synthetic fun copy$default (Lio/github/suqi8/coui/kmp/basic/MessageInputAction;Landroidx/compose/ui/graphics/painter/Painter;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZILjava/lang/Object;)Lio/github/suqi8/coui/kmp/basic/MessageInputAction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContentDescription ()Ljava/lang/String;
+	public final fun getEnabled ()Z
+	public final fun getIcon ()Landroidx/compose/ui/graphics/painter/Painter;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/suqi8/coui/kmp/basic/MessageInputBarColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun copy-jRlVdoo (JJJJ)Lio/github/suqi8/coui/kmp/basic/MessageInputBarColors;
+	public static synthetic fun copy-jRlVdoo$default (Lio/github/suqi8/coui/kmp/basic/MessageInputBarColors;JJJJILjava/lang/Object;)Lio/github/suqi8/coui/kmp/basic/MessageInputBarColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent-0d7_KjU ()J
+	public final fun getCursor-0d7_KjU ()J
+	public final fun getHint-0d7_KjU ()J
+	public final fun getPressedIcon-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/suqi8/coui/kmp/basic/MessageInputBarDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lio/github/suqi8/coui/kmp/basic/MessageInputBarDefaults;
+	public final fun colors (Landroidx/compose/runtime/Composer;I)Lio/github/suqi8/coui/kmp/basic/MessageInputBarColors;
+	public final fun getCornerRadius-D9Ej5fM ()F
+	public final fun getMinHeight-D9Ej5fM ()F
+	public final fun getSurfacePadding ()Landroidx/compose/foundation/layout/PaddingValues;
+}
+
+public final class io/github/suqi8/coui/kmp/basic/MessageInputBarKt {
+	public static final fun MessageInputBar-RdgqIjI (Landroidx/compose/foundation/text/input/TextFieldState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLio/github/suqi8/coui/kmp/blur/Backdrop;Lio/github/suqi8/coui/kmp/basic/MessageInputBarColors;ZLandroidx/compose/ui/text/TextStyle;Ljava/lang/String;Landroidx/compose/foundation/text/input/InputTransformation;Lio/github/suqi8/coui/kmp/basic/MessageInputAction;Lio/github/suqi8/coui/kmp/basic/MessageInputAction;Lio/github/suqi8/coui/kmp/basic/MessageInputAction;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/text/TextStyle;IILandroidx/compose/foundation/text/input/TextFieldLineLimits;JLandroidx/compose/runtime/Composer;III)V
+	public static final fun MessageInputBar-hMUSo9A (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLio/github/suqi8/coui/kmp/blur/Backdrop;Lio/github/suqi8/coui/kmp/basic/MessageInputBarColors;ZLandroidx/compose/ui/text/TextStyle;Ljava/lang/String;Landroidx/compose/foundation/text/input/InputTransformation;Lio/github/suqi8/coui/kmp/basic/MessageInputAction;Lio/github/suqi8/coui/kmp/basic/MessageInputAction;Lio/github/suqi8/coui/kmp/basic/MessageInputAction;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/text/TextStyle;IILandroidx/compose/foundation/text/input/TextFieldLineLimits;JLandroidx/compose/runtime/Composer;III)V
+	public static final fun rememberCouiImeInsets (Landroidx/compose/runtime/Composer;I)Landroidx/compose/foundation/layout/WindowInsets;
+}
+
 public final class io/github/suqi8/coui/kmp/basic/MetaBallDefaults {
 	public static final field $stable I
 	public static final field EXTENSION_FACTOR_X F
@@ -5245,9 +5297,12 @@ public final class io/github/suqi8/coui/kmp/basic/TextFieldDefaults {
 }
 
 public final class io/github/suqi8/coui/kmp/basic/TextFieldKt {
-	public static final fun TextField-XdXJCHY (Landroidx/compose/ui/text/input/TextFieldValue;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lio/github/suqi8/coui/kmp/basic/TextFieldMode;JLio/github/suqi8/coui/kmp/basic/TextFieldColors;FLjava/lang/String;ZZZZZLjava/lang/Integer;ZZLandroidx/compose/ui/text/TextStyle;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZIILandroidx/compose/ui/text/input/VisualTransformation;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Brush;Landroidx/compose/runtime/Composer;IIII)V
-	public static final fun TextField-XdXJCHY (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lio/github/suqi8/coui/kmp/basic/TextFieldMode;JLio/github/suqi8/coui/kmp/basic/TextFieldColors;FLjava/lang/String;ZZZZZLjava/lang/Integer;ZZLandroidx/compose/ui/text/TextStyle;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZIILandroidx/compose/ui/text/input/VisualTransformation;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Brush;Landroidx/compose/runtime/Composer;IIII)V
-	public static final fun TextField-fQqsXN0 (Landroidx/compose/foundation/text/input/TextFieldState;Landroidx/compose/ui/Modifier;Lio/github/suqi8/coui/kmp/basic/TextFieldMode;JLio/github/suqi8/coui/kmp/basic/TextFieldColors;FLjava/lang/String;ZZZZZLjava/lang/Integer;ZZLandroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/input/KeyboardActionHandler;Landroidx/compose/foundation/text/input/TextFieldLineLimits;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Brush;Landroidx/compose/foundation/text/input/OutputTransformation;Landroidx/compose/foundation/ScrollState;Landroidx/compose/runtime/Composer;IIII)V
+	public static final synthetic fun TextField-XdXJCHY (Landroidx/compose/ui/text/input/TextFieldValue;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lio/github/suqi8/coui/kmp/basic/TextFieldMode;JLio/github/suqi8/coui/kmp/basic/TextFieldColors;FLjava/lang/String;ZZZZZLjava/lang/Integer;ZZLandroidx/compose/ui/text/TextStyle;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZIILandroidx/compose/ui/text/input/VisualTransformation;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Brush;Landroidx/compose/runtime/Composer;IIII)V
+	public static final synthetic fun TextField-XdXJCHY (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lio/github/suqi8/coui/kmp/basic/TextFieldMode;JLio/github/suqi8/coui/kmp/basic/TextFieldColors;FLjava/lang/String;ZZZZZLjava/lang/Integer;ZZLandroidx/compose/ui/text/TextStyle;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZIILandroidx/compose/ui/text/input/VisualTransformation;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Brush;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun TextField-cMuZ-RE (Landroidx/compose/foundation/text/input/TextFieldState;Landroidx/compose/ui/Modifier;Lio/github/suqi8/coui/kmp/basic/TextFieldMode;JLio/github/suqi8/coui/kmp/basic/TextFieldColors;FLjava/lang/String;ZZZZZLjava/lang/Integer;ZZLandroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/input/KeyboardActionHandler;Landroidx/compose/foundation/text/input/TextFieldLineLimits;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Brush;Landroidx/compose/foundation/text/input/OutputTransformation;Landroidx/compose/foundation/ScrollState;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;IIII)V
+	public static final synthetic fun TextField-fQqsXN0 (Landroidx/compose/foundation/text/input/TextFieldState;Landroidx/compose/ui/Modifier;Lio/github/suqi8/coui/kmp/basic/TextFieldMode;JLio/github/suqi8/coui/kmp/basic/TextFieldColors;FLjava/lang/String;ZZZZZLjava/lang/Integer;ZZLandroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/input/KeyboardActionHandler;Landroidx/compose/foundation/text/input/TextFieldLineLimits;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Brush;Landroidx/compose/foundation/text/input/OutputTransformation;Landroidx/compose/foundation/ScrollState;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun TextField-kyL5SaY (Landroidx/compose/ui/text/input/TextFieldValue;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lio/github/suqi8/coui/kmp/basic/TextFieldMode;JLio/github/suqi8/coui/kmp/basic/TextFieldColors;FLjava/lang/String;ZZZZZLjava/lang/Integer;ZZLandroidx/compose/ui/text/TextStyle;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZIILandroidx/compose/ui/text/input/VisualTransformation;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Brush;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun TextField-kyL5SaY (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lio/github/suqi8/coui/kmp/basic/TextFieldMode;JLio/github/suqi8/coui/kmp/basic/TextFieldColors;FLjava/lang/String;ZZZZZLjava/lang/Integer;ZZLandroidx/compose/ui/text/TextStyle;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZIILandroidx/compose/ui/text/input/VisualTransformation;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Brush;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;IIII)V
 }
 
 public final class io/github/suqi8/coui/kmp/basic/TextFieldMode : java/lang/Enum {
@@ -5257,6 +5312,10 @@ public final class io/github/suqi8/coui/kmp/basic/TextFieldMode : java/lang/Enum
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lio/github/suqi8/coui/kmp/basic/TextFieldMode;
 	public static fun values ()[Lio/github/suqi8/coui/kmp/basic/TextFieldMode;
+}
+
+public final class io/github/suqi8/coui/kmp/basic/TextFieldSelectorKt {
+	public static final fun TextFieldSelector-3gDbpQw (Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZZJJJLandroidx/compose/ui/text/TextStyle;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class io/github/suqi8/coui/kmp/basic/TextKt {
