@@ -3,34 +3,17 @@
 
 package io.github.suqi8.coui.kmp.icon.extended
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
-import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.internal.outlineVector
 
 /** Close: ColorOS `coui_menu_ic_cancel_normal` (settings_17.0.0). */
 val COUIIcons.Close: ImageVector
-    get() {
-        _close?.let { return it }
-        return ImageVector.Builder(
-            name = "Close",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-        ).apply {
-            addPath(
-                pathData = addPathNodes("M20,4L4,20M20,20L4,4"),
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.4f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Miter,
-            )
-        }.build().also { _close = it }
-    }
+    get() = _close
 
-private var _close: ImageVector? = null
+private val _close: ImageVector by lazy {
+    outlineVector(
+        name = "Close",
+        paths = listOf("M6.2,6.2 L17.8,17.8 M17.8,6.2 L6.2,17.8"),
+    )
+}

@@ -40,6 +40,76 @@ import io.github.suqi8.coui.kmp.icon.dualtone.SwitchAccount
 import io.github.suqi8.coui.kmp.icon.dualtone.Topic
 import io.github.suqi8.coui.kmp.icon.dualtone.UpdateCircle
 import io.github.suqi8.coui.kmp.icon.dualtone.WatchLater
+import io.github.suqi8.coui.kmp.icon.extended.Add
+import io.github.suqi8.coui.kmp.icon.extended.Alarm
+import io.github.suqi8.coui.kmp.icon.extended.Album
+import io.github.suqi8.coui.kmp.icon.extended.All
+import io.github.suqi8.coui.kmp.icon.extended.Back
+import io.github.suqi8.coui.kmp.icon.extended.Blocklist
+import io.github.suqi8.coui.kmp.icon.extended.ChevronBackward
+import io.github.suqi8.coui.kmp.icon.extended.ChevronForward
+import io.github.suqi8.coui.kmp.icon.extended.Close
+import io.github.suqi8.coui.kmp.icon.extended.Community
+import io.github.suqi8.coui.kmp.icon.extended.Contacts
+import io.github.suqi8.coui.kmp.icon.extended.ContactsCircle
+import io.github.suqi8.coui.kmp.icon.extended.Copy
+import io.github.suqi8.coui.kmp.icon.extended.Delete
+import io.github.suqi8.coui.kmp.icon.extended.Download as ExtendedDownload
+import io.github.suqi8.coui.kmp.icon.extended.Edit
+import io.github.suqi8.coui.kmp.icon.extended.Email
+import io.github.suqi8.coui.kmp.icon.extended.ExpandLess
+import io.github.suqi8.coui.kmp.icon.extended.ExpandMore
+import io.github.suqi8.coui.kmp.icon.extended.Favorites
+import io.github.suqi8.coui.kmp.icon.extended.FileDownloads
+import io.github.suqi8.coui.kmp.icon.extended.Filter
+import io.github.suqi8.coui.kmp.icon.extended.Folder
+import io.github.suqi8.coui.kmp.icon.extended.Forward
+import io.github.suqi8.coui.kmp.icon.extended.GridView
+import io.github.suqi8.coui.kmp.icon.extended.Help
+import io.github.suqi8.coui.kmp.icon.extended.Hide
+import io.github.suqi8.coui.kmp.icon.extended.Image as ExtendedImage
+import io.github.suqi8.coui.kmp.icon.extended.Info
+import io.github.suqi8.coui.kmp.icon.extended.Layers
+import io.github.suqi8.coui.kmp.icon.extended.Link
+import io.github.suqi8.coui.kmp.icon.extended.Location as ExtendedLocation
+import io.github.suqi8.coui.kmp.icon.extended.Lock
+import io.github.suqi8.coui.kmp.icon.extended.Messages as ExtendedMessages
+import io.github.suqi8.coui.kmp.icon.extended.More
+import io.github.suqi8.coui.kmp.icon.extended.Music
+import io.github.suqi8.coui.kmp.icon.extended.Notes
+import io.github.suqi8.coui.kmp.icon.extended.NotesFill
+import io.github.suqi8.coui.kmp.icon.extended.Ok
+import io.github.suqi8.coui.kmp.icon.extended.Pause
+import io.github.suqi8.coui.kmp.icon.extended.Phone
+import io.github.suqi8.coui.kmp.icon.extended.Photos
+import io.github.suqi8.coui.kmp.icon.extended.Play
+import io.github.suqi8.coui.kmp.icon.extended.Playlist
+import io.github.suqi8.coui.kmp.icon.extended.Promotions
+import io.github.suqi8.coui.kmp.icon.extended.Recent
+import io.github.suqi8.coui.kmp.icon.extended.RecordingTape
+import io.github.suqi8.coui.kmp.icon.extended.Refresh
+import io.github.suqi8.coui.kmp.icon.extended.RemoveContact
+import io.github.suqi8.coui.kmp.icon.extended.Rename
+import io.github.suqi8.coui.kmp.icon.extended.Reply
+import io.github.suqi8.coui.kmp.icon.extended.ReplyAll
+import io.github.suqi8.coui.kmp.icon.extended.Report
+import io.github.suqi8.coui.kmp.icon.extended.RotateLeft
+import io.github.suqi8.coui.kmp.icon.extended.ScreenMirroring
+import io.github.suqi8.coui.kmp.icon.extended.Search
+import io.github.suqi8.coui.kmp.icon.extended.SelectAll
+import io.github.suqi8.coui.kmp.icon.extended.Send
+import io.github.suqi8.coui.kmp.icon.extended.Settings
+import io.github.suqi8.coui.kmp.icon.extended.Share as ExtendedShare
+import io.github.suqi8.coui.kmp.icon.extended.Show
+import io.github.suqi8.coui.kmp.icon.extended.Sort
+import io.github.suqi8.coui.kmp.icon.extended.Stopwatch
+import io.github.suqi8.coui.kmp.icon.extended.Store
+import io.github.suqi8.coui.kmp.icon.extended.Timer
+import io.github.suqi8.coui.kmp.icon.extended.Undo
+import io.github.suqi8.coui.kmp.icon.extended.Unlock
+import io.github.suqi8.coui.kmp.icon.extended.Update as ExtendedUpdate
+import io.github.suqi8.coui.kmp.icon.extended.UploadCloud
+import io.github.suqi8.coui.kmp.icon.line.AccountCircle
 import io.github.suqi8.coui.kmp.icon.line.ActionStar
 import io.github.suqi8.coui.kmp.icon.line.AlternateEmail
 import io.github.suqi8.coui.kmp.icon.line.ArrowDown
@@ -54,6 +124,7 @@ import io.github.suqi8.coui.kmp.icon.line.ChevronDown
 import io.github.suqi8.coui.kmp.icon.line.CloseFullscreen
 import io.github.suqi8.coui.kmp.icon.line.Cloud
 import io.github.suqi8.coui.kmp.icon.line.Coin as LineCoin
+import io.github.suqi8.coui.kmp.icon.line.CollapseFullscreen
 import io.github.suqi8.coui.kmp.icon.line.Comment
 import io.github.suqi8.coui.kmp.icon.line.DanmakuStat
 import io.github.suqi8.coui.kmp.icon.line.Dislike as LineDislike
@@ -78,10 +149,12 @@ import io.github.suqi8.coui.kmp.icon.line.MaterialPerson as LineMaterialPerson
 import io.github.suqi8.coui.kmp.icon.line.MaterialThumbUp as LineMaterialThumbUp
 import io.github.suqi8.coui.kmp.icon.line.Messages as LineMessages
 import io.github.suqi8.coui.kmp.icon.line.NavDynamic as LineNavDynamic
+import io.github.suqi8.coui.kmp.icon.line.NavFollow as LineNavFollow
 import io.github.suqi8.coui.kmp.icon.line.NavHome as LineNavHome
 import io.github.suqi8.coui.kmp.icon.line.NavMe as LineNavMe
 import io.github.suqi8.coui.kmp.icon.line.OpenInBrowser
 import io.github.suqi8.coui.kmp.icon.line.OpenInFull
+import io.github.suqi8.coui.kmp.icon.line.PhoneModel
 import io.github.suqi8.coui.kmp.icon.line.PictureInPicture
 import io.github.suqi8.coui.kmp.icon.line.Pip
 import io.github.suqi8.coui.kmp.icon.line.Poll
@@ -133,6 +206,7 @@ import io.github.suqi8.coui.kmp.icon.solid.MaterialStar
 import io.github.suqi8.coui.kmp.icon.solid.MaterialThumbUp as SolidMaterialThumbUp
 import io.github.suqi8.coui.kmp.icon.solid.Messages as SolidMessages
 import io.github.suqi8.coui.kmp.icon.solid.NavDynamic as SolidNavDynamic
+import io.github.suqi8.coui.kmp.icon.solid.NavFollow as SolidNavFollow
 import io.github.suqi8.coui.kmp.icon.solid.NavHome as SolidNavHome
 import io.github.suqi8.coui.kmp.icon.solid.NavMe as SolidNavMe
 import io.github.suqi8.coui.kmp.icon.solid.NotificationBubble
@@ -140,6 +214,7 @@ import io.github.suqi8.coui.kmp.icon.solid.Profile as SolidProfile
 import io.github.suqi8.coui.kmp.icon.solid.ReplyCurve
 import io.github.suqi8.coui.kmp.icon.solid.SkipSegment
 import io.github.suqi8.coui.kmp.icon.solid.StarFill
+import io.github.suqi8.coui.kmp.icon.solid.ThumbUp as SolidThumbUp
 import io.github.suqi8.coui.kmp.icon.solid.Volume
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -198,6 +273,7 @@ class COUIIconsCollectionsTest {
     fun lineIconsBuildWithValidGeometry() {
         val icons: List<ImageVector> = listOf(
             COUIIcons.Line.LineNavHome,
+            COUIIcons.Line.LineNavFollow,
             COUIIcons.Line.LineNavDynamic,
             COUIIcons.Line.LineNavMe,
             COUIIcons.Line.LineFeed,
@@ -277,8 +353,11 @@ class COUIIconsCollectionsTest {
             COUIIcons.Line.DanmakuStat,
             COUIIcons.Line.Fullscreen,
             COUIIcons.Line.FullscreenExit,
+            COUIIcons.Line.AccountCircle,
+            COUIIcons.Line.CollapseFullscreen,
+            COUIIcons.Line.PhoneModel,
         )
-        assertEquals(80, icons.size)
+        assertEquals(84, icons.size)
         assertUniqueValidVectors(icons, expectedPrefix = "Line.")
         icons.forEach { icon ->
             assertEquals(24.dp, icon.defaultWidth, icon.name)
@@ -290,6 +369,7 @@ class COUIIconsCollectionsTest {
     fun solidIconsBuildWithValidGeometry() {
         val icons: List<ImageVector> = listOf(
             COUIIcons.Solid.SolidNavHome,
+            COUIIcons.Solid.SolidNavFollow,
             COUIIcons.Solid.SolidNavDynamic,
             COUIIcons.Solid.SolidNavMe,
             COUIIcons.Solid.SolidFeed,
@@ -310,14 +390,111 @@ class COUIIconsCollectionsTest {
             COUIIcons.Solid.SkipSegment,
             COUIIcons.Solid.Brightness,
             COUIIcons.Solid.Volume,
+            COUIIcons.Solid.SolidThumbUp,
         )
-        assertEquals(21, icons.size)
+        assertEquals(23, icons.size)
         assertUniqueValidVectors(icons, expectedPrefix = "Solid.")
         assertEquals(19.dp, COUIIcons.Solid.LivePhoto.defaultWidth)
         assertEquals(18.dp, COUIIcons.Solid.LivePhoto.defaultHeight)
         icons.filterNot { it === COUIIcons.Solid.LivePhoto }.forEach { icon ->
             assertEquals(24.dp, icon.defaultWidth, icon.name)
             assertEquals(24.dp, icon.defaultHeight, icon.name)
+        }
+    }
+
+    @Test
+    fun unifiedExtendedIconsBuildWith24dpViewport() {
+        val icons: List<ImageVector> = listOf(
+            COUIIcons.Add,
+            COUIIcons.Alarm,
+            COUIIcons.All,
+            COUIIcons.Blocklist,
+            COUIIcons.ChevronBackward,
+            COUIIcons.ChevronForward,
+            COUIIcons.Close,
+            COUIIcons.Community,
+            COUIIcons.Contacts,
+            COUIIcons.ContactsCircle,
+            COUIIcons.Copy,
+            COUIIcons.Delete,
+            COUIIcons.ExtendedDownload,
+            COUIIcons.Edit,
+            COUIIcons.Email,
+            COUIIcons.Favorites,
+            COUIIcons.FileDownloads,
+            COUIIcons.Filter,
+            COUIIcons.Folder,
+            COUIIcons.GridView,
+            COUIIcons.Hide,
+            COUIIcons.Info,
+            COUIIcons.Link,
+            COUIIcons.Lock,
+            COUIIcons.More,
+            COUIIcons.Notes,
+            COUIIcons.NotesFill,
+            COUIIcons.Ok,
+            COUIIcons.Phone,
+            COUIIcons.Photos,
+            COUIIcons.Play,
+            COUIIcons.Refresh,
+            COUIIcons.RemoveContact,
+            COUIIcons.Reply,
+            COUIIcons.Search,
+            COUIIcons.Send,
+            COUIIcons.Settings,
+            COUIIcons.Show,
+            COUIIcons.Sort,
+            COUIIcons.Stopwatch,
+            COUIIcons.Store,
+            COUIIcons.ExtendedUpdate,
+            COUIIcons.UploadCloud,
+            COUIIcons.Back,
+            COUIIcons.Forward,
+            COUIIcons.ExpandMore,
+            COUIIcons.ExpandLess,
+            COUIIcons.ExtendedShare,
+            COUIIcons.Help,
+            COUIIcons.Pause,
+            COUIIcons.Undo,
+            COUIIcons.Unlock,
+            COUIIcons.Album,
+            COUIIcons.Music,
+            COUIIcons.Playlist,
+            COUIIcons.Timer,
+            COUIIcons.RecordingTape,
+            COUIIcons.ScreenMirroring,
+            COUIIcons.SelectAll,
+            COUIIcons.ExtendedImage,
+            COUIIcons.Layers,
+            COUIIcons.ExtendedLocation,
+            COUIIcons.ExtendedMessages,
+            COUIIcons.Promotions,
+            COUIIcons.Recent,
+            COUIIcons.Rename,
+            COUIIcons.ReplyAll,
+            COUIIcons.Report,
+            COUIIcons.RotateLeft,
+        )
+        assertEquals(69, icons.size)
+        assertUniqueValidVectors(icons, expectedPrefix = "")
+        icons.forEach { icon ->
+            assertEquals(24.dp, icon.defaultWidth, icon.name)
+            assertEquals(24.dp, icon.defaultHeight, icon.name)
+            assertEquals(24f, icon.viewportWidth, icon.name)
+            assertEquals(24f, icon.viewportHeight, icon.name)
+        }
+        val directional = listOf(
+            COUIIcons.ChevronBackward,
+            COUIIcons.ChevronForward,
+            COUIIcons.Back,
+            COUIIcons.Forward,
+            COUIIcons.Reply,
+            COUIIcons.ReplyAll,
+            COUIIcons.Send,
+            COUIIcons.Undo,
+        )
+        directional.forEach { icon ->
+            assertTrue(icon.autoMirror, "${icon.name} should have autoMirror = true")
         }
     }
 

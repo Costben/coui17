@@ -684,6 +684,7 @@ public final class io/github/suqi8/coui/kmp/icon/extended/ZoomOutKt {
 }
 
 public final class io/github/suqi8/coui/kmp/icon/line/LineIconsKt {
+	public static final fun getAccountCircle (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getActionStar (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getArrowDown (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getArrowUp (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
@@ -694,6 +695,7 @@ public final class io/github/suqi8/coui/kmp/icon/line/LineIconsKt {
 	public static final fun getChevronDown (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getCloud (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getCoin (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
+	public static final fun getCollapseFullscreen (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getComment (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getDislike (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getDownload (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
@@ -710,9 +712,11 @@ public final class io/github/suqi8/coui/kmp/icon/line/LineIconsKt {
 	public static final fun getLocation (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getMessages (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getNavDynamic (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
+	public static final fun getNavFollow (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getNavHome (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getNavMe (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getOpenInBrowser (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
+	public static final fun getPhoneModel (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getPictureInPicture (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getPoll (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getProfile (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Line;)Landroidx/compose/ui/graphics/vector/ImageVector;
@@ -786,6 +790,7 @@ public final class io/github/suqi8/coui/kmp/icon/solid/SolidIconsKt {
 	public static final fun getMaterialThumbUp (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Solid;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getMessages (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Solid;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getNavDynamic (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Solid;)Landroidx/compose/ui/graphics/vector/ImageVector;
+	public static final fun getNavFollow (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Solid;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getNavHome (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Solid;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getNavMe (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Solid;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getNotificationBubble (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Solid;)Landroidx/compose/ui/graphics/vector/ImageVector;
@@ -793,6 +798,7 @@ public final class io/github/suqi8/coui/kmp/icon/solid/SolidIconsKt {
 	public static final fun getReplyCurve (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Solid;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getSkipSegment (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Solid;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getStarFill (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Solid;)Landroidx/compose/ui/graphics/vector/ImageVector;
+	public static final fun getThumbUp (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Solid;)Landroidx/compose/ui/graphics/vector/ImageVector;
 	public static final fun getVolume (Lio/github/suqi8/coui/kmp/icon/COUIIcons$Solid;)Landroidx/compose/ui/graphics/vector/ImageVector;
 }
 

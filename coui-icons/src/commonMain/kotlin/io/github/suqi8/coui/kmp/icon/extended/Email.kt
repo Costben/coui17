@@ -3,32 +3,18 @@
 
 package io.github.suqi8.coui.kmp.icon.extended
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
-import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.internal.outlineVector
 
 /** Email: ColorOS `ic_email_calendar` (com.coloros.calendar_17.6.20). */
 val COUIIcons.Email: ImageVector
-    get() {
-        _email?.let { return it }
-        return ImageVector.Builder(
-            name = "Email",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-            autoMirror = true,
-        ).apply {
-            addPath(
-                pathData = addPathNodes("M4.049,5.874C4.049,5.833 4.083,5.799 4.124,5.799H19.874C19.916,5.799 19.949,5.833 19.949,5.874V6.781L11.999,12.749L4.049,6.781V5.874ZM4.049,8.782V18.125C4.049,18.166 4.083,18.199 4.124,18.199H19.874C19.916,18.199 19.949,18.166 19.949,18.125V8.782L12.479,14.389L11.999,14.75L11.519,14.389L4.049,8.782ZM4.124,4.199C3.199,4.199 2.449,4.949 2.449,5.874V18.125C2.449,19.049 3.199,19.799 4.124,19.799H19.874C20.799,19.799 21.549,19.049 21.549,18.125V5.874C21.549,4.949 20.799,4.199 19.874,4.199H4.124Z"),
-                pathFillType = PathFillType.EvenOdd,
-                fill = SolidColor(Color.Black),
-            )
-        }.build().also { _email = it }
-    }
+    get() = _email
 
-private var _email: ImageVector? = null
+private val _email: ImageVector by lazy {
+    outlineVector(
+        name = "Email",
+        paths = listOf("M6.4,4.8 H17.6 A3.2,3.2 0 0,1 20.8,8.0 V16.0 A3.2,3.2 0 0,1 17.6,19.2 H6.4 A3.2,3.2 0 0,1 3.2,16.0 V8.0 A3.2,3.2 0 0,1 6.4,4.8 Z M4.2,6.6 L10.75,11.75 C11.48,12.32 12.52,12.32 13.25,11.75 L19.8,6.6"),
+        autoMirror = true,
+    )
+}

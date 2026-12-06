@@ -3,37 +3,18 @@
 
 package io.github.suqi8.coui.kmp.icon.extended
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
-import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.internal.outlineVector
 
 /** Filter: ColorOS `ic_filter_icon_new` (com.coloros.filemanager_16.12.2). */
 val COUIIcons.Filter: ImageVector
-    get() {
-        _filter?.let { return it }
-        return ImageVector.Builder(
-            name = "Filter",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 18f,
-            viewportHeight = 18f,
-            autoMirror = true,
-        ).apply {
-            addPath(
-                pathData = addPathNodes("M15.232,3.616C15.437,3.372 15.264,3 14.945,3H3.055C2.736,3 2.563,3.372 2.768,3.616L7.5,9.248V14.25L10.5,15.75V9.248L15.232,3.616Z"),
-                pathFillType = PathFillType.EvenOdd,
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.05f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            )
-        }.build().also { _filter = it }
-    }
+    get() = _filter
 
-private var _filter: ImageVector? = null
+private val _filter: ImageVector by lazy {
+    outlineVector(
+        name = "Filter",
+        paths = listOf("M4.2,5.4 H19.8 C20.4,5.4 20.7,6.1 20.3,6.6 L14.4,13.2 V18.1 C14.4,18.6 14.1,19.0 13.6,19.2 L10.6,20.1 C10.0,20.3 9.6,19.8 9.6,19.2 V13.2 L3.7,6.6 C3.3,6.1 3.6,5.4 4.2,5.4 Z"),
+        autoMirror = true,
+    )
+}
