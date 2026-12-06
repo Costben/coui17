@@ -72,6 +72,7 @@ import component.SwitchLoadingPreferenceDemo
 import component.TabRowDemo
 import component.TagViewDemo
 import component.TextFieldDemo
+import component.TextFieldFormsDemo
 import component.TimePickerDemo
 import component.TooltipDemo
 import component.TopTipsDemo
@@ -184,10 +185,9 @@ internal val Coui17CatalogGroups: List<List<Coui17Category>> = listOf(
             single("TopTips") { TopTipsDemo() }
         },
         category("Text input", Coui17CategoryTint.Orange, Coui17CategoryIcons.TextInput) {
-            component("TextField") {
-                demo("TextField") { TextFieldDemo(LocalFocusManager.current) }
-                demo("InputView") { InputViewDemo(LocalFocusManager.current) }
-            }
+            single("TextField") { TextFieldDemo(LocalFocusManager.current) }
+            single("InputView") { InputViewDemo(LocalFocusManager.current) }
+            single("TextField Forms") { TextFieldFormsDemo(LocalFocusManager.current) }
             single("CodeTextField") { CodeTextFieldDemo(LocalFocusManager.current) }
             single("MessageInputBar") { MessageInputBarDemo() }
             component("Search") {

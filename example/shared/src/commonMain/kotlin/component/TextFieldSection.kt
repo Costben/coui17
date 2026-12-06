@@ -71,8 +71,6 @@ import io.github.suqi8.coui.kmp.basic.TextFieldMode
 import io.github.suqi8.coui.kmp.basic.TextFieldSelector
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.ContactsBook
-import io.github.suqi8.coui.kmp.icon.extended.Location
-import io.github.suqi8.coui.kmp.icon.extended.Notes
 import io.github.suqi8.coui.kmp.icon.extended.Phone
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
@@ -202,11 +200,17 @@ fun TextFieldDemo(focusManager: FocusManager) {
         onKeyboardAction = { focusManager.clearFocus() },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
     )
+}
 
+/**
+ * Renders structured COUI-Kit card form patterns: titled rows, expandable contact fields,
+ * dynamic phone rows with [TextFieldSelector] prefix dropdowns, and keyboard option selectors.
+ */
+@Composable
+fun TextFieldFormsDemo(focusManager: FocusManager) {
     TitledFormSection(focusManager)
     ContactNameFormCard()
     ContactPhoneFormCard()
-    ExtraFormRowsCard()
     KeyboardOptionsFormCard(focusManager)
 }
 
@@ -226,7 +230,6 @@ private fun SectionHeading(text: String) {
 @Composable
 private fun TitledFormSection(focusManager: FocusManager) {
     var name by remember { mutableStateOf("") }
-    var templateId by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var uid by remember { mutableStateOf("0") }
 
@@ -244,17 +247,6 @@ private fun TitledFormSection(focusManager: FocusManager) {
                 value = name,
                 onValueChange = { name = it },
                 title = str("Name"),
-                label = "—",
-                backgroundMode = TextFieldMode.None,
-                insideMargin = CardFormPadding,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            )
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-            TextField(
-                value = templateId,
-                onValueChange = { templateId = it },
-                title = str("Template ID"),
                 label = "—",
                 backgroundMode = TextFieldMode.None,
                 insideMargin = CardFormPadding,
@@ -571,62 +563,6 @@ private fun ContactPhoneFormCard() {
                         dismiss?.invoke()
                     },
                 ),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ExtraFormRowsCard() {
-    var location by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
-
-    SectionHeading(str("Leading & trailing slot variants"))
-    Card(
-        cornerRadius = CardDefaults.GroupCornerRadius,
-        weight = CardDefaults.GroupWeight,
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 16.dp)
-            .fillMaxWidth(),
-    ) {
-        Column {
-            TextField(
-                value = location,
-                onValueChange = { location = it },
-                label = str("Location"),
-                backgroundMode = TextFieldMode.None,
-                insideMargin = CardFormPadding,
-                singleLine = true,
-                trailingIcon = {
-                    Icon(
-                        imageVector = COUIIcons.Location,
-                        contentDescription = null,
-                        tint = COUITheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .padding(end = 16.dp)
-                            .size(24.dp),
-                    )
-                },
-            )
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-            TextField(
-                value = note,
-                onValueChange = { note = it },
-                label = str("Notes"),
-                backgroundMode = TextFieldMode.None,
-                insideMargin = CardFormPadding,
-                maxLines = 5,
-                leadingIcon = {
-                    Icon(
-                        imageVector = COUIIcons.Notes,
-                        contentDescription = null,
-                        tint = COUITheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .padding(start = 16.dp, end = 12.dp)
-                            .size(24.dp),
-                    )
-                },
             )
         }
     }
