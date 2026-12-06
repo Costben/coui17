@@ -10,6 +10,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -39,13 +40,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
@@ -73,11 +78,12 @@ import io.github.suqi8.coui.kmp.kit.effect.couiFloatingSurface
 import io.github.suqi8.coui.kmp.kit.effect.isKitRenderEffectSupported
 import io.github.suqi8.coui.kmp.kit.effect.isKitSurfaceSupported
 import io.github.suqi8.coui.kmp.kit.layout.ConfigureCouiImeWindow
+import io.github.suqi8.coui.kmp.kit.shape.CouiCapsuleShape
+import io.github.suqi8.coui.kmp.kit.shape.CouiCornerWeight
 import io.github.suqi8.coui.kmp.kit.shape.CouiShape
 import io.github.suqi8.coui.kmp.kit.theme.CouiIcon
 import io.github.suqi8.coui.kmp.kit.theme.CouiTheme
-import io.github.suqi8.coui.kmp.squircle.squircleBackground
-import io.github.suqi8.coui.kmp.squircle.squircleBorder
+import kotlin.math.min
 
 @Composable
 internal fun KitMessageInputBar(
@@ -93,7 +99,7 @@ internal fun KitMessageInputBar(
         themeTint = CouiTheme.materialTintFor(dark),
     ),
     contourGlowEnabled: Boolean = LocalCouiContourGlowEnabled.current,
-    shape: CouiShape = CouiMessageInputBarDefaults.shape,
+    shape: Shape = CouiMessageInputBarDefaults.shape,
     textStyle: TextStyle = TextStyle.Default,
     placeholder: String = "",
     inputTransformation: InputTransformation? = null,
@@ -194,6 +200,25 @@ internal fun KitMessageInputBar(
         modifier = modifier,
     ) { surfaceBackdrop ->
         val useFloatingSurface = surfaceSupported && activeRenderer != null
+        val radiusPx = with(density) { CouiMessageInputBarDefaults.cornerRadius.toPx() }
+        val halfMinPx = min(boundsSize.width, boundsSize.height) * 0.5f
+        val useCapsuleCurve = shape === CouiMessageInputBarDefaults.shape &&
+            (boundsSize == IntSize.Zero || (boundsSize.width > boundsSize.height && radiusPx >= halfMinPx - 0.5f))
+        val effectiveShape = when {
+            shape !== CouiMessageInputBarDefaults.shape -> shape
+            useCapsuleCurve -> CouiCapsuleShape
+            else -> CouiMessageInputBarDefaults.multilineShape
+        }
+        val surfaceCornerWeight = when {
+            effectiveShape === CouiCapsuleShape -> 1f
+            effectiveShape is CouiShape -> effectiveShape.cornerWeight
+            else -> CouiCornerWeight
+        }
+        val surfaceCornerRadius = when {
+            effectiveShape === CouiCapsuleShape -> null
+            effectiveShape is CouiShape -> with(density) { effectiveShape.radius.toPx() }
+            else -> radiusPx
+        }
         val capsuleModifier = if (useFloatingSurface) {
             Modifier
                 .padding(CouiMessageInputBarDefaults.surfacePadding)
@@ -205,7 +230,7 @@ internal fun KitMessageInputBar(
                     renderer = activeRenderer,
                     material = resolvedMaterial,
                     shadow = shadow,
-                    shape = shape,
+                    shape = effectiveShape,
                     contentLayer = contentLayer,
                     contourGlowEnabled = contour,
                     foregroundComposition = true,
@@ -215,28 +240,33 @@ internal fun KitMessageInputBar(
                 ) {
                     CouiFloatingSurface(
                         bounds = Rect(Offset.Zero, boundsSize.toSize()),
-                        cornerWeight = shape.cornerWeight,
-                        cornerRadius = with(density) { shape.radius.toPx() },
+                        cornerWeight = surfaceCornerWeight,
+                        cornerRadius = surfaceCornerRadius,
                     )
                 }
         } else {
+            val fallbackFill = CouiMessageInputBarDefaults.backgroundColor(dark)
             Modifier
                 .padding(CouiMessageInputBarDefaults.surfacePadding)
                 .fillMaxWidth()
                 .heightIn(min = CouiMessageInputBarDefaults.minHeight)
-                .squircleBackground(
-                    color = CouiMessageInputBarDefaults.backgroundColor(dark),
-                    cornerRadius = shape.radius,
-                    weight = shape.cornerWeight,
-                )
+                .onSizeChanged { boundsSize = it }
+                .clip(effectiveShape)
+                .background(fallbackFill)
                 .then(
                     if (contour) {
-                        Modifier.squircleBorder(
-                            width = 0.5.dp,
-                            color = fallbackBorderColor,
-                            cornerRadius = shape.radius,
-                            weight = shape.cornerWeight,
-                        )
+                        Modifier.drawWithCache {
+                            val outline = effectiveShape.createOutline(size, layoutDirection, this)
+                            val strokePx = 0.5.dp.toPx()
+                            onDrawWithContent {
+                                drawContent()
+                                drawOutline(
+                                    outline = outline,
+                                    color = fallbackBorderColor,
+                                    style = Stroke(width = strokePx),
+                                )
+                            }
+                        }
                     } else {
                         Modifier
                     },
@@ -252,7 +282,7 @@ internal fun KitMessageInputBar(
                 Modifier
                     .fillMaxWidth()
                     .then(contentRecordModifier)
-                    .clip(shape),
+                    .clip(effectiveShape),
             ) {
                 Box(
                     Modifier

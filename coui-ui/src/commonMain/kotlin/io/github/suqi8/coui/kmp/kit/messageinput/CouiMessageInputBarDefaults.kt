@@ -13,12 +13,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.suqi8.coui.kmp.kit.effect.CouiFloatingMaterial
 import io.github.suqi8.coui.kmp.kit.effect.CouiFloatingShadow
+import io.github.suqi8.coui.kmp.kit.shape.CouiCapsuleShape
+import io.github.suqi8.coui.kmp.kit.shape.CouiCornerWeight
 import io.github.suqi8.coui.kmp.kit.shape.CouiShape
 import io.github.suqi8.coui.kmp.kit.text.couiTextStyle
 import io.github.suqi8.coui.kmp.kit.theme.CouiTheme
@@ -33,8 +36,9 @@ internal data class CouiMessageInputBarColors(
 )
 
 internal object CouiMessageInputBarDefaults {
-    val cornerRadius = 24.dp
-    val shape = CouiShape(cornerRadius, cornerWeight = 2f)
+    val cornerRadius = 25.dp
+    val shape: Shape = CouiCapsuleShape
+    internal val multilineShape = CouiShape(cornerRadius, cornerWeight = CouiCornerWeight)
     val minHeight = 50.dp
     val surfacePadding = PaddingValues(start = 16.dp, top = 28.dp, end = 16.dp, bottom = 16.dp)
     internal val surfaceGradientTop = 6.dp
