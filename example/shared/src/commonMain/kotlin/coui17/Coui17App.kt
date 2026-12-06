@@ -622,7 +622,10 @@ internal fun Coui17Frame(
                         .layerBackdrop(barBackdrop)
                         .layerBackdrop(pageBackdrop),
                 ) {
-                    pages()
+                    // Prevent demos rendered inside pages() from sampling the backdrop that records them.
+                    CompositionLocalProvider(LocalBackdrop provides null) {
+                        pages()
+                    }
                 }
                 // Every floating bar reads the page layer, not the wallpaper one: the device's material
                 // blurs the page behind the bar and shows no wallpaper there. Both the top material and
