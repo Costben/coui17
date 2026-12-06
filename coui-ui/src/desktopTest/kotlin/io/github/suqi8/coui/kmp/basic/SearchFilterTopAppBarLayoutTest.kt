@@ -26,11 +26,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import io.github.suqi8.coui.kmp.blur.Backdrop
+import io.github.suqi8.coui.kmp.blur.InternalCouiBlurApi
 import io.github.suqi8.coui.kmp.blur.LayerBackdrop
 import io.github.suqi8.coui.kmp.blur.LocalBackdrop
 import io.github.suqi8.coui.kmp.blur.LocalBlurEnabled
+import io.github.suqi8.coui.kmp.blur.isLayeredBackdrop
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
+import io.github.suqi8.coui.kmp.blur.unwrapLayerBackdrop
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlin.math.roundToInt
 import kotlin.test.Test
@@ -164,7 +167,11 @@ class SearchFilterTopAppBarLayoutTest {
         }
         waitForIdle()
 
-        assertTrue(inner is LayerBackdrop, "the search row must sample a recorded layer")
+        @OptIn(InternalCouiBlurApi::class)
+        val recordedLayer = inner.unwrapLayerBackdrop()
+        @OptIn(InternalCouiBlurApi::class)
+        assertTrue(inner.isLayeredBackdrop(), "the search row must sample the layered recorded bar backdrop")
+        assertTrue(recordedLayer != null && recordedLayer !== pageBackdrop, "the search row must back onto a recorded material layer")
         assertTrue(pageBackdrop !== inner, "the search row must not sample the page directly")
     }
 
