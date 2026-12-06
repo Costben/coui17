@@ -232,6 +232,11 @@ public final class io/github/suqi8/coui/kmp/blur/LayerBackdropModifierKt {
 	public static final fun layerBackdrop (Landroidx/compose/ui/Modifier;Lio/github/suqi8/coui/kmp/blur/LayerBackdrop;)Landroidx/compose/ui/Modifier;
 }
 
+public final class io/github/suqi8/coui/kmp/blur/LayeredBackdropKt {
+	public static final fun isLayeredBackdrop (Lio/github/suqi8/coui/kmp/blur/Backdrop;)Z
+	public static final fun rememberLayeredBackdrop (Lio/github/suqi8/coui/kmp/blur/Backdrop;Lio/github/suqi8/coui/kmp/blur/LayerBackdrop;Landroidx/compose/runtime/Composer;I)Lio/github/suqi8/coui/kmp/blur/Backdrop;
+}
+
 public final class io/github/suqi8/coui/kmp/blur/LocalBackdropKt {
 	public static final fun getLocalBackdrop ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
