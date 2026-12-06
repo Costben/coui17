@@ -637,7 +637,7 @@ private fun BottomFloatingNavigationBarCapsule(
                             null
                         },
                         rimBottomScale = BottomFloatingNavigationBarDefaults.rimBottomScale(isDark),
-                        bottomGlowColor = BottomFloatingNavigationBarDefaults.CausticColor,
+                        bottomGlowColor = if (isBlurEnabled()) BottomFloatingNavigationBarDefaults.CausticColor else null,
                         continuousCurve = true,
                     )
                 }
@@ -871,7 +871,7 @@ private fun BottomFloatingNavigationBarMeltBall(
                             null
                         },
                         rimBottomScale = BottomFloatingNavigationBarDefaults.rimBottomScale(isDark),
-                        bottomGlowColor = BottomFloatingNavigationBarDefaults.CausticColor,
+                        bottomGlowColor = if (isBlurEnabled()) BottomFloatingNavigationBarDefaults.CausticColor else null,
                         continuousCurve = true,
                     )
                 }

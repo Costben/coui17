@@ -1083,6 +1083,7 @@ private fun BoxScope.SwipeRevealMenu(
         else -> NotificationSwipeDefaults.blurColors(isDark)
     }
     val resolvedRimColor = when {
+        !isBlurEnabled() -> null
         !style.enableRim -> null
         style.rimColor == Color.Unspecified -> Color.White
         style.rimColor.alpha <= 0f -> null

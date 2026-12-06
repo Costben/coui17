@@ -822,18 +822,18 @@ private fun BottomSheetColumn(
                 }
                 .padding(horizontal = outsideMargin.width)
                 .then(panelSurface)
-                // ColorOS 17 rims every panel, not just dialogs:
-                // `COUIBottomSheetDialog.applyShadowEdgeParams()` installs the same
-                // `EDGE_STYLE_2` gradient with `SHADOW_STYLE_2` and `weight_16_1_large`. The edge
-                // has to sit inside the surface so its rim paints over the fill. The shader takes
-                // a single corner radius, so the square bottom corners stay with the surface: the
-                // rim's bottom arcs land outside the sheet, which is flush with the window edge.
-                .materialShadowEdge(
-                    stroke = BottomSheetDefaults.stroke(),
-                    cornerWeight = BottomSheetDefaults.CornerWeight,
-                    cornerRadius = cornerRadius,
-                    edgeStyle = GradientStrokeStyle.EDGE_STYLE_2,
-                    shadowStyle = InnerShadowStyle.SHADOW_STYLE_2,
+                .then(
+                    if (isBlurEnabled()) {
+                        Modifier.materialShadowEdge(
+                            stroke = BottomSheetDefaults.stroke(),
+                            cornerWeight = BottomSheetDefaults.CornerWeight,
+                            cornerRadius = cornerRadius,
+                            edgeStyle = GradientStrokeStyle.EDGE_STYLE_2,
+                            shadowStyle = InnerShadowStyle.SHADOW_STYLE_2,
+                        )
+                    } else {
+                        Modifier
+                    },
                 )
                 // Keep the sheet surface anchored to the window bottom behind the IME and lift
                 // only the inner content, avoiding a seam between the sheet edge and a rounded IME.
@@ -1742,17 +1742,23 @@ internal fun SheetToolbarButtonSurface(
                         drawRect(color = pressColor.copy(alpha = pressColor.alpha * wash.value))
                     }
                 }
-                .materialShadowEdgeBySize(
-                    stroke = BottomSheetDefaults.ToolbarButtonStroke,
-                    cornerWeightFor = { width, height ->
-                        if (squircleEnabled) {
-                            capsuleRimCornerWeight(width, height, height / 2f, squircleEnabled = true)
-                        } else {
-                            MaterialShadowEdgeDefaults.CapsuleCornerWeight
-                        }
+                .then(
+                    if (isBlurEnabled()) {
+                        Modifier.materialShadowEdgeBySize(
+                            stroke = BottomSheetDefaults.ToolbarButtonStroke,
+                            cornerWeightFor = { width, height ->
+                                if (squircleEnabled) {
+                                    capsuleRimCornerWeight(width, height, height / 2f, squircleEnabled = true)
+                                } else {
+                                    MaterialShadowEdgeDefaults.CapsuleCornerWeight
+                                }
+                            },
+                            edgeStyle = GradientStrokeStyle.EDGE_STYLE_1,
+                            shadowStyle = InnerShadowStyle.SHADOW_STYLE_1,
+                        )
+                    } else {
+                        Modifier
                     },
-                    edgeStyle = GradientStrokeStyle.EDGE_STYLE_1,
-                    shadowStyle = InnerShadowStyle.SHADOW_STYLE_1,
                 )
                 .then(
                     if (enabled) {

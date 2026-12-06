@@ -455,7 +455,8 @@ internal fun SearchBarImpl(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
-    val kitSupported = isKitSurfaceSupported()
+    val blurEnabled = isBlurEnabled()
+    val kitSupported = blurEnabled && isKitSurfaceSupported()
     val effectiveBackdrop = backdrop ?: LocalBackdrop.current
     val resolvedBackdrop = if (kitSupported) {
         val ambientCouiBackdrop = LocalCouiToolbarBackdrop.current ?: LocalCouiBackdrop.current
@@ -920,7 +921,8 @@ internal fun InputFieldImpl(
         ),
         interactionSource = internalInteractionSource,
         decorationBox = { innerTextField ->
-            val edgeModifier = if (stroke != null) {
+            val blurEnabled = isBlurEnabled()
+            val edgeModifier = if (stroke != null && blurEnabled) {
                 Modifier.materialShadowEdgeBySize(
                     stroke = stroke,
                     cornerWeightFor = { width, height ->
@@ -930,7 +932,7 @@ internal fun InputFieldImpl(
             } else {
                 Modifier
             }
-            val fillModifier = if (backdrop != null) {
+            val fillModifier = if (backdrop != null && blurEnabled) {
                 Modifier.couiGlassSurface(
                     backdrop = backdrop,
                     shape = capsuleShape,
@@ -943,7 +945,7 @@ internal fun InputFieldImpl(
                 Modifier.background(color = colors.backgroundColor, shape = capsuleShape)
             }
             Box {
-                if (glowColor != null) {
+                if (glowColor != null && blurEnabled) {
                     Box(
                         modifier = Modifier
                             .matchParentSize()
@@ -1209,10 +1211,15 @@ data class SearchBarColors(
 )
 
 @Composable
-private fun materialBarColor(): Color = if (COUITheme.colorScheme.background.luminance() < 0.5f) {
-    Color(0xCC262626)
-} else {
-    Color(0x99FFFFFF)
+private fun materialBarColor(): Color {
+    val isDark = COUITheme.colorScheme.background.luminance() < 0.5f
+    return if (!isBlurEnabled()) {
+        if (isDark) Color(0xFF1E1E1E) else Color.White
+    } else if (isDark) {
+        Color(0xCC262626)
+    } else {
+        Color(0x99FFFFFF)
+    }
 }
 
 private val MoveEase = CubicBezierEasing(0.3f, 0f, 0.1f, 1f)

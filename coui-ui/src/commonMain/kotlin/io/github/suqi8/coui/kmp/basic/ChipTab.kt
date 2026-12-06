@@ -1060,7 +1060,14 @@ private fun ChipTabSurface(
     val colorScheme = COUITheme.colorScheme
     val isDark = colorScheme.background.luminance() < 0.5f
     val surfaceStops = if (isDark) ChipTabSurfaceStopsDark else ChipTabSurfaceStopsLight
-    val container4 = if (isDark) ChipTabContainer4Dark else ChipTabContainer4Light
+    val blurEnabled = isBlurEnabled()
+    val container4 = if (!blurEnabled) {
+        if (isDark) ChipTabSolidUncheckedDark else ChipTabSolidUncheckedLight
+    } else if (isDark) {
+        ChipTabContainer4Dark
+    } else {
+        ChipTabContainer4Light
+    }
     val contentColor = if (enabled) colorScheme.onSurface else colorScheme.onSurfaceVariantActions
     val interactionSource = remember { MutableInteractionSource() }
     val isInteractionPressed by interactionSource.collectIsPressedAsState()
@@ -1182,7 +1189,7 @@ private fun ChipTabSurface(
     // wash instead of the opaque surface, so a checked pill still reads as glass.
     val blurRadius = remember(density) { with(density) { GlassChipDefaults.BlurRadiusPx.toDp() } }
     val chipVeil = LocalChipTabBackdropVeil.current
-    val hasBackdropBlur = backdrop != null && isBlurEnabled() && !LocalTransitionFastGlass.current
+    val hasBackdropBlur = backdrop != null && blurEnabled && !LocalTransitionFastGlass.current
     val needsOwnBlur = hasBackdropBlur && sharedBlurHost == null
     var chipCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null, neverEqualPolicy()) }
 
@@ -1358,15 +1365,7 @@ private fun ChipTabSurface(
                             }
                         }
                     }
-                    // The blurred pill carries the fill on its own: [blurColors] already lerps
-                    // between the notes app's unchecked and checked pairs, and that lift is what the
-                    // notes app shows (#414141 -> #4B4B4B in a dark theme, 10/255).
-                    // [GlassChipDefaults.highlightWash] piles another 20% white on top and lands the
-                    // pill on ~111 — a white slab beside the notes app's 75 — so the blurred path
-                    // leaves the blurred fill untouched instead of washing it white.
-                    // The checked pill's glass rim: the light and shadow the material lays on top of
-                    // the fill, inside the silhouette and under the label.
-                    if (checkedLayerAlpha > 0f) {
+                    if (blurEnabled && checkedLayerAlpha > 0f) {
                         clipPath(silhouette) {
                             drawChipTabCheckedRim(silhouette = silhouette, isDark = isDark, alpha = checkedLayerAlpha)
                         }
@@ -1491,7 +1490,7 @@ private fun Modifier.chipTabElevation(alpha: () -> Float, cornerRadius: Dp): Mod
         offset = Offset(shadow.offset.x.toPx(), shadow.offset.y.toPx())
         this.alpha = shadow.alpha * alpha()
     }
-    return if (isDark) {
+    return if (isDark && isBlurEnabled()) {
         withDropShadow.causticShadowLight(
             color = ChipTabCausticDark,
             profile = CausticShadowProfile.ChipTab,
@@ -1679,6 +1678,9 @@ private val ChipTabContainer4Light = Color(0x0A000000)
  * the `#303030` page is `#414141`, the measured value.
  */
 private val ChipTabContainer4Dark = Color(0x15FFFFFF)
+
+private val ChipTabSolidUncheckedLight = Color(0xFFE5E6E7)
+private val ChipTabSolidUncheckedDark = Color(0xFF414141)
 
 /** The checked pill in light themes: `#F5F6F7`, the measured body of the notes app's checked chip. */
 private val ChipTabCheckedSurfaceLight = Color(0xFFF5F6F7)

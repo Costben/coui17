@@ -429,7 +429,7 @@ fun SearchFilterTopAppBar(
     // Zero-offscreen-layer backdrop decorator for the search row's CouiFloatingSurfaces capsules:
     // composites the live page + restrained veil (48% light / 20% dark) directly inside each
     // capsule's local patch recording without allocating an extra full-width LayerBackdrop pass.
-    val searchRowVeiledBackdrop = if (effectiveStripBackdrop != null) {
+    val searchRowVeiledBackdrop = if (blurEnabled && effectiveStripBackdrop != null) {
         remember(effectiveStripBackdrop, pageColor, veilColor, searchVeilMax) {
             SearchRowVeiledBackdrop(
                 upstreamBackdrop = effectiveStripBackdrop,
@@ -447,7 +447,7 @@ fun SearchFilterTopAppBar(
     // LocalCouiToolbarBackdrop (backed by searchRowVeiledBackdrop), this layer remains idle
     // (hasConsumers == false) and records zero pixels during normal scrolling.
     var searchCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val searchRowLayerBackdrop = if (upstream != null) {
+    val searchRowLayerBackdrop = if (blurEnabled && upstream != null) {
         rememberLayerBackdrop(upstream = upstream) {
             drawRect(pageColor)
             val coords = searchCoords
@@ -467,7 +467,7 @@ fun SearchFilterTopAppBar(
     } else {
         null
     }
-    val searchRowBackdrop = searchRowLayerBackdrop ?: backdrop
+    val searchRowBackdrop = if (blurEnabled) (searchRowLayerBackdrop ?: backdrop) else null
     val chipBackdrop: Backdrop? = when {
         !blurEnabled || fastGlass || effectiveStripBackdrop == null -> null
         else -> effectiveStripBackdrop
@@ -550,7 +550,11 @@ fun SearchFilterTopAppBar(
                             searchRowVeiledBackdrop?.let { CouiBackdrop(it, density) }
                         }
                         searchCouiBackdrop?.RetainWhileComposed()
-                        val toolbarBackdrop = searchCouiBackdrop ?: LocalCouiToolbarBackdrop.current
+                        val toolbarBackdrop = if (blurEnabled) {
+                            searchCouiBackdrop ?: LocalCouiToolbarBackdrop.current
+                        } else {
+                            null
+                        }
                         val sampleBlur = if (searchCouiBackdrop != null) {
                             with(density) { CouiTopAppBarDefaults.referenceBlurRadius.toPx() }
                         } else {
