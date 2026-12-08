@@ -88,6 +88,17 @@ class PopupListGestureHostTest {
         host.onMoveTo(72f, scope)
         assertEquals(48f, host.pressTop(), 0.01f, "An exiting mask must not slide from its old row")
     }
+
+    @Test
+    fun pressingInsideADividerBandTargetsTheCloserAdjacentRow() = runHost(gap = 12f) { host, scope, chosen ->
+        host.dividerBandHeightPx = 12f
+        host.onPlaced(host.sortedItems(), mapOf(0 to 48f))
+        host.onDown(50f, scope)
+        host.onUp(scope)
+        host.onDown(58f, scope)
+        host.onUp(scope)
+        assertEquals(listOf(0, 1), chosen)
+    }
 }
 
 @OptIn(ExperimentalTestApi::class)

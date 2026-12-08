@@ -440,6 +440,50 @@ class ListPopupInteractionTest {
         )
         runOnUiThread { scene.cancelPointerInput() }
     }
+
+    @Test
+    fun tappingVerticalPaddingEdgesActivatesFirstAndLastRow() = runSkikoComposeUiTest(
+        size = Size(500f, 500f),
+        density = Density(1f),
+    ) {
+        val chosen = mutableListOf<Int>()
+        setContent { Menu(onSelect = { chosen += it }) }
+        waitForIdle()
+
+        val first = rowBounds(0)
+        val last = rowBounds(1)
+        // Top and bottom 8dp list padding sit visually inside the rounded panel just outside the rows.
+        onRoot().performTouchInput {
+            down(Offset(first.center.x, first.top - 4f))
+            up()
+            down(Offset(last.center.x, last.bottom + 4f))
+            up()
+        }
+        waitForIdle()
+        assertEquals(listOf(0, 1), chosen)
+    }
+
+    @Test
+    fun tappingDividerBandBetweenUngroupedRowsActivatesCloserRow() = runSkikoComposeUiTest(
+        size = Size(500f, 500f),
+        density = Density(1f),
+    ) {
+        val chosen = mutableListOf<Int>()
+        setContent { Menu(groupKey = null, onSelect = { chosen += it }) }
+        waitForIdle()
+
+        val first = rowBounds(0)
+        val second = rowBounds(1)
+        assertTrue(second.top - first.bottom >= 10f, "Expected 12dp divider band between ungrouped rows")
+        onRoot().performTouchInput {
+            down(Offset(first.center.x, first.bottom + 3f))
+            up()
+            down(Offset(second.center.x, second.top - 3f))
+            up()
+        }
+        waitForIdle()
+        assertEquals(listOf(0, 1), chosen)
+    }
 }
 
 @OptIn(ExperimentalTestApi::class)
@@ -450,6 +494,7 @@ private fun Menu(
     dark: Boolean = false,
     disabledSecond: Boolean = false,
     glass: Boolean = false,
+    groupKey: Any? = "actions",
     items: List<DropdownItem> = listOf(DropdownItem(text = "Item 0"), DropdownItem(text = "Item 1")),
     onSelect: (Int) -> Unit = {},
 ) {
@@ -476,7 +521,7 @@ private fun Menu(
                             index = index,
                             modifier = Modifier.testTag("row-$index"),
                             enabled = index != 1 || !disabledSecond,
-                            groupKey = "actions",
+                            groupKey = groupKey,
                             onSelectedIndexChange = onSelect,
                         )
                     }
