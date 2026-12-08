@@ -152,6 +152,7 @@ private fun resolveChipBlurColors(
 }
 
 private const val CHIP_SHARED_BLUR_DOWNSCALE = 4
+private const val CHIP_SHARED_BLUR_PAD_QUARTER = 4
 private const val CHIP_SHARED_BLUR_SIGMA_FULL_PX = 40f * 0.57735f
 private const val CHIP_SHARED_BLUR_DOWNSCALED_RADIUS =
     (CHIP_SHARED_BLUR_SIGMA_FULL_PX / CHIP_SHARED_BLUR_DOWNSCALE - 0.5f) / 0.57735f
@@ -314,8 +315,10 @@ private class ChipTabRowBlurHost(
             return
         }
 
-        val quarterW = ((ceil(drawScope.size.width).toInt() + 3) / 4).coerceAtLeast(1)
-        val quarterH = ((ceil(drawScope.size.height).toInt() + 3) / 4).coerceAtLeast(1)
+        val padQ = CHIP_SHARED_BLUR_PAD_QUARTER
+        val padHalf = padQ * 2
+        val quarterW = ((ceil(drawScope.size.width).toInt() + 3) / 4).coerceAtLeast(1) + padQ * 2
+        val quarterH = ((ceil(drawScope.size.height).toInt() + 3) / 4).coerceAtLeast(1) + padQ * 2
         val halfW = quarterW * 2
         val halfH = quarterH * 2
         val halfSize = IntSize(halfW, halfH)
@@ -330,13 +333,17 @@ private class ChipTabRowBlurHost(
             layoutDirection = drawScope.layoutDirection,
             size = halfSize,
         ) {
-            with(backdrop) {
-                drawBackdrop(
-                    density = drawScope,
-                    coordinates = coords,
-                    layerBlock = null,
-                    downscaleFactor = 2,
-                )
+            withTransform({
+                translate(left = padHalf.toFloat(), top = padHalf.toFloat())
+            }) {
+                with(backdrop) {
+                    drawBackdrop(
+                        density = drawScope,
+                        coordinates = coords,
+                        layerBlock = null,
+                        downscaleFactor = 2,
+                    )
+                }
             }
         }
         residualX = backdrop.offsetResidualX
@@ -462,8 +469,9 @@ private class ChipTabRowBlurHost(
         }
         if (!anyBatched) return
 
-        val tx = -offsetInRow.x - residualX
-        val ty = -offsetInRow.y - residualY
+        val padFull = (CHIP_SHARED_BLUR_PAD_QUARTER * CHIP_SHARED_BLUR_DOWNSCALE).toFloat()
+        val tx = -offsetInRow.x - residualX - padFull
+        val ty = -offsetInRow.y - residualY - padFull
         val scaleUp = CHIP_SHARED_BLUR_DOWNSCALE.toFloat()
         with(drawScope) {
             clipPath(batchedClipPath) {
@@ -491,8 +499,9 @@ private class ChipTabRowBlurHost(
         } catch (_: Exception) {
             return
         }
-        val tx = -offsetInRow.x - residualX
-        val ty = -offsetInRow.y - residualY
+        val padFull = (CHIP_SHARED_BLUR_PAD_QUARTER * CHIP_SHARED_BLUR_DOWNSCALE).toFloat()
+        val tx = -offsetInRow.x - residualX - padFull
+        val ty = -offsetInRow.y - residualY - padFull
         val scaleUp = CHIP_SHARED_BLUR_DOWNSCALE.toFloat()
         with(drawScope) {
             when {
