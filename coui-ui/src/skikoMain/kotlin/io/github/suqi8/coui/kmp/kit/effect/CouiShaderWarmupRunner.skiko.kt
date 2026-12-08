@@ -54,6 +54,7 @@ import io.github.suqi8.coui.kmp.blur.progressiveTextureBlur
 import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
 import io.github.suqi8.coui.kmp.blur.textureBlur
 import io.github.suqi8.coui.kmp.shader.RuntimeShader
+import io.github.suqi8.coui.kmp.shader.asBrush
 import io.github.suqi8.coui.kmp.shader.isRuntimeShaderSupported
 import kotlinx.coroutines.delay
 import kotlin.concurrent.Volatile
@@ -280,6 +281,9 @@ internal fun CouiMetalShaderWarmup(forceRunForTest: Boolean = false) {
                 3 -> {
                     drawWarmupEffect(warmupLayer, warmupRenderer.floatingStandaloneEffect())
                     drawWarmupEffect(warmupLayer, warmupRenderer.causticEffect())
+                    warmupRenderer.directCausticBrush()?.let { brush ->
+                        drawRect(brush = brush, size = Size(WARMUP_PATCH_PX.toFloat(), WARMUP_PATCH_PX.toFloat()), alpha = WARMUP_ALPHA)
+                    }
                 }
 
                 4 -> {
@@ -340,6 +344,18 @@ private class CouiMetalWarmupShaders {
             shader.asComposeRenderEffect("u_originShader"),
             floatingMaterialInput(),
         )
+    }.getOrNull()
+
+    fun directCausticBrush(): androidx.compose.ui.graphics.Brush? = runCatching {
+        RuntimeShader(CouiCausticDirectShader).apply {
+            setFloatUniform("u_offset", 0f, 0f)
+            setFloatUniform("u_invScale", 1f, 1f)
+            setFloatUniform("u_commonArray", floatArrayOf(0f, 0f, 0f, 0f, 4f, 4f, 2f, 0f, 0f, 0f, 0f, 0f))
+            setFloatUniform(
+                "u_pyrolysisArray",
+                floatArrayOf(1f, 1f, 1f, 0.3f, 0f, 0f, 0f, 0f, 2f, 0.6f, 0.6f, 18f, 0.45f, 0.6f),
+            )
+        }.asBrush()
     }.getOrNull()
 
     fun causticEffect(): RenderEffect? = runCatching {

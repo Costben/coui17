@@ -33,6 +33,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,8 +52,11 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -70,9 +74,11 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.suqi8.coui.kmp.blur.BlendColorEntry
@@ -802,6 +808,16 @@ internal fun SwipeRevealBoxImpl(
     }
 
     val primaryAction = actions.lastOrNull()
+    val needsRestingMetaball = style.enableBlur || (style.enableRim && isBlurEnabled())
+    val menuActive by remember(state, needsRestingMetaball) {
+        derivedStateOf {
+            needsRestingMetaball ||
+                state.dragging ||
+                state.dismissing ||
+                state.revealedTarget ||
+                kotlin.math.abs(state.offsetPx) > 0.5f
+        }
+    }
 
     Box(
         modifier = modifier
@@ -849,7 +865,7 @@ internal fun SwipeRevealBoxImpl(
                 }
             },
     ) {
-        if (measuredSize != IntSize.Zero) {
+        if (menuActive && measuredSize != IntSize.Zero) {
             SwipeRevealMenu(
                 state = state,
                 width = width,
@@ -862,7 +878,7 @@ internal fun SwipeRevealBoxImpl(
                 flingVelocityPx = flingVelocityPx,
             )
         }
-        SwipeRevealCard(state = state, style = style, content = content)
+        SwipeRevealCard(state = state, style = style, restingOpaque = !menuActive, content = content)
     }
 }
 
@@ -1228,39 +1244,91 @@ private fun BoxScope.SwipeRevealMenu(
 private fun BoxScope.SwipeRevealCard(
     state: SwipeRevealState,
     style: SwipeRevealStyle,
+    restingOpaque: Boolean,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val density = LocalDensity.current
     val squircleEnabled = isSquircleEnabled()
-    val cardShape = remember(
-        density,
-        state,
+    val cornerPx = with(density) { style.cornerRadius.toPx() }
+    val isDark = COUITheme.colorScheme.background.luminance() < 0.5f
+    val resolvedColor = if (style.containerColor != Color.Unspecified) {
+        style.containerColor
+    } else {
+        NotificationSwipeDefaults.containerColor(isDark)
+    }
+    val restingCardShape = remember(
+        cornerPx,
         squircleEnabled,
-        style.cornerRadius,
         style.conicCornerWeight,
         style.cornerWeight,
     ) {
-        GenericShape { size, _ ->
-            val visibleWidth = (size.width + state.offsetPx).coerceAtLeast(0f)
-            if (visibleWidth > 0f && size.height > 0f) {
-                addSwipeRevealRect(
-                    width = visibleWidth,
-                    height = size.height,
-                    cornerPx = with(density) { style.cornerRadius.toPx() },
-                    conicCornerWeight = style.conicCornerWeight,
-                    squircleCornerWeight = style.cornerWeight,
-                    squircleEnabled = squircleEnabled,
-                )
+        object : Shape {
+            private var cachedSize = Size.Unspecified
+            private var cachedOutline: Outline? = null
+
+            override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+                val existing = cachedOutline
+                if (existing != null && cachedSize == size) return existing
+                val path = Path().apply {
+                    if (size.width > 0f && size.height > 0f) {
+                        addSwipeRevealRect(
+                            width = size.width,
+                            height = size.height,
+                            cornerPx = cornerPx,
+                            conicCornerWeight = style.conicCornerWeight,
+                            squircleCornerWeight = style.cornerWeight,
+                            squircleEnabled = squircleEnabled,
+                        )
+                    }
+                }
+                return Outline.Generic(path).also {
+                    cachedSize = size
+                    cachedOutline = it
+                }
+            }
+        }
+    }
+    val cardShape = if (restingOpaque) {
+        restingCardShape
+    } else {
+        remember(
+            density,
+            state,
+            squircleEnabled,
+            style.cornerRadius,
+            style.conicCornerWeight,
+            style.cornerWeight,
+        ) {
+            GenericShape { size, _ ->
+                val visibleWidth = (size.width + state.offsetPx).coerceAtLeast(0f)
+                if (visibleWidth > 0f && size.height > 0f) {
+                    addSwipeRevealRect(
+                        width = visibleWidth,
+                        height = size.height,
+                        cornerPx = with(density) { style.cornerRadius.toPx() },
+                        conicCornerWeight = style.conicCornerWeight,
+                        squircleCornerWeight = style.cornerWeight,
+                        squircleEnabled = squircleEnabled,
+                    )
+                }
             }
         }
     }
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = style.minHeight)
-            .clip(cardShape)
-            // Inside the clip layer, so the mask stays put while the content travels.
-            .graphicsLayer { translationX = state.offsetPx },
+        modifier = if (restingOpaque) {
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = style.minHeight)
+                .background(resolvedColor, restingCardShape)
+                .clip(restingCardShape)
+        } else {
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = style.minHeight)
+                .clip(cardShape)
+                // Inside the clip layer, so the mask stays put while the content travels.
+                .graphicsLayer { translationX = state.offsetPx }
+        },
         content = content,
     )
 }

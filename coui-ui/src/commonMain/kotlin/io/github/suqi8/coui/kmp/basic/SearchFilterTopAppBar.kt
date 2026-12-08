@@ -362,9 +362,11 @@ fun SearchFilterTopAppBar(
     }
     val effectiveStripBackdrop = sharedTopStrip ?: backdrop
 
+    val recordBarMaterial = !preferFastAnimatingFloatingSurfaces && blurEnabled && !fastGlass && effectiveStripBackdrop != null
+
     @OptIn(InternalCouiBlurApi::class)
-    val upstreamLayer = if (blurEnabled && !fastGlass) effectiveStripBackdrop?.unwrapLayerBackdrop() else null
-    val barMaterialLayer = if (blurEnabled && !fastGlass && effectiveStripBackdrop != null) {
+    val upstreamLayer = if (recordBarMaterial) effectiveStripBackdrop?.unwrapLayerBackdrop() else null
+    val barMaterialLayer = if (recordBarMaterial) {
         if (upstreamLayer != null) {
             rememberLayerBackdrop(upstream = upstreamLayer)
         } else {
@@ -375,6 +377,12 @@ fun SearchFilterTopAppBar(
     }
     val recordedBarBackdrop = if (barMaterialLayer != null && effectiveStripBackdrop != null) {
         rememberLayeredBackdrop(parent = effectiveStripBackdrop, overlay = barMaterialLayer)
+    } else if (blurEnabled && !fastGlass && effectiveStripBackdrop != null) {
+        rememberAppBarVeiledBackdrop(
+            scrollFraction = scrollFraction,
+            containerColor = containerColor,
+            backdrop = effectiveStripBackdrop,
+        )
     } else {
         null
     }

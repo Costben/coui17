@@ -169,10 +169,15 @@ class SearchFilterTopAppBarLayoutTest {
 
         @OptIn(InternalCouiBlurApi::class)
         val recordedLayer = inner.unwrapLayerBackdrop()
-        @OptIn(InternalCouiBlurApi::class)
-        assertTrue(inner.isLayeredBackdrop(), "the search row must sample the layered recorded bar backdrop")
-        assertTrue(recordedLayer != null && recordedLayer !== pageBackdrop, "the search row must back onto a recorded material layer")
         assertTrue(pageBackdrop !== inner, "the search row must not sample the page directly")
+        if (io.github.suqi8.coui.kmp.kit.effect.preferFastAnimatingFloatingSurfaces) {
+            assertTrue(inner is AppBarVeiledBackdrop, "the search row must sample the veiled bar backdrop on Skiko")
+            assertTrue(recordedLayer === pageBackdrop, "the veiled bar backdrop must delegate to the page backdrop")
+        } else {
+            @OptIn(InternalCouiBlurApi::class)
+            assertTrue(inner.isLayeredBackdrop(), "the search row must sample the layered recorded bar backdrop")
+            assertTrue(recordedLayer != null && recordedLayer !== pageBackdrop, "the search row must back onto a recorded material layer")
+        }
     }
 
     @Test

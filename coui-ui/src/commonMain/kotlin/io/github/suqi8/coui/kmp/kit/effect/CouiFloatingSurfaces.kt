@@ -423,16 +423,18 @@ private fun Modifier.floatingSurfaces(
                 val group = if (drawOrder == null) visible else visible.sortedBy { drawOrder.indexOf(it) }
                 if (!skipHeavyEffectsDuringMotion) {
                     group.forEach { index ->
-                        commands.add(shadowLayers[index])
+                        val shadow = shadows[index]
+                        if (shadow.elevation > 0f && shadow.color.alpha > 0.001f) {
+                            commands.add(shadowLayers[index])
+                        }
                         // In foreground composition, the shader strictly emits transparent below this threshold, so skip recording and caustic layer.
                         // Full destination mode must still backfill and cannot take this shortcut.
                         if (contourGlowEnabled && (
                                 !resolvedForegroundComposition ||
-                                    shadows[index].causticColor.alpha * nodes[index].alpha > 0.001f
+                                    shadow.causticColor.alpha * nodes[index].alpha > 0.001f
                                 )
                         ) {
                             val node = nodes[index]
-                            val shadow = shadows[index]
                             val optical = Rect(
                                 shadow.layout.left,
                                 shadow.layout.top,
@@ -629,19 +631,22 @@ private fun Modifier.floatingSurfaces(
                 if (!skipHeavyEffectsDuringMotion) {
                     shadowLayers.forEachIndexed { index, layer ->
                         if (!nodes[index].visible) return@forEachIndexed
+                        val shadow = shadows[index]
+                        if (shadow.elevation <= 0f || shadow.color.alpha <= 0.001f) return@forEachIndexed
                         val bounds = nodes[index].bounds
                         val node = nodes[index]
-                        val shadow = shadows[index]
                         val resolvedLightZ = if (shadow.lightZ > 0f) shadow.lightZ else defaultLightZ
                         val winX = windowOrigin.x + (node.bounds.center.x - node.bounds.width * node.scaleX * 0.5f)
                         val winY = windowOrigin.y + (node.bounds.center.y - node.bounds.height * node.scaleY * 0.5f)
+                        val quantizedWinX = floor(winX / 8f) * 8f
+                        val quantizedWinY = floor(winY / 8f) * 8f
                         val recordKey = ShadowRecordKey(
                             width = bounds.width,
                             height = bounds.height,
                             scaleX = node.scaleX,
                             scaleY = node.scaleY,
-                            windowX = winX,
-                            windowY = winY,
+                            windowX = quantizedWinX,
+                            windowY = quantizedWinY,
                             alpha = node.alpha,
                             colorArgb = shadow.color.toArgb(),
                             elevation = shadow.elevation,

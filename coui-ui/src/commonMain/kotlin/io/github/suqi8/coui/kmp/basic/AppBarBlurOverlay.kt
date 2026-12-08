@@ -51,6 +51,7 @@ import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
 import io.github.suqi8.coui.kmp.blur.rememberLayeredBackdrop
 import io.github.suqi8.coui.kmp.blur.unwrapLayerBackdrop
 import io.github.suqi8.coui.kmp.kit.backdrop.CouiBackdrop
+import io.github.suqi8.coui.kmp.kit.effect.preferFastAnimatingFloatingSurfaces
 import io.github.suqi8.coui.kmp.kit.topappbar.CouiTopAppBarDefaults
 import io.github.suqi8.coui.kmp.kit.topappbar.LocalCouiToolbarBackdrop
 import io.github.suqi8.coui.kmp.kit.topappbar.LocalCouiToolbarSampleBlurRadius
@@ -616,7 +617,8 @@ internal fun AppBarMaterialLayout(
         hasBackdrop = backdrop != null,
     ) && rememberPlatformAppBarBackdropRenderer() != null
 
-    val recordComposeMaterial = materialEnabled && blurEnabled && !fastGlass && backdrop != null && !willUsePlatform
+    val recordComposeMaterial = materialEnabled && blurEnabled && !fastGlass && backdrop != null && !willUsePlatform &&
+        (!preferFastAnimatingFloatingSurfaces || externalRecorder != null)
     val upstreamLayer = if (recordComposeMaterial) backdrop.unwrapLayerBackdrop() else null
     val recordedMaterialLayer = if (recordComposeMaterial) {
         externalRecorder ?: if (upstreamLayer != null) {
