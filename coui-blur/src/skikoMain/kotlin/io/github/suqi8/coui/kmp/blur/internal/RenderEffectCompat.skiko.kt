@@ -11,6 +11,8 @@ import io.github.suqi8.coui.kmp.shader.asSkikoRuntimeShader
 import org.jetbrains.skia.BlendMode
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.ImageFilter
+import org.jetbrains.skia.Matrix33
+import org.jetbrains.skia.SamplingMode
 
 internal actual val useUnifiedBlurShader: Boolean = true
 
@@ -55,10 +57,36 @@ internal actual fun progressiveStackEffect(
         setFloatUniform("in_curve", curve)
     }
     val pre = preEffect?.skiaImageFilter
+    var down2: ImageFilter? = null
+    var down4: ImageFilter? = null
+    fun sharedDown2(): ImageFilter = down2 ?: ImageFilter.makeMatrixTransform(
+        Matrix33.makeScale(0.5f, 0.5f),
+        SamplingMode.LINEAR,
+        pre,
+    ).also { down2 = it }
+    fun sharedDown4(): ImageFilter = down4 ?: ImageFilter.makeMatrixTransform(
+        Matrix33.makeScale(0.5f, 0.5f),
+        SamplingMode.LINEAR,
+        sharedDown2(),
+    ).also { down4 = it }
 
-    // Each level is pre → blur; null = the (pre-chained) source itself.
+    // Each level is pre → (shared downscale) → blur → upscale; null = the (pre-chained) source itself.
     fun level(sigmaX: Float, sigmaY: Float): ImageFilter? = if (sigmaX <= 0f && sigmaY <= 0f) {
         pre
+    } else if (sigmaX >= 8.0f && sigmaY >= 8.0f) {
+        val blurred = ImageFilter.makeBlur(sigmaX * 0.25f, sigmaY * 0.25f, FilterTileMode.CLAMP, sharedDown4(), null)
+        ImageFilter.makeMatrixTransform(
+            Matrix33.makeScale(4f, 4f),
+            SamplingMode.LINEAR,
+            blurred,
+        )
+    } else if (sigmaX >= 3.0f && sigmaY >= 3.0f) {
+        val blurred = ImageFilter.makeBlur(sigmaX * 0.5f, sigmaY * 0.5f, FilterTileMode.CLAMP, sharedDown2(), null)
+        ImageFilter.makeMatrixTransform(
+            Matrix33.makeScale(2f, 2f),
+            SamplingMode.LINEAR,
+            blurred,
+        )
     } else {
         ImageFilter.makeBlur(sigmaX, sigmaY, FilterTileMode.CLAMP, pre, null)
     }
