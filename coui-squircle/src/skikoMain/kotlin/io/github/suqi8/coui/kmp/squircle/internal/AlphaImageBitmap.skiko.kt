@@ -31,3 +31,5 @@ internal actual fun makeAlphaImageBitmap(size: Int, alphaBytes: ByteArray): Imag
 internal actual fun makeLinearShader(image: ImageBitmap): Shader = Image.makeFromBitmap(image.asSkiaBitmap())
     .makeShader(FilterTileMode.CLAMP, FilterTileMode.CLAMP, SamplingMode.LINEAR, null)
     .asComposeShader()
+
+internal actual val useOffscreenSquircleShaderMask: Boolean = false
