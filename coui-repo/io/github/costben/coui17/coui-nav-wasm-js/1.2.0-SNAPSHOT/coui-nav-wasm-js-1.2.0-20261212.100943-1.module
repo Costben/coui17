@@ -1,0 +1,260 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-nav/1.2.0-SNAPSHOT/coui-nav-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-nav",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "wasmJsApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-nav-wasm-js-1.2.0-SNAPSHOT.klib",
+          "url": "coui-nav-wasm-js-1.2.0-SNAPSHOT.klib",
+          "size": 177749,
+          "sha512": "506a93c6645a4357a2d7092c4474d55fa48502d2be762fab087190f49475a5a36cd928c8b1334671e40e9e3cfdd0e4239b9df49dde62d566893e31643fbb250c",
+          "sha256": "eea8cd422ecd13d97a1e5faef244add97123bf006a0deb5865206a8b430be0fc",
+          "sha1": "49df71751904f39c47226af51d69721eaef6208a",
+          "md5": "ca8644a9170c9391cfe907db8ddd3d8e"
+        }
+      ]
+    },
+    {
+      "name": "wasmJsRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-squircle",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "androidx.navigationevent",
+          "module": "navigationevent-compose",
+          "version": {
+            "requires": "1.1.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.lifecycle",
+          "module": "lifecycle-runtime",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.lifecycle",
+          "module": "lifecycle-runtime-compose",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.lifecycle",
+          "module": "lifecycle-viewmodel",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.lifecycle",
+          "module": "lifecycle-viewmodel-compose",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-collections-immutable",
+          "version": {
+            "requires": "0.5.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-serialization-json",
+          "version": {
+            "requires": "1.11.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-nav-wasm-js-1.2.0-SNAPSHOT.klib",
+          "url": "coui-nav-wasm-js-1.2.0-SNAPSHOT.klib",
+          "size": 177749,
+          "sha512": "506a93c6645a4357a2d7092c4474d55fa48502d2be762fab087190f49475a5a36cd928c8b1334671e40e9e3cfdd0e4239b9df49dde62d566893e31643fbb250c",
+          "sha256": "eea8cd422ecd13d97a1e5faef244add97123bf006a0deb5865206a8b430be0fc",
+          "sha1": "49df71751904f39c47226af51d69721eaef6208a",
+          "md5": "ca8644a9170c9391cfe907db8ddd3d8e"
+        }
+      ]
+    },
+    {
+      "name": "wasmJsSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "files": [
+        {
+          "name": "coui-nav-wasm-js-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-nav-wasm-js-1.2.0-SNAPSHOT-sources.jar",
+          "size": 73397,
+          "sha512": "7fc10168fb46f047b48266ec758a0004fee12e8829294f1623d7f0fc59f362a919a4113032442f8c62ca1ebeb14e103d570e3ae663087cb778de44d363dfa4f3",
+          "sha256": "ef2720f36ed00c5b61859b6071cd2691b972b288370e3e4334b4044e6887c332",
+          "sha1": "86284bb501ffc95f9cffeb29a530c621db74fbaf",
+          "md5": "8baffbff6579c67f74a7bbf1038fc83b"
+        }
+      ]
+    },
+    {
+      "name": "wasmJsResourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.libraryelements": "kotlin-multiplatformresourcesjs",
+        "org.gradle.usage": "kotlin-multiplatformresourcesjs",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-squircle",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "androidx.navigationevent",
+          "module": "navigationevent-compose",
+          "version": {
+            "requires": "1.1.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.lifecycle",
+          "module": "lifecycle-runtime",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.lifecycle",
+          "module": "lifecycle-runtime-compose",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.lifecycle",
+          "module": "lifecycle-viewmodel",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.lifecycle",
+          "module": "lifecycle-viewmodel-compose",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-collections-immutable",
+          "version": {
+            "requires": "0.5.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-serialization-json",
+          "version": {
+            "requires": "1.11.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-nav-1.2.0-SNAPSHOT.kotlin_resources.zip",
+          "url": "coui-nav-wasm-js-1.2.0-SNAPSHOT-kotlin_resources.kotlin_resources.zip",
+          "size": 354,
+          "sha512": "aa8539c188c6bb23a05ed0094bde609592295458fc8938a014dfb19afdfc28ff5c5770ea1ab08fff0d31d95808f8bccdd34274c123f79088e7085c1b263cd036",
+          "sha256": "38afe7b99b8a188ecc7cbdaa4f4be11ece02b1f88131d0277907ecfecfbdfc9e",
+          "sha1": "83d58461b88a8722c07ac10a94a39ae6a97b5672",
+          "md5": "c576f57867440da09833b9eb6b6e86da"
+        }
+      ]
+    }
+  ]
+}

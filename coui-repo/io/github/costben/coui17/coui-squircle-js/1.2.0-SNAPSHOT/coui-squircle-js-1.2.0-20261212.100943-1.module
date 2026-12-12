@@ -1,0 +1,190 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-squircle/1.2.0-SNAPSHOT/coui-squircle-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-squircle",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "jsApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-dom-api-compat",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-squircle-js-1.2.0-SNAPSHOT.klib",
+          "url": "coui-squircle-js-1.2.0-SNAPSHOT.klib",
+          "size": 3577870,
+          "sha512": "31032acabc7743f388cf05799a4b084e3977a3f86431b485fc09b94861b9611fc30a5e8148e5e5a99c48a6d42f50cdaef3c93d16e24f698ed98413d00798c1a7",
+          "sha256": "3347547bd1a4af91a8f1d0829075290f5e23d3b6fe3ec3fea90c47ace9814311",
+          "sha1": "b121543ca9e0c928ebfa30edef566b238178adee",
+          "md5": "1875accaabb867697d4ab376eda73c5f"
+        }
+      ]
+    },
+    {
+      "name": "jsRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-dom-api-compat",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-squircle-js-1.2.0-SNAPSHOT.klib",
+          "url": "coui-squircle-js-1.2.0-SNAPSHOT.klib",
+          "size": 3577870,
+          "sha512": "31032acabc7743f388cf05799a4b084e3977a3f86431b485fc09b94861b9611fc30a5e8148e5e5a99c48a6d42f50cdaef3c93d16e24f698ed98413d00798c1a7",
+          "sha256": "3347547bd1a4af91a8f1d0829075290f5e23d3b6fe3ec3fea90c47ace9814311",
+          "sha1": "b121543ca9e0c928ebfa30edef566b238178adee",
+          "md5": "1875accaabb867697d4ab376eda73c5f"
+        }
+      ]
+    },
+    {
+      "name": "jsSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "files": [
+        {
+          "name": "coui-squircle-js-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-squircle-js-1.2.0-SNAPSHOT-sources.jar",
+          "size": 69401,
+          "sha512": "db359a955a7c1f92b24fffa2b67cf141f06ab1584acfad20603df144c8c8dc9b6cfcd7ac441145ea51da4e4fca30bb94d346668415871c3693b0e70c81118724",
+          "sha256": "1515ae76d2d0b49113b63508e3fa8e2095d9497d26334010a75fdc1829ce896a",
+          "sha1": "241d59df47a5975a02775e16b439753969f7023d",
+          "md5": "78dd9c1a913d3dd10d92d90fc6de9030"
+        }
+      ]
+    },
+    {
+      "name": "jsResourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.libraryelements": "kotlin-multiplatformresourcesjs",
+        "org.gradle.usage": "kotlin-multiplatformresourcesjs",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-dom-api-compat",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-squircle-1.2.0-SNAPSHOT.kotlin_resources.zip",
+          "url": "coui-squircle-js-1.2.0-SNAPSHOT-kotlin_resources.kotlin_resources.zip",
+          "size": 364,
+          "sha512": "6529c30cffd91a4ad2857ffbcb1a18fc8e731559cc9bafc9a9b739f1206983f5c9f4a427f74e8471edc327fb0637d1c5b186c801cb5d637dd6d14ccbe1448c29",
+          "sha256": "accd33ca75d9532659452d5b530c51fe797f8185a999c79205700a8c47cfa370",
+          "sha1": "fce182c2c0aabc5fd450b8aa34731ece5595c93b",
+          "md5": "c04e254e091947855533f12ffae33d41"
+        }
+      ]
+    }
+  ]
+}

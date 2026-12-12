@@ -1,0 +1,155 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-core/1.2.0-SNAPSHOT/coui-core-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-core",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "iosArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-core-iosArm64Main-1.2.0-SNAPSHOT.klib",
+          "url": "coui-core-iosarm64-1.2.0-SNAPSHOT.klib",
+          "size": 27578,
+          "sha512": "92aab31b9bddc2bbdc31537d84bdbb8c458e43e61ff6c38fd0aa92cfce3e3a3e416a766a7fe7b30c4a7dba42e28dddb129ec5f1ce652e30ac5384a5fd87af619",
+          "sha256": "439beb6c6cea2009e2f55a3573bcafc29c538d3403959826e1fd8252b5d26d34",
+          "sha1": "2727485c535d67087f047bb360aa88289007eb3c",
+          "md5": "75e5f752d260bfdeeae977f94003d94d"
+        }
+      ]
+    },
+    {
+      "name": "iosArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "files": [
+        {
+          "name": "coui-core-iosarm64-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-core-iosarm64-1.2.0-SNAPSHOT-sources.jar",
+          "size": 8343,
+          "sha512": "f9392d863fe0c2b942f7c1883e9ecec67388f6f59ac1d1c6a61b4dc2df763842f3e008beef4065cece67e498b076e51c04256f7617f37c47f865b7015c37a134",
+          "sha256": "b8e10c1b2fb75a3b157421d9b07cfa9338908cf0a95f992dd5fa0043909ea3e9",
+          "sha1": "e5c4db3a51464952a64032c7c94c4dc0599f56eb",
+          "md5": "92f21627584c2904d5445a11e8fce87c"
+        }
+      ]
+    },
+    {
+      "name": "iosArm64ResourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.libraryelements": "kotlin-multiplatformresources",
+        "org.gradle.usage": "kotlin-multiplatformresources",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-core-1.2.0-SNAPSHOT.kotlin_resources.zip",
+          "url": "coui-core-iosarm64-1.2.0-SNAPSHOT-kotlin_resources.kotlin_resources.zip",
+          "size": 356,
+          "sha512": "79b0d755287661d49aa720f9ee645b65ea66fcbf8a399f6ac8c67183d18efacd0c8c6263dee5522ccd8fd99e7be28c03690bb7b65ff0a96cde2b210b93ab1e5a",
+          "sha256": "819e095c4dfb0e1bbc176cb4478507fc141a6effcc06cf3c039254521f150d8a",
+          "sha1": "923070b6c113761f8af72934b01960e7beb7916d",
+          "md5": "1030e31ed3a459beb43ddb8e58acae40"
+        }
+      ]
+    },
+    {
+      "name": "iosArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-core-iosarm64-1.2.0-SNAPSHOT-metadata.jar",
+          "url": "coui-core-iosarm64-1.2.0-SNAPSHOT-metadata.jar",
+          "size": 2842,
+          "sha512": "6a0b82cf6ed17ea8040f281b1ea9da693390a1b276deffeb9b442ca5a78676660805ccb8854551f5b7ecdcea4d73edf62ad28f8d11c80db5ade2410f3d475d61",
+          "sha256": "dab1ff76e880b1c766cc2e8bab4e09367adf40adbca19783f21e42f080e46359",
+          "sha1": "55a3e25f0789ec49967a38ff31f08ac37f04e36a",
+          "md5": "c43f916b06160dc29c2f8fda85bfc8d1"
+        }
+      ]
+    }
+  ]
+}

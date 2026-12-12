@@ -1,0 +1,123 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-blur/1.2.0-SNAPSHOT/coui-blur-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-blur",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "desktopApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-blur-desktop-1.2.0-SNAPSHOT.jar",
+          "url": "coui-blur-desktop-1.2.0-SNAPSHOT.jar",
+          "size": 233491,
+          "sha512": "463f46832ff4b4d3777452ef0471628b4fc24cb0360bf10ed44834716f2990b1a32b938bbe4a1a68d1c95490f00a99de666b0b00202794c93c13be71195e5037",
+          "sha256": "ef71380f22d6e0f84cca19c4b6b31db427f98594561d1e4de488df74d7a11668",
+          "sha1": "1953e4bd7b3c2132e5e7892087b0f8509d2aab08",
+          "md5": "d73719463478434e6b608aade66a99bd"
+        }
+      ]
+    },
+    {
+      "name": "desktopRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-blur-desktop-1.2.0-SNAPSHOT.jar",
+          "url": "coui-blur-desktop-1.2.0-SNAPSHOT.jar",
+          "size": 233491,
+          "sha512": "463f46832ff4b4d3777452ef0471628b4fc24cb0360bf10ed44834716f2990b1a32b938bbe4a1a68d1c95490f00a99de666b0b00202794c93c13be71195e5037",
+          "sha256": "ef71380f22d6e0f84cca19c4b6b31db427f98594561d1e4de488df74d7a11668",
+          "sha1": "1953e4bd7b3c2132e5e7892087b0f8509d2aab08",
+          "md5": "d73719463478434e6b608aade66a99bd"
+        }
+      ]
+    },
+    {
+      "name": "desktopSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "files": [
+        {
+          "name": "coui-blur-desktop-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-blur-desktop-1.2.0-SNAPSHOT-sources.jar",
+          "size": 87546,
+          "sha512": "1b8022a382be38954045a8f32a534c12125b0499e48b7c2ca50d1ecba7fcd3b59d994cdbd66cc87cf8d15a5cf6a1f2ec0bb28f1a1efd556d257674f47e9a8ae3",
+          "sha256": "203a43bf4addf7f8cd71d8df10a01b58c6330418accf830e00a8f5d89a237e9f",
+          "sha1": "43a92093c1cb327660ade0f255724af120e97a9a",
+          "md5": "0d7cde20f43c8f7e9074ffc40af85178"
+        }
+      ]
+    }
+  ]
+}

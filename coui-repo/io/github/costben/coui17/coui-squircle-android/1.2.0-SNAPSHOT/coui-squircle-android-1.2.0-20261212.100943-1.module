@@ -1,0 +1,123 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-squircle/1.2.0-SNAPSHOT/coui-squircle-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-squircle",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "androidApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-squircle.aar",
+          "url": "coui-squircle-android-1.2.0-SNAPSHOT.aar",
+          "size": 90579,
+          "sha512": "8ad4cf75fc64f1733006064f40f30c96046dbcbfa1b0109fd98cb8a4e9851690f1705837b840487a72632cfa4d17257bdc46e7d6fb273710d5cd13ef7fb043ab",
+          "sha256": "44b3cb6472f293d2549a0c4933e223064a057c48ef1892e3a3ce71e432a44c77",
+          "sha1": "ac5a3bf6976f5cb5ac29b6963c72c224f8f3e9e0",
+          "md5": "442a516fdb8f73422fd1e41e46f3df6b"
+        }
+      ]
+    },
+    {
+      "name": "androidRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-squircle.aar",
+          "url": "coui-squircle-android-1.2.0-SNAPSHOT.aar",
+          "size": 90579,
+          "sha512": "8ad4cf75fc64f1733006064f40f30c96046dbcbfa1b0109fd98cb8a4e9851690f1705837b840487a72632cfa4d17257bdc46e7d6fb273710d5cd13ef7fb043ab",
+          "sha256": "44b3cb6472f293d2549a0c4933e223064a057c48ef1892e3a3ce71e432a44c77",
+          "sha1": "ac5a3bf6976f5cb5ac29b6963c72c224f8f3e9e0",
+          "md5": "442a516fdb8f73422fd1e41e46f3df6b"
+        }
+      ]
+    },
+    {
+      "name": "androidSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "files": [
+        {
+          "name": "coui-squircle-android-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-squircle-android-1.2.0-SNAPSHOT-sources.jar",
+          "size": 69398,
+          "sha512": "41e9bc7a7efc28a30307130dc180b518f85394b391575b56d9f9f4c2bc73282a43a419d4cb4d11367ee1f5973adc2ed33146f64729ffc6c1479202aa6b1e2301",
+          "sha256": "4b2f07e521cb644f2544b05caee5e10ec423c8f123ddb2c0cee1d758b621de24",
+          "sha1": "8380bcba1b15773b87e7fa6888b5cf30f5d06eb4",
+          "md5": "da5fca7517878c1bac7b0c6db89e97ce"
+        }
+      ]
+    }
+  ]
+}
