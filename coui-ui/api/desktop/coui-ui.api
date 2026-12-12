@@ -1521,10 +1521,12 @@ public final class io/github/suqi8/coui/kmp/basic/DropdownItem {
 public final class io/github/suqi8/coui/kmp/basic/DropdownKt {
 	public static final fun DropdownArrowEndAction-3IgeMak (Landroidx/compose/foundation/layout/RowScope;JLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun DropdownHeaderItem-cf5BqRc (Ljava/lang/String;Landroidx/compose/ui/Modifier;JZLandroidx/compose/runtime/Composer;II)V
-	public static final fun DropdownImpl (Lio/github/suqi8/coui/kmp/basic/DropdownItem;IZILio/github/suqi8/coui/kmp/basic/DropdownColors;ZZZZZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+	public static final synthetic fun DropdownImpl (Lio/github/suqi8/coui/kmp/basic/DropdownItem;IZILio/github/suqi8/coui/kmp/basic/DropdownColors;ZZZZZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+	public static final fun DropdownImpl (Lio/github/suqi8/coui/kmp/basic/DropdownItem;IZILio/github/suqi8/coui/kmp/basic/DropdownColors;ZZZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 	public static final fun DropdownImpl (Ljava/lang/String;IZILio/github/suqi8/coui/kmp/basic/DropdownColors;ZZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final synthetic fun DropdownImpl--7soICU (Lio/github/suqi8/coui/kmp/basic/DropdownItem;IZILandroidx/compose/ui/Modifier;Lio/github/suqi8/coui/kmp/basic/DropdownColors;ZZZZZLkotlin/jvm/functions/Function1;Ljava/lang/Object;ILandroidx/compose/runtime/Composer;III)V
-	public static final fun DropdownImpl-Yi6KwRg (Lio/github/suqi8/coui/kmp/basic/DropdownItem;IZILandroidx/compose/ui/Modifier;Lio/github/suqi8/coui/kmp/basic/DropdownColors;ZZZZZLkotlin/jvm/functions/Function1;Ljava/lang/Object;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
+	public static final fun DropdownImpl-UlOaB-Q (Lio/github/suqi8/coui/kmp/basic/DropdownItem;IZILandroidx/compose/ui/Modifier;Lio/github/suqi8/coui/kmp/basic/DropdownColors;ZZZZZLkotlin/jvm/functions/Function1;Ljava/lang/Object;ILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final synthetic fun DropdownImpl-Yi6KwRg (Lio/github/suqi8/coui/kmp/basic/DropdownItem;IZILandroidx/compose/ui/Modifier;Lio/github/suqi8/coui/kmp/basic/DropdownColors;ZZZZZLkotlin/jvm/functions/Function1;Ljava/lang/Object;ILkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
 	public static final fun SpinnerItemImpl (Lio/github/suqi8/coui/kmp/basic/DropdownItem;IZILio/github/suqi8/coui/kmp/basic/DropdownColors;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
