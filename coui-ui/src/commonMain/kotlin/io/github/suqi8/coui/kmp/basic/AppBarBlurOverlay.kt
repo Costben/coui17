@@ -784,30 +784,84 @@ internal fun AppBarMaterial(
     // When blur is disabled (power-saving mode, system material blur switch off, LocalBlurEnabled = false,
     // or Android < 13), drawing the translucent ramp without a blurred backdrop lets scrolling text
     // bleed sharply through the bar; fall back to a solid containerColor fill over the bar's own height.
+    val brush = if (blurEnabled) {
+        appBarBlurOverlayBrush(gradientColor, isDarkTheme, materialRamp.alphaMidFraction)
+    } else {
+        null
+    }
+    if (recordTo != null && preferFastAnimatingFloatingSurfaces && blurEnabled && !fastGlass && backdrop != null && brush != null) {
+        // On Skiko, LayerBackdrop replays its recorded SkPicture for every downstream glass
+        // sampler. Recording progressiveTextureBlur into recordTo would re-run the multi-level
+        // progressive Gaussian blur once per sibling glass control on every frame. Draw the
+        // progressive blur directly to screen and record only the lightweight gradient veil into
+        // recordTo so sibling glass controls get the exact veil tint without recursive blur or
+        // double-painting the veil.
+        Box(modifier = modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithContent {
+                        if (scrollFraction() > 0.001f) {
+                            drawContent()
+                        }
+                    }
+                    .graphicsLayer {
+                        alpha = scrollFraction().coerceIn(0f, 1f)
+                        compositingStrategy = CompositingStrategy.Auto
+                    }
+                    .progressiveTextureBlur(
+                        backdrop = backdrop,
+                        shape = RectangleShape,
+                        blurRadius = with(density) {
+                            appBarEngineBlurRadiusPx(AppBarGlassDefaults.GradientBlurRadiusPx).toDp().value
+                        },
+                        gradient = ProgressiveBlur.Top.copy(
+                            startFraction = materialRamp.blurStartFraction.coerceIn(0f, 0.95f),
+                            endFraction = 1f,
+                            curve = materialRamp.blurCurve,
+                        ),
+                        colors = BlurDefaults.blurColors(),
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .layerBackdrop(recordTo)
+                    .drawWithContent {
+                        if (scrollFraction() > 0.001f) {
+                            drawContent()
+                        }
+                    }
+                    .graphicsLayer {
+                        alpha = scrollFraction().coerceIn(0f, 1f)
+                        compositingStrategy = CompositingStrategy.Auto
+                    }
+                    .background(brush),
+            )
+        }
+        return
+    }
     val effect =
         if (!blurEnabled) {
             Modifier.background(containerColor)
+        } else if (backdrop == null || fastGlass) {
+            Modifier.background(requireNotNull(brush))
         } else {
-            val brush = appBarBlurOverlayBrush(gradientColor, isDarkTheme, materialRamp.alphaMidFraction)
-            if (backdrop == null || fastGlass) {
-                Modifier.background(brush)
-            } else {
-                Modifier.progressiveTextureBlur(
-                    backdrop = backdrop,
-                    shape = RectangleShape,
-                    // `AppBarBlurParams.startBlurRadius` is an HWUI radius; the engine derives its sigma
-                    // as 0.45 x the radius it is given, so the platform's value is converted first.
-                    blurRadius = with(density) {
-                        appBarEngineBlurRadiusPx(AppBarGlassDefaults.GradientBlurRadiusPx).toDp().value
-                    },
-                    gradient = ProgressiveBlur.Top.copy(
-                        startFraction = materialRamp.blurStartFraction.coerceIn(0f, 0.95f),
-                        endFraction = 1f,
-                        curve = materialRamp.blurCurve,
-                    ),
-                    colors = BlurDefaults.blurColors(),
-                ).background(brush)
-            }
+            Modifier.progressiveTextureBlur(
+                backdrop = backdrop,
+                shape = RectangleShape,
+                // `AppBarBlurParams.startBlurRadius` is an HWUI radius; the engine derives its sigma
+                // as 0.45 x the radius it is given, so the platform's value is converted first.
+                blurRadius = with(density) {
+                    appBarEngineBlurRadiusPx(AppBarGlassDefaults.GradientBlurRadiusPx).toDp().value
+                },
+                gradient = ProgressiveBlur.Top.copy(
+                    startFraction = materialRamp.blurStartFraction.coerceIn(0f, 0.95f),
+                    endFraction = 1f,
+                    curve = materialRamp.blurCurve,
+                ),
+                colors = BlurDefaults.blurColors(),
+            ).background(requireNotNull(brush))
         }
     Box(
         modifier = modifier
