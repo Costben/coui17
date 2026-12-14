@@ -18,23 +18,20 @@ object BuildConfig {
     const val JDK_VERSION = 21
 }
 
-fun org.gradle.api.Project.getGitVersionCode(): Int {
-    return runCatching {
-        providers.exec {
-            workingDir(rootDir)
-            commandLine("git", "rev-list", "--count", "HEAD")
-        }.standardOutput.asText.get().trim().toInt()
-    }.getOrElse { 1 }
-}
+private fun org.gradle.api.Project.gitOutputOrNull(vararg args: String): String? = runCatching {
+    val exec = providers.exec {
+        workingDir(rootDir)
+        isIgnoreExitValue = true
+        commandLine("git", *args)
+    }
+    if (exec.result.get().exitValue == 0) exec.standardOutput.asText.get().trim().takeIf { it.isNotEmpty() } else null
+}.getOrNull()
 
-fun org.gradle.api.Project.getGitHashShort(): String {
-    return runCatching {
-        providers.exec {
-            workingDir(rootDir)
-            commandLine("git", "rev-parse", "--short", "HEAD")
-        }.standardOutput.asText.get().trim()
-    }.getOrElse { "dev" }
-}
+fun org.gradle.api.Project.getGitVersionCode(): Int =
+    gitOutputOrNull("rev-list", "--count", "HEAD")?.toIntOrNull() ?: 1
+
+fun org.gradle.api.Project.getGitHashShort(): String =
+    gitOutputOrNull("rev-parse", "--short", "HEAD") ?: "dev"
 
 /**
  * The version suffix every published module shares, resolved from the release flags.
