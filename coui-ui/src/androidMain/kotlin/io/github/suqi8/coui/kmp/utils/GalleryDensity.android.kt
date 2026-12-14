@@ -3,7 +3,10 @@
 package io.github.suqi8.coui.kmp.utils
 
 import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
 import android.util.DisplayMetrics
+import android.view.Display
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -22,26 +25,41 @@ private const val RESOLUTION_SWITCH_FEATURE = "oplus.software.display.resolution
 internal actual fun platformGalleryDensityDpi(): Int? {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    return remember(context, configuration) { galleryDensityDpi(context) }
+    return remember(context, configuration) { galleryDensityDpi(context, configuration) }
 }
 
-private fun galleryDensityDpi(context: Context): Int? {
-    val physicalDpi = platformPhysicalDensityDpi() ?: return null
-    val resolutionSwitch = hasOplusFeature(RESOLUTION_SWITCH_FEATURE)
-    val shortEdgePx = if (resolutionSwitch) displayShortEdgePx(context) else 0
-    return GalleryDensityDefaults.densityDpi(physicalDpi, shortEdgePx, resolutionSwitch)
-}
-
-/**
- * The short edge of the whole display, not of this window: Gallery reads the default display's real
- * metrics, so a split-screen window keeps the full-screen density.
- */
 @Suppress("DEPRECATION")
-private fun displayShortEdgePx(context: Context): Int {
-    val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return 0
+private fun galleryDensityDpi(context: Context, config: Configuration): Int? {
+    val display = if (Build.VERSION.SDK_INT >= 30) {
+        runCatching { context.display }.getOrNull()
+    } else {
+        null
+    } ?: (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay
+
     val metrics = DisplayMetrics()
-    windowManager.defaultDisplay.getRealMetrics(metrics)
-    return minOf(metrics.widthPixels, metrics.heightPixels)
+    if (display != null) {
+        display.getRealMetrics(metrics)
+    } else {
+        metrics.setTo(context.resources.displayMetrics)
+    }
+    val shortEdgePx = minOf(metrics.widthPixels, metrics.heightPixels)
+    val displayDensity = metrics.density
+    val smallestWidthDp = if (shortEdgePx > 0 && displayDensity > 0f) {
+        shortEdgePx / displayDensity
+    } else {
+        config.smallestScreenWidthDp.toFloat()
+    }
+    val isDefaultDisplay = display == null || display.displayId == Display.DEFAULT_DISPLAY
+    val physicalDpi = platformPhysicalDensityDpi()
+    val resolutionSwitch = hasOplusFeature(RESOLUTION_SWITCH_FEATURE)
+    return GalleryDensityDefaults.resolveDpi(
+        physicalDpi = physicalDpi,
+        shortEdgePx = shortEdgePx,
+        displayDensity = displayDensity,
+        smallestWidthDp = smallestWidthDp,
+        resolutionSwitch = resolutionSwitch,
+        isDefaultDisplay = isDefaultDisplay,
+    )
 }
 
 /** `OplusFeatureConfigManager.hasFeature`, or `false` outside ColorOS. */

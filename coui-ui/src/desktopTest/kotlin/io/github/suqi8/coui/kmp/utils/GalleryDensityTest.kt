@@ -39,6 +39,87 @@ class GalleryDensityTest {
     }
 
     @Test
+    fun resolveDpiKeepsColorOsDevicesAndLiftsNonColorOsPhonesAndVirtualDisplays() {
+        assertEquals(
+            560,
+            GalleryDensityDefaults.resolveDpi(
+                physicalDpi = 560,
+                shortEdgePx = 1240,
+                displayDensity = 620f / 160f,
+                smallestWidthDp = 1240f / (620f / 160f),
+                resolutionSwitch = false,
+                isDefaultDisplay = true,
+            ),
+        )
+        assertEquals(
+            565,
+            GalleryDensityDefaults.resolveDpi(
+                physicalDpi = 560,
+                shortEdgePx = 1272,
+                displayDensity = 620f / 160f,
+                smallestWidthDp = 1272f / (620f / 160f),
+                resolutionSwitch = true,
+                isDefaultDisplay = true,
+            ),
+        )
+        assertEquals(
+            640,
+            GalleryDensityDefaults.resolveDpi(
+                physicalDpi = 440,
+                shortEdgePx = 1440,
+                displayDensity = 440f / 160f,
+                smallestWidthDp = 1440f / (440f / 160f),
+                resolutionSwitch = false,
+                isDefaultDisplay = true,
+            ),
+        )
+        assertEquals(
+            640,
+            GalleryDensityDefaults.resolveDpi(
+                physicalDpi = 560,
+                shortEdgePx = 1440,
+                displayDensity = 440f / 160f,
+                smallestWidthDp = 1440f / (440f / 160f),
+                resolutionSwitch = false,
+                isDefaultDisplay = false,
+            ),
+        )
+        assertEquals(
+            480,
+            GalleryDensityDefaults.resolveDpi(
+                physicalDpi = 560,
+                shortEdgePx = 1080,
+                displayDensity = 420f / 160f,
+                smallestWidthDp = 1080f / (420f / 160f),
+                resolutionSwitch = false,
+                isDefaultDisplay = false,
+            ),
+        )
+        assertEquals(
+            320,
+            GalleryDensityDefaults.resolveDpi(
+                physicalDpi = 320,
+                shortEdgePx = 1600,
+                displayDensity = 320f / 160f,
+                smallestWidthDp = 800f,
+                resolutionSwitch = false,
+                isDefaultDisplay = true,
+            ),
+        )
+        assertEquals(
+            null,
+            GalleryDensityDefaults.resolveDpi(
+                physicalDpi = 320,
+                shortEdgePx = 1600,
+                displayDensity = 320f / 160f,
+                smallestWidthDp = 800f,
+                resolutionSwitch = false,
+                isDefaultDisplay = false,
+            ),
+        )
+    }
+
+    @Test
     fun rememberKeepsThePlatformDensityWithoutAnOverride() = runSkikoComposeUiTest(
         size = Size(1272f, 2772f),
         density = Density(1f),
