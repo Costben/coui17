@@ -216,7 +216,7 @@ fun Modifier.squircleSurface(
         }
         return this.clip(shape).background(color)
     }
-    val brush = rememberSquircleBrush(Color.White, topStart, topEnd, bottomEnd, bottomStart, extension, weight)
+    val brush = rememberSquircleBrush(color, topStart, topEnd, bottomEnd, bottomStart, extension, weight)
         ?: return this
             .clip(RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart))
             .background(color)
@@ -343,7 +343,7 @@ fun Modifier.absoluteSquircleSurface(
         }
         return this.clip(shape).background(color)
     }
-    val brush = rememberSquircleBrush(Color.White, topLeft, topRight, bottomRight, bottomLeft, extension, weight)
+    val brush = rememberSquircleBrush(color, topLeft, topRight, bottomRight, bottomLeft, extension, weight)
         ?: return this
             .clip(AbsoluteRoundedCornerShape(topLeft, topRight, bottomRight, bottomLeft))
             .background(color)
