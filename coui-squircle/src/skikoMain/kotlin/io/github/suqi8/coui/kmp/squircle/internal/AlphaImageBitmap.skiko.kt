@@ -33,3 +33,5 @@ internal actual fun makeLinearShader(image: ImageBitmap): Shader = Image.makeFro
     .asComposeShader()
 
 internal actual val useOffscreenSquircleShaderMask: Boolean = false
+
+internal actual val useHardwareRoundedCornerClip: Boolean = false

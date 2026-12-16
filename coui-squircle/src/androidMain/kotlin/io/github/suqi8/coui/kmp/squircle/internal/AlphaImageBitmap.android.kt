@@ -28,3 +28,5 @@ internal actual fun makeLinearShader(image: ImageBitmap): Shader = BitmapShader(
 // Runtime shader masking can be applied without forcing every card into a full-size offscreen
 // layer. Keep the Android path aligned with Skiko so scrolling lists reuse the clipped draw pass.
 internal actual val useOffscreenSquircleShaderMask: Boolean = false
+
+internal actual val useHardwareRoundedCornerClip: Boolean = true
