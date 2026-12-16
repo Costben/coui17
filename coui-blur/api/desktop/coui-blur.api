@@ -224,8 +224,8 @@ public final class io/github/suqi8/coui/kmp/blur/LayerBackdrop$Companion {
 }
 
 public final class io/github/suqi8/coui/kmp/blur/LayerBackdropKt {
-	public static final fun rememberLayerBackdrop (Landroidx/compose/ui/graphics/layer/GraphicsLayer;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lio/github/suqi8/coui/kmp/blur/LayerBackdrop;
-	public static final fun rememberLayerBackdrop (Lio/github/suqi8/coui/kmp/blur/LayerBackdrop;Landroidx/compose/ui/graphics/layer/GraphicsLayer;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lio/github/suqi8/coui/kmp/blur/LayerBackdrop;
+	public static final fun rememberLayerBackdrop-3IgeMak (Landroidx/compose/ui/graphics/layer/GraphicsLayer;JLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lio/github/suqi8/coui/kmp/blur/LayerBackdrop;
+	public static final fun rememberLayerBackdrop-cf5BqRc (Lio/github/suqi8/coui/kmp/blur/LayerBackdrop;Landroidx/compose/ui/graphics/layer/GraphicsLayer;JLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lio/github/suqi8/coui/kmp/blur/LayerBackdrop;
 }
 
 public final class io/github/suqi8/coui/kmp/blur/LayerBackdropModifierKt {

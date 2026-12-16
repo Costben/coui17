@@ -493,10 +493,10 @@ internal class AppBarVeiledBackdrop(
             null
         }
 
-        // Cover the entire clipped recording surface even when the caller shifted the canvas origin
-        // for a blur/shadow patch margin (e.g. CouiFloatingSurfaces translate(-patch.bounds.left, ...))
-        // or DrawBackdropNode's scaled padding.
-        val margin = maxOf(size.width, size.height) * 2f + 256f
+        // The backdrop node already allocates the blur kernel's padding. Keep only a small guard
+        // for the translated patch origin. Scaling this with the downsampled pass avoids painting
+        // a multi-screen rectangle for a bar that is only a few dozen pixels tall.
+        val margin = 16f * downscaleFactor + 8f
         val coverTopLeft = Offset(-margin, -margin)
         val coverSize = Size(size.width + margin * 2f, size.height + margin * 2f)
 
