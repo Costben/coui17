@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import kotlin.math.abs
 import kotlin.math.pow
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -55,6 +56,26 @@ class SquircleWeightTest {
                 diagonalInset(weight = SquircleDefaults.WeightNormal),
             "a heavier weight must hug the corner tighter",
         )
+    }
+
+    @Test
+    fun hardwareClipRadiusContainsTheG2DiagonalPixel() {
+        assertEquals(0.8267f, squircleCircumscribingCircleFactor(SquircleDefaults.WeightNormal), 1e-4f)
+        assertEquals(0.7044f, squircleCircumscribingCircleFactor(SquircleDefaults.WeightLarge), 1e-4f)
+
+        val diagonalCircleInset = 1f - 1f / sqrt(2f)
+        val g2Inset = squircleCircumscribingCircleFactor(SquircleDefaults.WeightLarge) * diagonalCircleInset
+        val sampleInset = 0.24f
+
+        // This is the shader's G2 pixel at 45 degrees. A raw R-radius clip would remove it,
+        // while the circumscribing hardware RRect keeps it covered by the squircle brush.
+        assertTrue(sampleInset > g2Inset)
+        assertTrue(sampleInset < diagonalCircleInset)
+
+        val extension = 1.5f
+        val extendedInset = extension * squircleCircumscribingCircleFactor(SquircleDefaults.WeightLarge) *
+            diagonalCircleInset
+        assertTrue(0.36f > extendedInset)
     }
 
     /** The default weight is the normal one, so surfaces that pass no weight keep 1.1.0's pixels. */

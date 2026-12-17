@@ -41,6 +41,9 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 
+private fun Dp.squircleHardwareClipRadius(extension: Float, weight: Float): Dp = this * extension.coerceIn(SquircleDefaults.ExtensionMin, SquircleDefaults.ExtensionMax) *
+    squircleCircumscribingCircleFactor(weight)
+
 /**
  * Squircle solid background — fill-only, descendants are NOT clipped.
  *
@@ -154,7 +157,15 @@ fun Modifier.squircleClip(
         return this.clip(shape)
     }
     if (useHardwareRoundedCornerClip) {
-        return this.clip(RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart))
+        val clipExtension = extension.coerceIn(SquircleDefaults.ExtensionMin, SquircleDefaults.ExtensionMax)
+        return this.clip(
+            RoundedCornerShape(
+                topStart.squircleHardwareClipRadius(clipExtension, weight),
+                topEnd.squircleHardwareClipRadius(clipExtension, weight),
+                bottomEnd.squircleHardwareClipRadius(clipExtension, weight),
+                bottomStart.squircleHardwareClipRadius(clipExtension, weight),
+            ),
+        )
     }
     val brush = rememberSquircleBrush(Color.White, topStart, topEnd, bottomEnd, bottomStart, extension, weight)
         ?: return this.clip(RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart))
@@ -221,8 +232,16 @@ fun Modifier.squircleSurface(
             .clip(RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart))
             .background(color)
     if (useHardwareRoundedCornerClip) {
+        val clipExtension = extension.coerceIn(SquircleDefaults.ExtensionMin, SquircleDefaults.ExtensionMax)
         return this
-            .clip(RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart))
+            .clip(
+                RoundedCornerShape(
+                    topStart.squircleHardwareClipRadius(clipExtension, weight),
+                    topEnd.squircleHardwareClipRadius(clipExtension, weight),
+                    bottomEnd.squircleHardwareClipRadius(clipExtension, weight),
+                    bottomStart.squircleHardwareClipRadius(clipExtension, weight),
+                ),
+            )
             .background(brush = brush, shape = RectangleShape)
     }
     return this.squircleShaderMask(brush, fillColor = color)
@@ -298,7 +317,15 @@ fun Modifier.absoluteSquircleClip(
         return this.clip(shape)
     }
     if (useHardwareRoundedCornerClip) {
-        return this.clip(AbsoluteRoundedCornerShape(topLeft, topRight, bottomRight, bottomLeft))
+        val clipExtension = extension.coerceIn(SquircleDefaults.ExtensionMin, SquircleDefaults.ExtensionMax)
+        return this.clip(
+            AbsoluteRoundedCornerShape(
+                topLeft.squircleHardwareClipRadius(clipExtension, weight),
+                topRight.squircleHardwareClipRadius(clipExtension, weight),
+                bottomRight.squircleHardwareClipRadius(clipExtension, weight),
+                bottomLeft.squircleHardwareClipRadius(clipExtension, weight),
+            ),
+        )
     }
     val brush = rememberSquircleBrush(Color.White, topLeft, topRight, bottomRight, bottomLeft, extension, weight)
         ?: return this.clip(AbsoluteRoundedCornerShape(topLeft, topRight, bottomRight, bottomLeft))
@@ -348,8 +375,16 @@ fun Modifier.absoluteSquircleSurface(
             .clip(AbsoluteRoundedCornerShape(topLeft, topRight, bottomRight, bottomLeft))
             .background(color)
     if (useHardwareRoundedCornerClip) {
+        val clipExtension = extension.coerceIn(SquircleDefaults.ExtensionMin, SquircleDefaults.ExtensionMax)
         return this
-            .clip(AbsoluteRoundedCornerShape(topLeft, topRight, bottomRight, bottomLeft))
+            .clip(
+                AbsoluteRoundedCornerShape(
+                    topLeft.squircleHardwareClipRadius(clipExtension, weight),
+                    topRight.squircleHardwareClipRadius(clipExtension, weight),
+                    bottomRight.squircleHardwareClipRadius(clipExtension, weight),
+                    bottomLeft.squircleHardwareClipRadius(clipExtension, weight),
+                ),
+            )
             .background(brush = brush, shape = RectangleShape)
     }
     return this.squircleShaderMask(brush, fillColor = color)
