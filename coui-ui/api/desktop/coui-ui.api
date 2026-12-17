@@ -3365,6 +3365,7 @@ public final class io/github/suqi8/coui/kmp/basic/NumberPickerDefaults {
 public final class io/github/suqi8/coui/kmp/basic/NumberPickerKt {
 	public static final fun NumberPicker-xRpbttU (ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/ranges/IntRange;Lkotlin/jvm/functions/Function1;IZLio/github/suqi8/coui/kmp/basic/NumberPickerColors;Landroidx/compose/ui/text/TextStyle;FZFFFLio/github/suqi8/coui/kmp/utils/CouiVibrateLevel;JLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
 	public static final synthetic fun NumberPicker-yKJFJhA (ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/ranges/IntRange;Lkotlin/jvm/functions/Function1;IZLio/github/suqi8/coui/kmp/basic/NumberPickerColors;Landroidx/compose/ui/text/TextStyle;FLandroidx/compose/runtime/Composer;III)V
+	public static final fun PickerSelectionDividers-aM-cp0Q (Landroidx/compose/ui/Modifier;JFLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class io/github/suqi8/coui/kmp/basic/NumericKeyboardColors {
