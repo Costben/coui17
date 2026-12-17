@@ -37,7 +37,7 @@ internal actual val isAgslEs3Supported: Boolean = true
 
 internal actual val preferFastAnimatingFloatingSurfaces: Boolean = false
 
-internal actual val useDownscaledBackdropBlurLayer: Boolean = false
+internal actual val useDownscaledBackdropBlurLayer: Boolean = true
 
 internal actual val useSharedTopStripBackdropLayer: Boolean = true
 
