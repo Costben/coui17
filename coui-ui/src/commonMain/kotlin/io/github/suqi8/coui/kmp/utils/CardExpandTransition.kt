@@ -337,19 +337,6 @@ fun Modifier.cardExpandBackdrop(
             }
         }
         .graphicsLayer {
-            if (!active() || !useBlurTier) {
-                renderEffect = null
-                return@graphicsLayer
-            }
-            val p = progress().coerceIn(0f, 1f)
-            applyCardExpandBackdropBlur(
-                calculateCardExpandBackdropBlurRadiusPx(
-                    progress = p,
-                    maxBlurRadiusPx = maxBlurRadiusPx,
-                ),
-            )
-        }
-        .graphicsLayer {
             transformOrigin = TransformOrigin.Center
             if (!active() || !useBlurTier) {
                 scaleX = 1f
@@ -363,6 +350,19 @@ fun Modifier.cardExpandBackdrop(
             )
             scaleX = scale
             scaleY = scale
+        }
+        .graphicsLayer {
+            if (!active() || !useBlurTier) {
+                renderEffect = null
+                return@graphicsLayer
+            }
+            val p = progress().coerceIn(0f, 1f)
+            applyCardExpandBackdropBlur(
+                calculateCardExpandBackdropBlurRadiusPx(
+                    progress = p,
+                    maxBlurRadiusPx = maxBlurRadiusPx,
+                ),
+            )
         }
 }
 
