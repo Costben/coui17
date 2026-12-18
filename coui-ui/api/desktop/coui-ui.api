@@ -346,6 +346,7 @@ public final class io/github/suqi8/coui/kmp/basic/BottomFloatingNavigationBarDef
 }
 
 public final class io/github/suqi8/coui/kmp/basic/BottomFloatingNavigationBarKt {
+	public static final fun BottomFloatingCapsule-71WW8_c (Landroidx/compose/ui/Modifier;JLio/github/suqi8/coui/kmp/blur/Backdrop;FLandroidx/compose/ui/graphics/shadow/Shadow;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final synthetic fun BottomFloatingNavigationBar-OadGlvw (Landroidx/compose/ui/Modifier;JLio/github/suqi8/coui/kmp/blur/Backdrop;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun BottomFloatingNavigationBar-oC9nPe0 (Landroidx/compose/ui/Modifier;JLio/github/suqi8/coui/kmp/blur/Backdrop;ZLkotlin/jvm/functions/Function3;Landroidx/compose/ui/graphics/shadow/Shadow;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun BottomFloatingNavigationBarItem (Landroidx/compose/foundation/layout/RowScope;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Landroidx/compose/ui/Modifier;ZZLio/github/suqi8/coui/kmp/basic/BottomFloatingRedDot;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/graphics/vector/ImageVector;Lio/github/suqi8/coui/kmp/basic/COUITouchMotionSpec;Lio/github/suqi8/coui/kmp/basic/SpotLightParams;Landroidx/compose/runtime/Composer;III)V
@@ -3837,14 +3838,14 @@ public final class io/github/suqi8/coui/kmp/basic/ScrollBarDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lio/github/suqi8/coui/kmp/basic/ScrollBarDefaults;
 	public final fun getCornerRadius-D9Ej5fM ()F
-	public final fun getDragAnimationDurationMillis ()I
 	public final fun getDragEndPadding-D9Ej5fM ()F
-	public final fun getDragThumbAlpha ()F
 	public final fun getDragThumbWidth-D9Ej5fM ()F
 	public final fun getEndPadding-D9Ej5fM ()F
 	public final fun getFadeDelayMillis ()I
 	public final fun getFadeDurationMillis ()I
-	public final fun getThumbAlpha ()F
+	public final fun getInitialFadeDelayMillis ()I
+	public final fun getThumbMarginEnd-D9Ej5fM ()F
+	public final fun getThumbMarginStart-D9Ej5fM ()F
 	public final fun getThumbMinLength-D9Ej5fM ()F
 	public final fun getThumbWidth-D9Ej5fM ()F
 	public final fun getTouchTargetWidth-D9Ej5fM ()F
