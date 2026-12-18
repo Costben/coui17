@@ -18,6 +18,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -91,6 +92,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -543,7 +545,7 @@ internal fun BottomSheetContent(
         maxOf(statusBars, captionBar, displayCutout)
     }
 
-    val calculateNewOffset = remember(allowDismiss, enablePullUp, sheetHeightPx.intValue, currentWindowHeight, density) {
+    val calculateNewOffset = remember(allowDismiss, enablePullUp, sheetHeightPx, currentWindowHeight, density) {
         { current: Float, delta: Float ->
             val upLimitPx = if (enablePullUp) {
                 pullUpLimitPx(
@@ -803,7 +805,6 @@ private fun BottomSheetColumn(
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
-    val imeInsets = WindowInsets.ime
     // COUI grid width plus `sheetMaxWidth` as an additional caller-supplied cap.
     val windowSize = LocalWindowInfo.current.containerDpSize
     val effectiveMaxWidth = remember(windowSize, sheetMaxWidth) {
@@ -919,26 +920,13 @@ private fun BottomSheetColumn(
                     ),
             )
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // Keep the sheet surface anchored to the window bottom behind the IME and lift
-                    // only the inner content, avoiding a seam between the sheet edge and a rounded IME.
-                    .then(if (defaultWindowInsetsPadding) Modifier.imePadding() else Modifier)
-                    .padding(horizontal = insideMargin.width)
-                    .padding(
-                        // An extra foot gap only exists while the keyboard is away; above the IME it
-                        // would read as dead space, so it is dropped.
-                        bottom = insideMargin.height +
-                            if (imeInsets.getBottom(density) > 0) 0.dp else panelPaddingBottom,
-                    ),
-            ) {
-                DragHandleArea(
-                    dragHandleColor = dragHandleColor,
-                    showDragHandle = showDragHandle,
-                    allowDismiss = allowDismiss,
-                    draggable = draggable,
-                    pullUpLimitPx = if (enablePullUp) {
+            val bottomPaddingModifier = bottomSheetFootPaddingModifier(
+                insideMarginBottom = insideMargin.height,
+                panelPaddingBottom = panelPaddingBottom,
+            )
+            val pullUpLimitPxProvider: () -> Float = remember(enablePullUp, windowHeight, sheetHeightPx, density) {
+                {
+                    if (enablePullUp) {
                         pullUpLimitPx(
                             windowHeightPx = with(density) { windowHeight.toPx() },
                             sheetHeightPx = sheetHeightPx.intValue.toFloat(),
@@ -946,7 +934,25 @@ private fun BottomSheetColumn(
                         )
                     } else {
                         0f
-                    },
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // Keep the sheet surface anchored to the window bottom behind the IME and lift
+                    // only the inner content, avoiding a seam between the sheet edge and a rounded IME.
+                    .then(if (defaultWindowInsetsPadding) Modifier.imePadding() else Modifier)
+                    .padding(horizontal = insideMargin.width)
+                    .then(bottomPaddingModifier),
+            ) {
+                DragHandleArea(
+                    dragHandleColor = dragHandleColor,
+                    showDragHandle = showDragHandle,
+                    allowDismiss = allowDismiss,
+                    draggable = draggable,
+                    pullUpLimitPx = pullUpLimitPxProvider,
                     dragOffsetY = dragOffsetY,
                     coroutineScope = coroutineScope,
                     dragSnapChannel = dragSnapChannel,
@@ -1093,6 +1099,43 @@ private fun BoxScope.OverscrollBackground(
     }
 }
 
+/**
+ * Builds the bottom padding modifier for [BottomSheetPanel] without reading IME insets during
+ * composition.
+ *
+ * When [panelPaddingBottom] is non-positive, IME insets are not subscribed at all. When positive,
+ * the visibility check is collapsed through `derivedStateOf` and read lazily inside [PaddingValues]
+ * during layout so keyboard animation frames never recompose the sheet panel.
+ */
+@Composable
+internal fun bottomSheetFootPaddingModifier(
+    insideMarginBottom: Dp,
+    panelPaddingBottom: Dp,
+    imeInsetsProvider: @Composable () -> WindowInsets = { WindowInsets.ime },
+): Modifier {
+    if (panelPaddingBottom <= 0.dp) {
+        return Modifier.padding(bottom = insideMarginBottom)
+    }
+    val density = LocalDensity.current
+    val imeInsets = imeInsetsProvider()
+    val isImeVisible = remember(imeInsets, density) {
+        derivedStateOf { imeInsets.getBottom(density) > 0 }
+    }
+    val paddingValues = remember(insideMarginBottom, panelPaddingBottom, isImeVisible) {
+        object : PaddingValues {
+            override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = 0.dp
+
+            override fun calculateTopPadding(): Dp = 0.dp
+
+            override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = 0.dp
+
+            override fun calculateBottomPadding(): Dp = insideMarginBottom +
+                if (isImeVisible.value) 0.dp else panelPaddingBottom
+        }
+    }
+    return Modifier.padding(paddingValues)
+}
+
 /** Easing curve matching COUIEaseInterpolator (cubic-bezier 0.33, 0, 0.67, 1). */
 private val CouiEaseEasing = CubicBezierEasing(0.33f, 0f, 0.67f, 1f)
 
@@ -1190,7 +1233,7 @@ private fun DragHandleArea(
     showDragHandle: Boolean,
     allowDismiss: Boolean,
     draggable: Boolean,
-    pullUpLimitPx: Float,
+    pullUpLimitPx: () -> Float,
     dragOffsetY: Animatable<Float, *>,
     coroutineScope: CoroutineScope,
     dragSnapChannel: Channel<Float>,
@@ -1234,7 +1277,7 @@ private fun DragHandleArea(
                                 val finalOffset = if (newOffset < 0) {
                                     // COUIBottomSheetDialog's pull-up listener drags the parent padding by 0.2
                                     // of the pull, clamped to `coui_panel_pull_up_max_offset` and the panel top.
-                                    (dragOffsetY.value + dragAmount * PULL_UP_FRICTION).coerceIn(-pullUpLimitPx, 0f)
+                                    (dragOffsetY.value + dragAmount * PULL_UP_FRICTION).coerceIn(-pullUpLimitPx(), 0f)
                                 } else if (newOffset >= 0 && !allowDismiss) {
                                     // Damping down if not dismissible
                                     val dampedAmount = if (dragAmount > 0) dragAmount * 0.1f else dragAmount
