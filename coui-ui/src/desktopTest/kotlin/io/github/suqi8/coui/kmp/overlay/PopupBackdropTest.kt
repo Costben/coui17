@@ -21,6 +21,21 @@ class PopupBackdropTest {
 
     private val host: Backdrop = BackdropSink("host")
     private val callSite: Backdrop = BackdropSink("call-site")
+    private val overlay: Backdrop = BackdropSink("overlay")
+
+    @Test
+    fun overlayBackdropWinsOverHostAndCallSite() = runSkikoComposeUiTest(size = androidx.compose.ui.geometry.Size(400f, 200f), density = androidx.compose.ui.unit.Density(1f)) {
+        var seen: Backdrop? = null
+        setContent {
+            CompositionLocalProvider(LocalBackdrop provides host) {
+                PopupBackdrop(hostBackdrop = callSite, overlayBackdrop = overlay) {
+                    seen = LocalBackdrop.current
+                }
+            }
+        }
+        waitForIdle()
+        assertSame(overlay, seen)
+    }
 
     @Test
     fun theHostBackdropWinsOverTheCallSite() = runSkikoComposeUiTest(size = androidx.compose.ui.geometry.Size(400f, 200f), density = androidx.compose.ui.unit.Density(1f)) {

@@ -113,11 +113,22 @@ import io.github.suqi8.coui.kmp.basic.capsuleRimCornerWeight
 import io.github.suqi8.coui.kmp.basic.couiGlassSurface
 import io.github.suqi8.coui.kmp.basic.materialShadowEdge
 import io.github.suqi8.coui.kmp.basic.materialShadowEdgeBySize
+import io.github.suqi8.coui.kmp.blur.Backdrop
 import io.github.suqi8.coui.kmp.blur.BlendColorEntry
 import io.github.suqi8.coui.kmp.blur.BlurBlendMode
 import io.github.suqi8.coui.kmp.blur.BlurDefaults
+import io.github.suqi8.coui.kmp.blur.InternalCouiBlurApi
 import io.github.suqi8.coui.kmp.blur.LocalBackdrop
 import io.github.suqi8.coui.kmp.blur.isBlurEnabled
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
+import io.github.suqi8.coui.kmp.blur.rememberLayeredBackdrop
+import io.github.suqi8.coui.kmp.blur.unwrapLayerBackdrop
+import io.github.suqi8.coui.kmp.kit.backdrop.CouiBackdrop
+import io.github.suqi8.coui.kmp.kit.backdrop.LocalCouiBackdrop
+import io.github.suqi8.coui.kmp.kit.topappbar.LocalCouiToolbarBackdrop
+import io.github.suqi8.coui.kmp.kit.topappbar.LocalCouiToolbarSampleBlurRadius
+import io.github.suqi8.coui.kmp.overlay.LocalOverlayPopupBackdrop
 import io.github.suqi8.coui.kmp.shader.RuntimeShader
 import io.github.suqi8.coui.kmp.shader.asBrush
 import io.github.suqi8.coui.kmp.shader.isRuntimeShaderSupported
@@ -178,6 +189,7 @@ import kotlin.math.abs
  *   height, before releasing it dismisses the sheet. See [BottomSheetDefaults.DismissOffsetFraction].
  * @param content The content of the bottom sheet.
  */
+@OptIn(InternalCouiBlurApi::class)
 @Suppress("ktlint:compose:modifier-not-used-at-root")
 @Composable
 internal fun BottomSheetContentLayout(
@@ -327,103 +339,150 @@ internal fun BottomSheetContentLayout(
                 }
         }
 
-        if (enableWindowDim) {
-            // COUI drives the mask alpha with the same spring as the panel slide,
-            // which multiplying by `animationProgress` reproduces here.
-            val baseColor = COUITheme.colorScheme.windowDimming
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawBehind {
-                        drawRect(baseColor.copy(alpha = baseColor.alpha * dimAlpha.floatValue * animationProgress.value))
-                    },
+        val blurEnabled = isBlurEnabled()
+        val effectiveOuterBackdrop = LocalOverlayPopupBackdrop.current ?: LocalBackdrop.current
+        // Record the full sheet overlay (dim scrim + frosted sheet surface + white cards/rows) so
+        // any OverlayListPopup opened inside the sheet blurs the sheet's own rendered content
+        // instead of sampling straight through to the host window beneath it. Zero cost when idle.
+        val sheetOverlayLayer = if (blurEnabled) {
+            val upstreamLayer = effectiveOuterBackdrop?.unwrapLayerBackdrop()
+            if (upstreamLayer != null) {
+                rememberLayerBackdrop(upstream = upstreamLayer)
+            } else {
+                rememberLayerBackdrop()
+            }
+        } else {
+            null
+        }
+        val sheetPopupBackdrop: Backdrop? = when {
+            !blurEnabled || sheetOverlayLayer == null -> null
+
+            effectiveOuterBackdrop != null -> rememberLayeredBackdrop(
+                parent = effectiveOuterBackdrop,
+                overlay = sheetOverlayLayer,
             )
+
+            else -> sheetOverlayLayer
         }
 
-        val outsideDismissible = allowDismiss && dismissOnClickOutside
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                // Key on the flags so the gesture coroutine restarts with the latest closure
-                // when the consumer toggles them; otherwise the in-flight detector keeps the stale value.
-                .then(
-                    if (!show) {
-                        Modifier
-                    } else {
-                        Modifier
-                            .pointerInput(outsideDismissible) {
-                                detectTapGestures(
-                                    onTap = {
-                                        if (outsideDismissible) {
-                                            requestDismiss()
-                                        }
-                                    },
-                                )
-                            }
-                            .semantics {
-                                if (outsideDismissible) {
-                                    onClick(label = "Dismiss") {
-                                        requestDismiss()
-                                        true
-                                    }
-                                }
-                            }
-                    },
-                ),
-            contentAlignment = Alignment.BottomCenter,
+                .then(if (sheetOverlayLayer != null) Modifier.layerBackdrop(sheetOverlayLayer) else Modifier),
         ) {
-            val sheetModifier = modifier.graphicsLayer {
-                val progress = animationProgress.value
-                val currentHeight = sheetHeightPx.intValue.toFloat()
-                val windowHeightPx = windowInfo.containerSize.height.toFloat()
-                val baseOffset = if (currentHeight > 0) currentHeight else windowHeightPx
-                translationY = baseOffset * (1f - progress) + dragOffsetY.value
-            }
+            CompositionLocalProvider(LocalBackdrop provides effectiveOuterBackdrop) {
+                if (enableWindowDim) {
+                    // COUI drives the mask alpha with the same spring as the panel slide,
+                    // which multiplying by `animationProgress` reproduces here.
+                    val baseColor = COUITheme.colorScheme.windowDimming
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .drawBehind {
+                                drawRect(baseColor.copy(alpha = baseColor.alpha * dimAlpha.floatValue * animationProgress.value))
+                            },
+                    )
+                }
 
-            BottomSheetContent(
-                title = title,
-                subtitle = subtitle,
-                backgroundColor = backgroundColor,
-                cornerRadius = cornerRadius,
-                sheetMaxWidth = sheetMaxWidth,
-                outsideMargin = outsideMargin,
-                insideMargin = insideMargin,
-                defaultWindowInsetsPadding = defaultWindowInsetsPadding,
-                dragHandleColor = dragHandleColor,
-                showDragHandle = showDragHandle,
-                showInMaxHeight = showInMaxHeight,
-                allowDismiss = allowDismiss,
-                draggable = draggable,
-                enablePullUp = enablePullUp,
-                topScrollBlur = topScrollBlur,
-                sheetHeightPx = sheetHeightPx,
-                dragOffsetY = dragOffsetY,
-                contentScrollOffsetPx = contentScrollOffsetPx,
-                dimAlpha = dimAlpha,
-                dragSnapChannel = dragSnapChannel,
-                onDismissRequest = {
-                    if (allowDismiss) {
-                        requestDismiss()
+                val outsideDismissible = allowDismiss && dismissOnClickOutside
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // Key on the flags so the gesture coroutine restarts with the latest closure
+                        // when the consumer toggles them; otherwise the in-flight detector keeps the stale value.
+                        .then(
+                            if (!show) {
+                                Modifier
+                            } else {
+                                Modifier
+                                    .pointerInput(outsideDismissible) {
+                                        detectTapGestures(
+                                            onTap = {
+                                                if (outsideDismissible) {
+                                                    requestDismiss()
+                                                }
+                                            },
+                                        )
+                                    }
+                                    .semantics {
+                                        if (outsideDismissible) {
+                                            onClick(label = "Dismiss") {
+                                                requestDismiss()
+                                                true
+                                            }
+                                        }
+                                    }
+                            },
+                        ),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    val sheetModifier = modifier.graphicsLayer {
+                        val progress = animationProgress.value
+                        val currentHeight = sheetHeightPx.intValue.toFloat()
+                        val windowHeightPx = windowInfo.containerSize.height.toFloat()
+                        val baseOffset = if (currentHeight > 0) currentHeight else windowHeightPx
+                        translationY = baseOffset * (1f - progress) + dragOffsetY.value
                     }
-                },
-                modifier = sheetModifier,
-                topInset = topInset,
-                panelPaddingBottom = panelPaddingBottom,
-                dismissOffsetFraction = dismissOffsetFraction,
-                enableNestedScroll = enableNestedScroll,
-                allowTouches = show,
-                startAction = startAction?.let { action ->
-                    { CompositionLocalProvider(LocalDismissState provides requestDismiss) { action() } }
-                },
-                endAction = endAction?.let { action ->
-                    { CompositionLocalProvider(LocalDismissState provides requestDismiss) { action() } }
-                },
-                content = {
-                    CompositionLocalProvider(LocalDismissState provides requestDismiss) {
-                        PopupBarrierBoundary(content)
-                    }
-                },
-            )
+
+                    BottomSheetContent(
+                        title = title,
+                        subtitle = subtitle,
+                        backgroundColor = backgroundColor,
+                        cornerRadius = cornerRadius,
+                        sheetMaxWidth = sheetMaxWidth,
+                        outsideMargin = outsideMargin,
+                        insideMargin = insideMargin,
+                        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+                        dragHandleColor = dragHandleColor,
+                        showDragHandle = showDragHandle,
+                        showInMaxHeight = showInMaxHeight,
+                        allowDismiss = allowDismiss,
+                        draggable = draggable,
+                        enablePullUp = enablePullUp,
+                        topScrollBlur = topScrollBlur,
+                        sheetHeightPx = sheetHeightPx,
+                        dragOffsetY = dragOffsetY,
+                        contentScrollOffsetPx = contentScrollOffsetPx,
+                        dimAlpha = dimAlpha,
+                        dragSnapChannel = dragSnapChannel,
+                        onDismissRequest = {
+                            if (allowDismiss) {
+                                requestDismiss()
+                            }
+                        },
+                        modifier = sheetModifier,
+                        topInset = topInset,
+                        panelPaddingBottom = panelPaddingBottom,
+                        dismissOffsetFraction = dismissOffsetFraction,
+                        enableNestedScroll = enableNestedScroll,
+                        allowTouches = show,
+                        startAction = startAction?.let { action ->
+                            {
+                                CompositionLocalProvider(
+                                    LocalDismissState provides requestDismiss,
+                                    LocalOverlayPopupBackdrop provides sheetPopupBackdrop,
+                                ) { action() }
+                            }
+                        },
+                        endAction = endAction?.let { action ->
+                            {
+                                CompositionLocalProvider(
+                                    LocalDismissState provides requestDismiss,
+                                    LocalOverlayPopupBackdrop provides sheetPopupBackdrop,
+                                ) { action() }
+                            }
+                        },
+                        content = {
+                            CompositionLocalProvider(
+                                LocalDismissState provides requestDismiss,
+                                LocalOverlayPopupBackdrop provides sheetPopupBackdrop,
+                            ) {
+                                PopupBarrierBoundary(content)
+                            }
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -764,8 +823,9 @@ private fun BottomSheetColumn(
         squircleEnabled = isSquircleEnabled(),
         weight = BottomSheetDefaults.CornerWeight,
     )
+    val outerBackdrop = LocalBackdrop.current
     val panelSurface = Modifier.couiGlassSurface(
-        backdrop = LocalBackdrop.current,
+        backdrop = outerBackdrop,
         shape = panelShape,
         containerColor = backgroundColor,
         fallback = Modifier.squircleSurface(
@@ -779,6 +839,17 @@ private fun BottomSheetColumn(
         blurRadius = BottomSheetDefaults.blurRadius(),
         blendColors = BottomSheetDefaults.blurColors(),
     )
+    // Capture the panel's pure surface background (before toolbar/body children) so sheet header
+    // HighlightedIconButtons use the same TopAppBarButton glass pipeline and feedback as TopAppBar.
+    val sheetSurfaceBackdrop = if (isBlurEnabled()) {
+        rememberLayerBackdrop(backgroundColor = backgroundColor)
+    } else {
+        null
+    }
+    val sheetCouiBackdrop = remember(sheetSurfaceBackdrop, density) {
+        sheetSurfaceBackdrop?.let { CouiBackdrop(it, density) }
+    }
+    sheetCouiBackdrop?.RetainWhileComposed()
     val topScrollAlpha: () -> Float = remember(density, contentScrollOffsetPx) {
         { AppBarBlurOverlayDefaults.scrollAlpha(contentScrollOffsetPx.floatValue, density) }
     }
@@ -794,7 +865,7 @@ private fun BottomSheetColumn(
             backgroundColor = backgroundColor,
         )
 
-        Column(
+        Box(
             modifier = modifier
                 .then(
                     if (allowTouches) {
@@ -820,78 +891,101 @@ private fun BottomSheetColumn(
                     // padding) so enter/exit translations slide the entire panel off-screen.
                     sheetHeightPx.intValue = coordinates.size.height
                 }
-                .padding(horizontal = outsideMargin.width)
-                .then(panelSurface)
-                .then(
-                    if (isBlurEnabled()) {
-                        Modifier.materialShadowEdge(
-                            stroke = BottomSheetDefaults.stroke(),
-                            cornerWeight = BottomSheetDefaults.CornerWeight,
-                            cornerRadius = cornerRadius,
-                            edgeStyle = GradientStrokeStyle.EDGE_STYLE_2,
-                            shadowStyle = InnerShadowStyle.SHADOW_STYLE_2,
-                        )
-                    } else {
-                        Modifier
-                    },
-                )
-                // Keep the sheet surface anchored to the window bottom behind the IME and lift
-                // only the inner content, avoiding a seam between the sheet edge and a rounded IME.
-                .then(if (defaultWindowInsetsPadding) Modifier.imePadding() else Modifier)
-                .padding(horizontal = insideMargin.width)
-                .padding(
-                    // An extra foot gap only exists while the keyboard is away; above the IME it
-                    // would read as dead space, so it is dropped.
-                    bottom = insideMargin.height +
-                        if (imeInsets.getBottom(density) > 0) 0.dp else panelPaddingBottom,
-                ),
+                .padding(horizontal = outsideMargin.width),
         ) {
-            DragHandleArea(
-                dragHandleColor = dragHandleColor,
-                showDragHandle = showDragHandle,
-                allowDismiss = allowDismiss,
-                draggable = draggable,
-                pullUpLimitPx = if (enablePullUp) {
-                    pullUpLimitPx(
-                        windowHeightPx = with(density) { windowHeight.toPx() },
-                        sheetHeightPx = sheetHeightPx.intValue.toFloat(),
-                        density = density,
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .then(panelSurface)
+                    .then(
+                        if (sheetSurfaceBackdrop != null) {
+                            Modifier.layerBackdrop(sheetSurfaceBackdrop)
+                        } else {
+                            Modifier
+                        },
                     )
-                } else {
-                    0f
-                },
-                dragOffsetY = dragOffsetY,
-                coroutineScope = coroutineScope,
-                dragSnapChannel = dragSnapChannel,
-                onSettle = onSettle,
-                onUpdateAlpha = onUpdateAlpha,
+                    .then(
+                        if (isBlurEnabled()) {
+                            Modifier.materialShadowEdge(
+                                stroke = BottomSheetDefaults.stroke(),
+                                cornerWeight = BottomSheetDefaults.CornerWeight,
+                                cornerRadius = cornerRadius,
+                                edgeStyle = GradientStrokeStyle.EDGE_STYLE_2,
+                                shadowStyle = InnerShadowStyle.SHADOW_STYLE_2,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
             )
 
-            if (title != null || subtitle != null || startAction != null || endAction != null) {
-                TitleAndActionsRow(
-                    title = title,
-                    subtitle = subtitle,
-                    startAction = startAction,
-                    endAction = endAction,
-                )
-            }
-
-            val panelHostColor = if (LocalBackdrop.current != null && isBlurEnabled()) {
-                Color(0xFFF0F0F0)
-            } else {
-                backgroundColor
-            }
-            CompositionLocalProvider(LocalButtonHostColor provides panelHostColor) {
-                BottomSheetScrollableBody(
-                    topScrollBlur = topScrollBlur,
-                    scrollFraction = topScrollAlpha,
-                    modifier = if (showInMaxHeight) {
-                        Modifier.weight(1f).fillMaxWidth()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // Keep the sheet surface anchored to the window bottom behind the IME and lift
+                    // only the inner content, avoiding a seam between the sheet edge and a rounded IME.
+                    .then(if (defaultWindowInsetsPadding) Modifier.imePadding() else Modifier)
+                    .padding(horizontal = insideMargin.width)
+                    .padding(
+                        // An extra foot gap only exists while the keyboard is away; above the IME it
+                        // would read as dead space, so it is dropped.
+                        bottom = insideMargin.height +
+                            if (imeInsets.getBottom(density) > 0) 0.dp else panelPaddingBottom,
+                    ),
+            ) {
+                DragHandleArea(
+                    dragHandleColor = dragHandleColor,
+                    showDragHandle = showDragHandle,
+                    allowDismiss = allowDismiss,
+                    draggable = draggable,
+                    pullUpLimitPx = if (enablePullUp) {
+                        pullUpLimitPx(
+                            windowHeightPx = with(density) { windowHeight.toPx() },
+                            sheetHeightPx = sheetHeightPx.intValue.toFloat(),
+                            density = density,
+                        )
                     } else {
-                        Modifier.weight(1f, fill = false).fillMaxWidth()
+                        0f
                     },
-                    content = content,
+                    dragOffsetY = dragOffsetY,
+                    coroutineScope = coroutineScope,
+                    dragSnapChannel = dragSnapChannel,
+                    onSettle = onSettle,
+                    onUpdateAlpha = onUpdateAlpha,
                 )
+
+                val panelHostColor = if (outerBackdrop != null && isBlurEnabled()) {
+                    Color(0xFFF0F0F0)
+                } else {
+                    backgroundColor
+                }
+                CompositionLocalProvider(
+                    LocalBackdrop provides (sheetSurfaceBackdrop ?: outerBackdrop),
+                    LocalCouiBackdrop provides (sheetCouiBackdrop ?: LocalCouiBackdrop.current),
+                    LocalCouiToolbarBackdrop provides (sheetCouiBackdrop ?: LocalCouiToolbarBackdrop.current),
+                    LocalCouiToolbarSampleBlurRadius provides 0f,
+                    LocalButtonHostColor provides panelHostColor,
+                ) {
+                    if (title != null || subtitle != null || startAction != null || endAction != null) {
+                        TitleAndActionsRow(
+                            title = title,
+                            subtitle = subtitle,
+                            startAction = startAction,
+                            endAction = endAction,
+                        )
+                    }
+
+                    BottomSheetScrollableBody(
+                        topScrollBlur = topScrollBlur,
+                        scrollFraction = topScrollAlpha,
+                        modifier = if (showInMaxHeight) {
+                            Modifier.weight(1f).fillMaxWidth()
+                        } else {
+                            Modifier.weight(1f, fill = false).fillMaxWidth()
+                        },
+                        content = content,
+                    )
+                }
             }
         }
     }

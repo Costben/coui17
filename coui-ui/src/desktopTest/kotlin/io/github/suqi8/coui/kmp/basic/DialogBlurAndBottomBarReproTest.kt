@@ -3,10 +3,12 @@
 package io.github.suqi8.coui.kmp.basic
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,6 +36,7 @@ import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog
+import io.github.suqi8.coui.kmp.overlay.OverlayListPopup
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
 import io.github.suqi8.coui.kmp.theme.ThemeController
@@ -233,5 +236,77 @@ class DialogBlurAndBottomBarReproTest {
                 "Bottom bar labels must remain visible after switching to tab=$target, darkPixels=$darkLabelPixels",
             )
         }
+    }
+
+    @Test
+    fun popupInsideBottomSheetBlursSheetCardInsteadOfRootBackground() = runSkikoComposeUiTest(
+        size = Size(1080f, 2400f),
+        density = Density(1f),
+    ) {
+        mainClock.autoAdvance = false
+        var showSheet by mutableStateOf(false)
+        var showPopup by mutableStateOf(false)
+        setContent {
+            COUITheme(controller = ThemeController(ColorSchemeMode.Light)) {
+                val rootBackdrop = rememberLayerBackdrop()
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().layerBackdrop(rootBackdrop)) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            drawRect(Color(0xFF00FF00), size = size)
+                        }
+                    }
+                    Box(Modifier.fillMaxSize()) {
+                        CompositionLocalProvider(LocalBackdrop provides rootBackdrop) {
+                            COUIPopupHost()
+                        }
+                    }
+                    if (showSheet) {
+                        OverlayBottomSheet(
+                            show = showSheet,
+                            title = "Sheet",
+                            onDismissRequest = { showSheet = false },
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(420.dp)
+                                    .background(Color.White)
+                                    .padding(16.dp),
+                            ) {
+                                OverlayListPopup(
+                                    show = showPopup,
+                                    onDismissRequest = { showPopup = false },
+                                ) {
+                                    Box(Modifier.fillMaxWidth().height(160.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        mainClock.advanceTimeByFrame()
+        waitForIdle()
+
+        showSheet = true
+        repeat(45) { mainClock.advanceTimeBy(16L) }
+        waitForIdle()
+
+        showPopup = true
+        repeat(45) { mainClock.advanceTimeBy(16L) }
+        waitForIdle()
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        // Sample inside the sheet card area where the popup sits over the white card;
+        // green channel must NOT dominate red/blue (i.e. must be neutral bright white/grey, not green).
+        var maxGreenDominance = 0f
+        for (y in 2050 until 2150 step 10) {
+            val c = pixels[pixels.width / 2, y]
+            maxGreenDominance = maxOf(maxGreenDominance, c.green - minOf(c.red, c.blue))
+        }
+        assertTrue(
+            maxGreenDominance < 0.08f,
+            "Popup inside BottomSheet must blur the white sheet card, not bleed green root background! maxGreenDominance=$maxGreenDominance",
+        )
     }
 }
