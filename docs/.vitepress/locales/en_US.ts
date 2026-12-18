@@ -26,7 +26,7 @@ export default defineConfig({
                     collapsed: false,
                     items: [
                         { text: "Getting Started", link: "/guide/getting-started" },
-                        { text: "Migrating from Miuix", link: "/guide/migration" },
+                        { text: "Migration Guide", link: "/guide/migration" },
                         { text: "Upgrading", link: "/guide/upgrading" },
                     ],
                 },

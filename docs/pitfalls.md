@@ -242,6 +242,30 @@ Layout(...) { measurables, constraints ->
 - **库侧**：`BottomFloatingNavigationBarDefaults.navigationBarPadding()` 通过 `platformSupportsButtonNavigationBar` 仅在 Android 启用三键导航分支；iOS 端只判断 `WindowInsets.navigationBars.getBottom(density) > 0`，有 Home Indicator 时返回 `MenuToScreenNaviDistance`（`8.dp`），无底部安全区时返回 `0.dp`。
 - **调用方（iOS 与 Android 统一写法）**：底栏宿主一律使用 `Modifier.padding(bottom = BottomFloatingNavigationBarDefaults.navigationBarPadding())`（或等价地在 iOS 上仅加 `8.dp`），**不要**直接对悬浮底栏使用 `Modifier.navigationBarsPadding()`；静止态下 56dp 胶囊底边即落在距屏底 24dp（`16dp + 8dp`），与 ColorOS 17 和 BiliCO iOS 保持一致。
 
+### 16b. `COUIPopupHost` 缺失 `LocalBackdrop` 与底部面板二级弹窗穿透 / 居中
+
+1. **根 `COUIPopupHost` 漏传 `LocalBackdrop`**：`OverlayBottomSheet` 默认挂到根 `Scaffold` 的 `COUIPopupHost()`；若只在页面局部给顶/底栏包了 `LocalBackdrop`，未在根主体挂 `Modifier.layerBackdrop(rootBackdrop)` 且透传给 `COUIPopupHost()`，全应用底部面板会退化为不透明白底。
+2. **面板内弹出 `OverlayListPopup` 模糊穿透**：若弹窗宿主已有根页 `LocalBackdrop`（如屏幕封面网格），旧版 `OverlayListPopup` 的 `PopupBackdrop` 直接优先读取宿主 `ambient`，导致在底部面板里打开下拉/更多菜单时直接穿透白卡糊出底层页面内容。库侧现由 `BottomSheetContentLayout` 记录含遮罩、毛玻璃底与白卡的 `LocalOverlayPopupBackdrop`（`rememberLayeredBackdrop`）并在 `PopupBackdrop` 优先使用，同时不把白卡本身录成环状自采样。
+3. **`DropdownPositionProvider` 无视 `alignment` 居中**：`ListPopupDefaults.DropdownPositionProvider` 对 `anchorBounds` 恒横向居中；全宽设置行传 `Align.End` 会弹在正中。设置行用自带 `preciseClickAnchor` 的 `OverlayDropdownPreference`，或将弹窗包进右侧值触发器 `Box` 并改用 `clickSelectMenuPositionProvider(...)` / `ContextMenuPositionProvider`。
+
+### 16c. `BottomBarMaterialView` 条件销毁后失去平台材质
+
+**现象**：阅读器进入设置切换滤镜隐藏底栏，随后关闭面板恢复底栏时，胶囊背景与毛玻璃彻底消失只剩飘浮文字/图标。
+
+**根因**：按可见性做条件销毁/重建 `BottomFloatingNavigationBar`（含 `BottomBarMaterialView`）触发与宿主窗口的附着时序竞态；**做法**：库侧已在 `BottomBarBackdropRenderer.android.kt` 修复 `onAttachedToWindow` / `onWindowVisibilityChanged` 重绑 RenderEffect 与 `TouchTransparentInterop`，调用方应改用平滑动效 + 透明/偏移保活底层底栏实例。
+
+### 16d. 混合主题覆写 `LocalIndication`、`HoldDownInteraction` 缺失与下拉刷新顶背脱离
+
+1. **`MaterialExpressiveTheme` / `MaterialTheme` 覆盖 `LocalIndication` 及组卡角裁剪**：在 `COUITheme { MaterialExpressiveTheme { ... } }` 混用过渡期间，Material 主题会覆写 `LocalIndication` 为 `ripple()`——不仅让行按压退回 Material 水波纹，还会彻底失效 `HoldDownInteraction.HoldDown()`（弹出菜单时行只闪一下灰就复原）。**做法**：在 `COUITheme` 内先捕获 `val couiIndication = LocalIndication.current`，并在 `MaterialTheme` / `MaterialExpressiveTheme` 内部重新 `CompositionLocalProvider(LocalIndication provides couiIndication)`；自定义下拉行随菜单 `show` 态配 `HoldDownInteraction.HoldDown()` / `Release`。此外，Android 端 `Card` 使用外接圆角近似硬件裁剪，若内部可点击行铺满四角，需在 `Card` 内容列补充 `Modifier.clip(SquircleShape(CardDefaults.GroupCornerRadius, squircleEnabled = isSquircleEnabled(), weight = CardDefaults.GroupWeight))`（保持默认 `capsuleCircleBlend = true` 与着色器一致），避免置灰层在单行或组卡四角溢出 3–5px。
+2. **底部面板内实心或无框分段标签**：半屏面板内若不希望玻璃模糊穿透（而顶栏等仍保持透明模糊高光），按 COUI Demo「实心（Solid）」样式使用 `TabRowWithContour(colors = TabRowDefaults.opaqueTabRowColors(selectedBackgroundColor = if (isDark) Color(0xFF5D5D5D) else Color(0xFFF6F7F7)), backdrop = null, containerMaterial = TabRowDefaults.containerStroke(isDark), indicatorMaterial = TabRowDefaults.indicatorStroke(isDark))`（无边框/无胶囊需求则用普通 `TabRow`）。
+3. **带背景封面头的 `PullToRefresh`**：`PullToRefresh` 通过垂直排列将列表下推，放在 `LazyColumn` 首项内的背景图下拉时会在顶部露出空白断层。需将背景锚定于 `PullRefresh` 之外的 `y = 0` 顶部，并随内容下推高度（`positionInParent().y`）平滑延伸。
+
+### 16e. 柔和深灰默认配色、底栏动画/IME 避让与 ColorOS 17 预测性返回 `0x80` 标志
+
+1. **`darkColorScheme()` 默认纯黑**：库内 `darkColorScheme()` 默认 `surface = Color.Black`；若需 ColorOS 17 柔和深灰基调（与微博/酷安/BiliCO 一致），业务侧需在默认深色下覆盖为 `#303030` 画布 + `#454545` 卡片 + `#595959` 高层容器，仅在显式 AMOLED 模式下用 `#000000`。
+2. **底栏过渡动画与输入法避让**：`BottomFloatingNavigationBar` / 多选浮条切换显隐只做纯 `offset` 位移（避免 `fadeIn`/`fadeOut` alpha 导致滑动帧失去玻璃材质），并在 `WindowInsets.ime` 可见时隐藏底栏防止被键盘顶到屏幕中部；普通溢出菜单务必对同组项传统一 `groupKey` 以防每项间出现多余分割线。
+3. **ColorOS 17.0.1 预测性返回冻结**：`ViewRootImpl.setView` 在 `DecorView` 上置位 `PRIVATE_FLAG_APP_PROGRESS_GENERATION_ALLOWED` (`0x80`) 会导致侧滑仅震动、不派发 `onBackProgressed`。需在 `Activity.onAttachedToWindow()` 的 `window.decorView.post` 中补调 `windowManager.updateViewLayout(window.decorView, window.attributes)` 清掉该标志，并确保 `targetSdk = 37` 与 `enableOnBackInvokedCallback="true"`。
+
 ---
 
 ## Compose / 文本
