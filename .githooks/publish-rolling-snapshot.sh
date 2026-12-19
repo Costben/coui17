@@ -116,11 +116,11 @@ publish_once() {
   fi
 
   local winbuild_bin="${HOME}/.local/bin/winbuild"
-  if [[ -x "${winbuild_bin}" ]] && ssh -o BatchMode=yes -o ConnectTimeout=3 erling-build true >/dev/null 2>&1; then
-    echo "== $(date '+%F %T') ${head:0:8}: publishing 1.2.0-SNAPSHOT via erling-build (publishAndroidLocalQuick ${gradle_args[*]})"
-    (cd "${ROOT}" && WINBUILD_HOST=erling-build "${winbuild_bin}" publishAndroidLocalQuick "${gradle_args[@]}")
+  if [[ -n "${WINBUILD_HOST:-}" && -x "${winbuild_bin}" ]] && ssh -o BatchMode=yes -o ConnectTimeout=3 "${WINBUILD_HOST}" true >/dev/null 2>&1; then
+    echo "== $(date '+%F %T') ${head:0:8}: publishing 1.2.0-SNAPSHOT via ${WINBUILD_HOST} (publishAndroidLocalQuick ${gradle_args[*]})"
+    (cd "${ROOT}" && WINBUILD_HOST="${WINBUILD_HOST}" "${winbuild_bin}" publishAndroidLocalQuick "${gradle_args[@]}")
   else
-    echo "== $(date '+%F %T') ${head:0:8}: erling-build offline, fallback to Mac (publishAndroidLocalQuick ${gradle_args[*]})"
+    echo "== $(date '+%F %T') ${head:0:8}: remote build host unavailable, fallback to local Gradle (publishAndroidLocalQuick ${gradle_args[*]})"
     (cd "${ROOT}" && ./gradlew publishAndroidLocalQuick "${gradle_args[@]}")
   fi
   rm -rf "${HOME}/.gradle/caches/modules-2/files-2.1/io.github.costben.coui17" "${HOME}/.gradle/caches/modules-2/files-2.1/io.github.suqi8.coui.kmp"

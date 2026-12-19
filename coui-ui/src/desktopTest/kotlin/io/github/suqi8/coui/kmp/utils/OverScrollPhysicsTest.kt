@@ -217,7 +217,7 @@ class OverScrollPhysicsTest {
     @Test
     fun theFirstFrameCatchesUpAFrameThatArrivedLate() = runBlocking {
         // On the reference device the finger-up callback regularly lands two frames after the
-        // gesture ended — the 132 trace puts the first settle frame 32..47ms after the touch-up.
+        // gesture ended — the device trace puts the first settle frame 32..47ms after the touch-up.
         // The settle has to count that time: capping the first step at one display frame left the
         // whole rebound a frame behind, which is exactly the +16..+25ms the frame-by-frame fit
         // showed. 33ms of SPRING_BACK from 200px is 184px; one frame would leave 196px.

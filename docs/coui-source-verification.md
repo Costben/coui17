@@ -119,8 +119,8 @@ COUISlidingTabStrip 为文字+下划线指示条),仅共享配色与动效参数
 ## ColorOS 17 相册(17.10.7)补充核查:三点菜单与分段控件
 
 反编译 `com.coloros.gallery3d` 17.10.7(`/product/priv-app/OppoGallery2/OppoGallery2.apk`);
-165 上实际运行的是 `data/app` 侧更新后的 17.10.37,像素实测以运行版本为准。
-165 的 `wm size` 为 1272×2772;相册弹窗按自身 360dp 短边推导密度(565dpi,1dp = 3.53125px),
+PLK110 上实际运行的是 `data/app` 侧更新后的 17.10.37,像素实测以运行版本为准。
+PLK110 的 `wm size` 为 1272×2772;相册弹窗按自身 360dp 短边推导密度(565dpi,1dp = 3.53125px),
 系统的 620dpi override 只作用于应用外壳,不影响弹窗行高。
 
 ### 三点菜单高亮与拖动
@@ -150,7 +150,7 @@ COUISlidingTabStrip 为文字+下划线指示条),仅共享配色与动效参数
 
 修正:绘制前 `translate(rect.left, rect.top)`,让着色器的 (0,0) 对准滑块左上角。
 
-实测(165,demo 的 `TabRowWithContour`,620dpi override):三个选中态的胶囊都完整落在容器内,
+实测(PLK110,demo 的 `TabRowWithContour`,620dpi override):三个选中态的胶囊都完整落在容器内,
 最左/最右滑块与容器端头各留 11px;左右两侧高光暗带的位置与宽度对称(误差 ≤1px),没有偏移或裁切。
-165 的 ColorOS 17 设置没有暴露 `COUISegmentButtonLayout`(账号卡、应用管理、特殊应用权限等
+PLK110 的 ColorOS 17 设置没有暴露 `COUISegmentButtonLayout`(账号卡、应用管理、特殊应用权限等
 页面均无),该控件的真机对照留待后续。

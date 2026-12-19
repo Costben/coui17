@@ -22,19 +22,20 @@ BiliCO（`erl.bilico`）与 coui 联调期间**真实踩过**的坑。每条按�
 
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21
-cd /Users/rinshibuya/Downloads/Erl-Project/coui
+WORKSPACE=/path/to/workspace
+cd "$WORKSPACE/coui"
 ./gradlew -ProllingSnapshot :coui-ui:publishAndroidPublicationToLocalRepository \
   :coui-ui:publishKotlinMultiplatformPublicationToLocalRepository --console=plain
 
-R=/Users/rinshibuya/Downloads/Erl-Project/coui/build/repository/local/io/github/costben/coui17
-L=/Users/rinshibuya/Downloads/Erl-Project/coui-local-repo/io/github/costben/coui17
+R="$WORKSPACE/coui/build/repository/local/io/github/costben/coui17"
+L="$WORKSPACE/coui-local-repo/io/github/costben/coui17"
 rm -rf "$L"/coui-ui*
 cp -R "$R"/coui-ui* "$L"/
 
 rm -rf ~/.gradle/caches/modules-2/files-2.1/io.github.costben.coui17 \
        ~/.gradle/caches/modules-2/metadata-*/descriptors/io.github.costben.coui17
 
-cd /Users/rinshibuya/Downloads/Erl-Project/BiliCO
+cd "$WORKSPACE/BiliCO"
 ./gradlew assembleRelease --offline --console=plain
 ```
 
@@ -100,13 +101,9 @@ adb -s SERIAL shell pm path erl.bilico                          # 应落在 /dat
 
 `pm path` 的路径若在某个 `incremental-fs` 挂载点之下，必须用 `--no-incremental` 重装。
 
-### 6. `192.168.31.216:5555` 不是我们的设备
+### 6. 多台 ADB 设备并存时务必显式指定 `-s SERIAL`
 
-`adb devices` 里常年挂着三台。装包前先确认序列号：
-
-- **165** `192.168.31.165:5555`：只装不测，用户自己看。
-- **132** `192.168.31.132:5555`：验证机，锁屏 `000000`。
-- **216** `192.168.31.216:5555`：**别人的，别装**。
+多台无线或有线调试设备同时在线时，装包与测试前必须先通过 `adb devices` 核对目标设备序列号，并始终使用 `adb -s SERIAL` 指定目标验证机，避免误装到非目标设备或他人设备。
 
 ### 7. 设备产物只落 `/sdcard/dev-dump/`
 
@@ -122,7 +119,7 @@ UI dump、截图、日志只允许写进：
 
 ### 8. 虚拟屏用完必须关
 
-- 列表接口是 `GET http://192.168.31.132:8888/api/vscreen`（返回 `{"ok":true,"screens":[...]}`）。`/api/vscreen/screens` 是 **404**，别用。
+- 列表接口是 `GET http://<device-host>:8888/api/vscreen`（返回 `{"ok":true,"screens":[...]}`）。`/api/vscreen/screens` 是 **404**，别用。
 - 每块屏创建时发一把 `screenToken`，只返回一次；launch / frame / ui / input / close 都要带。
 - 用完 `close`，并确认 `screens: []`。
 - 丢了 token 的孤儿屏：`adb shell su -c 'kill <vscreen daemon pid>'`，daemon 会自己重启并释放屏。
@@ -310,9 +307,9 @@ CompositionLocalProvider(LocalTextSelectionColors provides selectionColors) {
 ### 20. 动骨架/列表必须给 gfxinfo 前后对比
 
 ```bash
-adb -s 192.168.31.132:5555 shell dumpsys gfxinfo erl.bilico reset
+adb -s SERIAL shell dumpsys gfxinfo erl.bilico reset
 # 同样滚动一段
-adb -s 192.168.31.132:5555 shell dumpsys gfxinfo erl.bilico
+adb -s SERIAL shell dumpsys gfxinfo erl.bilico
 ```
 
 报 **janky frames 比例**和 **50 / 90 / 99 分位帧时间**。性能变差就如实说，不要藏。

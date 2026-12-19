@@ -61,7 +61,7 @@ PinnedTopAppBar(
 
 ### Title Style
 
-The title uses a fixed 32dp (`coui_appbar_title_expanded_text_size`), with `title1`'s weight and line height and its font size pinned. `title1`'s SemiBold 600 is the native `sans-serif-semibold`. The native title is a dp size, not sp: on device 132 the "照片" ink height is unchanged at font scale 1.3. Pass `titleStyle` to override:
+The title uses a fixed 32dp (`coui_appbar_title_expanded_text_size`), with `title1`'s weight and line height and its font size pinned. `title1`'s SemiBold 600 is the native `sans-serif-semibold`. The native title is a dp size, not sp: on a ColorOS device the "照片" ink height is unchanged at font scale 1.3. Pass `titleStyle` to override:
 
 ```kotlin
 PinnedTopAppBar(
