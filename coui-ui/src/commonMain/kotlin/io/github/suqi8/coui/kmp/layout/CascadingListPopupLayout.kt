@@ -70,7 +70,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlin.math.sign
 
 /** Corner radius of the cascading popup container, shared with [PopupCornerRadius] (28dp squircle). */
@@ -229,7 +228,7 @@ private class PopupShift {
  * ColorOS system apps — the Gallery among them — lay their popups out with the panel's *physical*
  * density, so a display-size override only changes third-party apps. Rendering this popup at the
  * app density would make every row, font and padding about 10% larger than the popup it mimics on a
- * phone whose density was raised above the panel's. [popupPhysicalDensity] restores the native
+ * phone whose density was raised above the panel's. [rememberPopupDensity] restores the native
  * geometry; on a device without an override it is the identity.
  *
  * [popupHost] receives the mounted state, a `passTouches` probe and the content. `passTouches` turns
@@ -254,8 +253,7 @@ internal fun CascadingListPopupLayout(
     collapseOnSelection: Boolean = true,
     enableGlass: Boolean = false,
 ) {
-    val density = LocalDensity.current
-    val popupDensity = remember(density) { popupPhysicalDensity(density) }
+    val popupDensity = rememberPopupDensity()
     CompositionLocalProvider(LocalDensity provides popupDensity) {
         CascadingListPopupLayoutImpl(
             show = show,
@@ -274,21 +272,6 @@ internal fun CascadingListPopupLayout(
             enableGlass = enableGlass,
         )
     }
-}
-
-/**
- * `ro.sf.lcd_density` — the panel's density, which ColorOS system apps use for their popups while
- * third-party apps follow the display-size override. Falls back to [base] when the property is
- * missing or implausible.
- */
-internal fun popupPhysicalDensity(base: Density): Density {
-    val physicalDpi = platformPhysicalDensityDpi() ?: return base
-    val currentDpi = (base.density * 160f).roundToInt()
-    if (physicalDpi <= 0 || currentDpi <= 0 || physicalDpi == currentDpi) return base
-    val ratio = physicalDpi.toFloat() / currentDpi
-    // A broken property must not make the menu unusable.
-    if (ratio < 0.75f || ratio > 1.25f) return base
-    return Density(base.density * ratio, base.fontScale)
 }
 
 @Composable

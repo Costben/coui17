@@ -25,11 +25,23 @@ private const val RESOLUTION_SWITCH_FEATURE = "oplus.software.display.resolution
 internal actual fun platformGalleryDensityDpi(): Int? {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    return remember(context, configuration) { galleryDensityDpi(context, configuration) }
+    return remember(context, configuration) {
+        readAndroidDisplayDensityInfo(context, configuration).galleryDpi
+    }
 }
 
+internal data class AndroidDisplayDensityInfo(
+    val galleryDpi: Int?,
+    val smallestWidthDp: Float,
+    val isDefaultDisplay: Boolean,
+    val isOplusPlatform: Boolean,
+)
+
 @Suppress("DEPRECATION")
-private fun galleryDensityDpi(context: Context, config: Configuration): Int? {
+internal fun readAndroidDisplayDensityInfo(
+    context: Context,
+    config: Configuration,
+): AndroidDisplayDensityInfo {
     val display = if (Build.VERSION.SDK_INT >= 30) {
         runCatching { context.display }.getOrNull()
     } else {
@@ -50,15 +62,24 @@ private fun galleryDensityDpi(context: Context, config: Configuration): Int? {
         config.smallestScreenWidthDp.toFloat()
     }
     val isDefaultDisplay = display == null || display.displayId == Display.DEFAULT_DISPLAY
+    val isOplusPlatform = runCatching {
+        Class.forName("com.oplus.content.OplusFeatureConfigManager")
+    }.isSuccess
     val physicalDpi = platformPhysicalDensityDpi()
-    val resolutionSwitch = hasOplusFeature(RESOLUTION_SWITCH_FEATURE)
-    return GalleryDensityDefaults.resolveDpi(
+    val resolutionSwitch = if (isOplusPlatform) hasOplusFeature(RESOLUTION_SWITCH_FEATURE) else false
+    val galleryDpi = GalleryDensityDefaults.resolveDpi(
         physicalDpi = physicalDpi,
         shortEdgePx = shortEdgePx,
         displayDensity = displayDensity,
         smallestWidthDp = smallestWidthDp,
         resolutionSwitch = resolutionSwitch,
         isDefaultDisplay = isDefaultDisplay,
+    )
+    return AndroidDisplayDensityInfo(
+        galleryDpi = galleryDpi,
+        smallestWidthDp = smallestWidthDp,
+        isDefaultDisplay = isDefaultDisplay,
+        isOplusPlatform = isOplusPlatform,
     )
 }
 

@@ -19,7 +19,7 @@ import io.github.suqi8.coui.kmp.basic.PreciseClickState
 import io.github.suqi8.coui.kmp.blur.Backdrop
 import io.github.suqi8.coui.kmp.blur.LocalBackdrop
 import io.github.suqi8.coui.kmp.layout.ListPopupLayout
-import io.github.suqi8.coui.kmp.layout.popupPhysicalDensity
+import io.github.suqi8.coui.kmp.layout.rememberPopupDensity
 import io.github.suqi8.coui.kmp.utils.COUIPopupUtils.Companion.PopupLayout
 
 /**
@@ -68,8 +68,7 @@ fun OverlayListPopup(
     val backdrop = LocalBackdrop.current
     // Same reason for the density: ColorOS menus render at the panel's density, not the display-size
     // override a third-party app follows, so the popup must re-provide it where it actually composes.
-    val density = LocalDensity.current
-    val popupDensity = remember(density) { popupPhysicalDensity(density) }
+    val popupDensity = rememberPopupDensity()
     ListPopupLayout(
         show = show,
         popupHost = { visible, passTouches, hostContent ->
