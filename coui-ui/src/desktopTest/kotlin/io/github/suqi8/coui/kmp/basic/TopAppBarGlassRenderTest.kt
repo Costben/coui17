@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.captureToImage
@@ -26,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -381,13 +384,25 @@ class TopAppBarGlassRenderTest {
         waitForIdle()
 
         val back = onNodeWithTag(backTag).getBoundsInRoot()
-        val title = onNodeWithText("分段").getBoundsInRoot()
+        val titleNode = onNodeWithText("分段")
+        val title = titleNode.getBoundsInRoot()
+        val titleLayouts = mutableListOf<TextLayoutResult>()
+        val hasLayout = titleNode.fetchSemanticsNode().config
+            .getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(titleLayouts) == true
         val segment = onNodeWithTag(segmentTag).getBoundsInRoot()
         val actions = onNodeWithTag(actionsTag).getBoundsInRoot()
+        val layout = titleLayouts.firstOrNull()
 
         assertTrue(
-            title.width.value >= 24f,
-            "Short title must not collapse to ellipsis beside back button and segment, got title=$title",
+            hasLayout && layout != null && !layout.isLineEllipsized(0) &&
+                title.width.value > 0f && layout.size.width <= (segment.left - title.left).value,
+            "Short title must not collapse to ellipsis beside back button and segment, " +
+                "got title=$title hasLayout=$hasLayout layout=${layout?.size} didOverflowWidth=${layout?.didOverflowWidth} " +
+                "ellipsized=${layout?.isLineEllipsized(0)} back=$back segment=$segment actions=$actions",
+        )
+        assertTrue(
+            title.width.value > 0f,
+            "Short title must remain visible beside back button and segment, got title=$title",
         )
         assertTrue(
             title.left >= back.right,

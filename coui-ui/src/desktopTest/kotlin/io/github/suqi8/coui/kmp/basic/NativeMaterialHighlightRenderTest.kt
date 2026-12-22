@@ -111,16 +111,24 @@ class NativeMaterialHighlightRenderTest {
         }
         waitForIdle()
         val pixels = onRoot().captureToImage().toPixelMap()
+        val edge = GradientStrokeStyleMapper.toEdgeArray16(
+            style = GradientStrokeStyle.EDGE_STYLE_0,
+            width = 160f,
+            height = 160f,
+            lineWidth = 10f,
+            lineAlpha = 0.8f,
+            lineAngle = 0f,
+            density = 4f,
+        )
+        val fade = ((edge[12] - 0f) / (edge[12] - edge[11])).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
         raw.forEachIndexed { i, value ->
             val x = 160 + i * 320
             val body = value * 0.4f + tint * 0.6f
-            // EDGE_STYLE_0 far fade on a 40dp circle at density 4: perimeter=320px,
-            // mapper's far band=190..488px, and the upper midpoint distance=320px.
-            val fade = (168f / 298f).let { it * it * (3f - 2f * it) }
-            val expected = nativeWhiteEdge(value, body, 0.8f * fade)
+            // At the upper midpoint of a 40dp circle (density 4), distanceAll - distance_near = 0.
+            val expected = nativeWhiteEdge(value, body, edge[8] * fade)
             val top = pixels[x, 161].red
             println("[native-balance] backdrop=$value; glass-top=$top; native=$expected")
-            assertTrue(abs(top - expected) < 12f / 255f, "The rim must sample the real backdrop, including before the material tint")
+            assertTrue(abs(top - expected) < 6f / 255f, "The rim must sample the real backdrop, including before the material tint")
             assertTrue(abs(pixels[x, 240].red - body) < 3f / 255f, "The edge must not alter the interior tint")
         }
         System.getenv("COUI_RENDER_ARTIFACT_DIR")?.let { directory ->
@@ -134,5 +142,5 @@ class NativeMaterialHighlightRenderTest {
 private fun nativeWhiteEdge(raw: Float, body: Float, alpha: Float): Float {
     val gray = (raw * 1.2f).coerceIn(0f, 1f)
     val improved = (raw + (1f - gray).pow(4) * 0.1f).coerceIn(0f, 1f)
-    return body * (1f - alpha) + improved * 2f * alpha
+    return (body * (1f - alpha) + improved * 2f * alpha).coerceIn(0f, 1f)
 }
