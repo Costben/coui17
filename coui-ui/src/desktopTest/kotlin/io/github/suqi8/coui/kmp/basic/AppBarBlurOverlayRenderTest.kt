@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +21,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -31,9 +33,12 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.blur.InternalCouiBlurApi
 import io.github.suqi8.coui.kmp.blur.LocalBackdrop
 import io.github.suqi8.coui.kmp.blur.LocalBlurEnabled
+import io.github.suqi8.coui.kmp.blur.acquireBackdropSampling
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.blur.releaseBackdropSampling
 import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.darkColorScheme
@@ -490,7 +495,7 @@ class AppBarBlurOverlayRenderTest {
                 hasBackdrop = true,
             ),
         )
-        assertFalse(
+        assertTrue(
             shouldUsePlatformAppBarMaterial(
                 platformRenderer = true,
                 platformLocalEnabled = true,
@@ -499,6 +504,132 @@ class AppBarBlurOverlayRenderTest {
                 hasDefaultRamp = false,
                 hasBackdrop = true,
             ),
+        )
+        assertFalse(
+            shouldUsePlatformAppBarMaterial(
+                platformRenderer = false,
+                platformLocalEnabled = true,
+                squircleClippedHost = false,
+                blurEnabled = true,
+                hasDefaultRamp = false,
+                hasBackdrop = true,
+            ),
+        )
+        assertFalse(
+            shouldUsePlatformAppBarMaterial(
+                platformRenderer = true,
+                platformLocalEnabled = true,
+                squircleClippedHost = false,
+                blurEnabled = false,
+                hasDefaultRamp = true,
+                hasBackdrop = true,
+            ),
+        )
+    }
+
+    @Test
+    fun appBarBlurOverlayColorStopsHoldMidAlphaForTwoRowRamp() {
+        val lightStops = appBarBlurOverlayColorStops(Color.White, dark = false, alphaMidFraction = 0.6f)
+        assertEquals(6, lightStops.size)
+        assertEquals(0f, lightStops.first().first, 1e-4f)
+        assertEquals(1f, lightStops.first().second.alpha, 1e-4f)
+        assertEquals(0.6f, lightStops[1].first, 1e-4f)
+        assertEquals(0.74f, lightStops[1].second.alpha, 1e-2f)
+        assertEquals(1f, lightStops.last().first, 1e-4f)
+        assertEquals(0f, lightStops.last().second.alpha, 1e-4f)
+
+        val darkStops = appBarBlurOverlayColorStops(Color.Black, dark = true, alphaMidFraction = 0.6f)
+        assertEquals(6, darkStops.size)
+        assertEquals(0.40f, darkStops.first().second.alpha, 1e-2f)
+        assertEquals(0.6f, darkStops[1].first, 1e-4f)
+        assertEquals(0.38f, darkStops[1].second.alpha, 1e-2f)
+        assertEquals(0f, darkStops.last().second.alpha, 1e-4f)
+    }
+
+    @OptIn(InternalCouiBlurApi::class)
+    @Test
+    fun recordedAppBarMaterialCapturesVeilWithoutDuplicatingBlur() = runSkikoComposeUiTest(
+        size = Size(SURFACE_WIDTH_DP, SURFACE_HEIGHT_DP),
+        density = TestDensity,
+    ) {
+        setContent {
+            COUITheme {
+                val pageBackdrop = rememberLayerBackdrop()
+                val recordedMaterial = rememberLayerBackdrop(upstream = pageBackdrop)
+                DisposableEffect(recordedMaterial) {
+                    recordedMaterial.acquireBackdropSampling()
+                    onDispose { recordedMaterial.releaseBackdropSampling() }
+                }
+                Box(Modifier.fillMaxSize()) {
+                    // Blue backdrop behind the bar so recording progressiveTextureBlur into
+                    // recordedMaterial would carry blue pixels even at the bar's bottom edge.
+                    Canvas(Modifier.fillMaxSize().layerBackdrop(pageBackdrop)) {
+                        drawRect(BackdropColor)
+                    }
+                    CompositionLocalProvider(
+                        LocalEdgeToEdge provides true,
+                        LocalBackdrop provides pageBackdrop,
+                    ) {
+                        ProvideAppBarMaterialRecorder(recordedMaterial) {
+                            AppBarBlurOverlay(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(BarHeight)
+                                    .testTag(OVERLAY_TAG),
+                                containerColor = Color.White,
+                                scrollFraction = 1f,
+                            )
+                        }
+                    }
+                    // Replay recordedMaterial alone over a flat green probe surface below the bar.
+                    // If blur were recorded into recordedMaterial, the probe's upper band would
+                    // turn blue; with veil-only recording, it stays pure green at the clear edge
+                    // and blends only white veil near the top.
+                    Box(
+                        Modifier
+                            .padding(top = 100.dp)
+                            .fillMaxWidth()
+                            .height(BarHeight + AppBarBlurOverlayDefaults.ExtraHeight),
+                    ) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            drawRect(Color.Green)
+                            if (recordedMaterial.graphicsLayer.size.height > 0) {
+                                drawLayer(recordedMaterial.graphicsLayer)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+
+        val overlay = overlayBounds()
+        val pixels = onRoot().captureToImage().toPixelMap()
+        val x = pixels.width / 4
+        val top = pixels[x, overlay.top.roundToInt() + 2]
+        assertTrue(redChannel(top) >= 245, "top edge of split recorded bar must stay opaque white veil, got ${top.argbHex()}")
+        val bottomEdge = pixels[x, (overlay.bottom + ExtraHeightPx).roundToInt() - 1]
+        assertTrue(
+            maxChannelDelta(bottomEdge, BackdropColor) <= 6,
+            "bottom of split recorded bar must fade to pure backdrop, got ${bottomEdge.argbHex()}",
+        )
+        // Probe at y = 102 (top of replayed recordedMaterial over green): pure white veil (no blue!).
+        val probeTop = pixels[x, 102]
+        assertTrue(
+            redChannel(probeTop) >= 245 && (probeTop.blue * 255f).roundToInt() >= 245,
+            "replayed recordedMaterial top edge must be white veil without blue blur, got ${probeTop.argbHex()}",
+        )
+        // Probe at y = 187 (bottom edge of replayed recordedMaterial over green): pure green (no blue blur!).
+        val probeBottom = pixels[x, 187]
+        assertTrue(
+            maxChannelDelta(probeBottom, Color.Green) <= 6,
+            "replayed recordedMaterial clear edge must stay pure green with zero recorded blur, got ${probeBottom.argbHex()}",
+        )
+        // Mid-bar probe at y = 150: white veil over green keeps R == B (no blue blur leaked).
+        val probeMid = pixels[x, 150]
+        assertTrue(
+            abs(redChannel(probeMid) - (probeMid.blue * 255f).roundToInt()) <= 2,
+            "replayed recordedMaterial must only blend white veil (R == B), got ${probeMid.argbHex()}",
         )
     }
 

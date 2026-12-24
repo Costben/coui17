@@ -101,31 +101,38 @@ private class AppBarBlurOverlayView(context: Context, private val api: BackdropB
     private var effectApplied = false
     private var rampColor = 0
     private var rampDark: Boolean? = null
+    private var rampMidFraction = Float.NaN
+    private var rampPainted: Boolean? = null
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         isClickable = false
         isFocusable = false
+        setWillNotDraw(false)
         alpha = 0f
         visibility = INVISIBLE
     }
 
-    fun setRamp(color: Int, dark: Boolean) {
-        if (color == rampColor && dark == rampDark) return
+    fun setRamp(color: Int, dark: Boolean, alphaMidFraction: Float, paintRamp: Boolean) {
+        if (color == rampColor && dark == rampDark && alphaMidFraction == rampMidFraction && paintRamp == rampPainted) return
         rampColor = color
         rampDark = dark
-        background = if (dark) {
-            GradientBackgroundDrawable(
-                color,
-                floatArrayOf(AppBarGlassDefaults.GradientPos0, AppBarGlassDefaults.GradientPos2),
-                floatArrayOf(AppBarGlassDefaults.GradientAlpha0, AppBarGlassDefaults.GradientAlphaDark),
-            )
+        rampMidFraction = alphaMidFraction
+        rampPainted = paintRamp
+        background = if (!paintRamp) {
+            null
         } else {
-            GradientBackgroundDrawable(
-                color,
-                floatArrayOf(AppBarGlassDefaults.GradientPos0, AppBarGlassDefaults.GradientPos1, AppBarGlassDefaults.GradientPos2),
-                floatArrayOf(AppBarGlassDefaults.GradientAlpha0, AppBarGlassDefaults.GradientAlpha1, AppBarGlassDefaults.GradientAlpha2),
-            )
+            val stops = appBarBlurOverlayColorStops(Color(color), dark, alphaMidFraction)
+            val positions = FloatArray(stops.size)
+            val alphas = FloatArray(stops.size)
+            val baseAlpha = Color(color).alpha.coerceAtLeast(1e-6f)
+            // Mirror top-to-bottom stops into GradientBackgroundDrawable's bottom-to-top coordinate space.
+            for (i in stops.indices) {
+                val src = stops[stops.lastIndex - i]
+                positions[i] = (1f - src.first).coerceIn(0f, 1f)
+                alphas[i] = (src.second.alpha / baseAlpha).coerceIn(0f, 1f)
+            }
+            GradientBackgroundDrawable(color, positions, alphas)
         }
     }
 
@@ -230,7 +237,14 @@ internal actual fun rememberPlatformAppBarBackdropRenderer(): AppBarBackdropRend
 
 private class AndroidAppBarBackdropRenderer(private val api: BackdropBlurApi) : AppBarBackdropRenderer {
     @Composable
-    override fun Material(containerColor: Color, dark: Boolean, alpha: () -> Float, modifier: Modifier) {
+    override fun Material(
+        containerColor: Color,
+        dark: Boolean,
+        alpha: () -> Float,
+        modifier: Modifier,
+        alphaMidFraction: Float,
+        paintRamp: Boolean,
+    ) {
         val color = containerColor.toArgb()
         // The overlay is decorative and reaches past the bar over the list, so it must not take the
         // touches that start in that band.
@@ -240,7 +254,7 @@ private class AndroidAppBarBackdropRenderer(private val api: BackdropBlurApi) : 
                 factory = { AppBarBlurOverlayView(it, api) },
                 onRelease = { it.release() },
                 update = { view ->
-                    view.setRamp(color, dark)
+                    view.setRamp(color, dark, alphaMidFraction, paintRamp)
                     // `AppBarBlurOverlayBehavior.applyOverlayBlurProperties`: only the alpha moves,
                     // and the view goes INVISIBLE at exactly 0. The update block re-runs when the
                     // state read here changes, without recomposing the bar.
