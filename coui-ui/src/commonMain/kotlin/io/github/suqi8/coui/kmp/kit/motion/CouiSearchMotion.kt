@@ -21,8 +21,8 @@ internal class CouiSearchMotion(
 ) {
     private var animationTarget = expandedState.value
     private val initialValue = if (expandedState.value) 1000f else 0f
-    private val searchSpring = CouiSpring(initialValue, minimumChange = 0.001f)
-    private val toolbarSpring = CouiSpring(initialValue, minimumChange = 0.001f)
+    private val searchSpring = CouiSpring(initialValue, minimumChange = 0.25f)
+    private val toolbarSpring = CouiSpring(initialValue, minimumChange = 0.25f)
     private var retained by mutableStateOf(expandedState.value)
     private var animationRunning by mutableStateOf(false)
     val expanded: Boolean get() = expandedState.value
@@ -59,7 +59,7 @@ internal class CouiSearchMotion(
             target = target,
             response = if (value) 0.55f else 0.45f,
             bounce = 0.2f,
-            minimumChange = 0.001f,
+            minimumChange = 0.25f,
             onFrame = { next -> progress = next / 1000f },
             onEnd = {
                 progress = if (expanded) 1f else 0f
@@ -71,7 +71,7 @@ internal class CouiSearchMotion(
             target = target,
             response = if (value) 0.40f else 0.50f,
             bounce = if (value) 0.3f else 0.2f,
-            minimumChange = 0.001f,
+            minimumChange = 0.25f,
             onFrame = { next -> toolbarAlpha = (1f - next / 1000f).coerceIn(0f, 1f) },
             onEnd = {
                 toolbarAlpha = if (expanded) 0f else 1f
