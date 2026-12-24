@@ -42,6 +42,7 @@ import io.github.suqi8.coui.kmp.blur.LayerBackdrop
 internal fun TouchTransparentInterop(
     modifier: Modifier = Modifier,
     drawTrigger: Any? = null,
+    drawRead: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val picture = rememberGraphicsLayer()
@@ -65,6 +66,7 @@ internal fun TouchTransparentInterop(
                     if (LayerBackdrop.isRecording) return@drawWithContent
                     // Read so a new trigger value rebuilds this lambda and re-records the view.
                     drawTrigger.hashCode()
+                    drawRead?.invoke()
                     picture.record { this@drawWithContent.drawContent() }
                 },
         ) {
