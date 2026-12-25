@@ -4,17 +4,29 @@ import shared
 
 final class IosSwiftBackend: NSObject, NativeHostBackend {
     private var actionCount: Int = 0
+    private let deviceName: String
+    private let systemName: String
+    private let systemVersion: String
+    private let deviceModel: String
+
+    @MainActor
+    override init() {
+        let device = UIDevice.current
+        self.deviceName = device.name
+        self.systemName = device.systemName
+        self.systemVersion = device.systemVersion
+        self.deviceModel = device.model
+        super.init()
+    }
 
     var hostPlatformName: String {
-        let device = UIDevice.current
-        return "Swift / UIKit (\(device.systemName) \(device.systemVersion), \(device.model))"
+        "Swift / UIKit (\(systemName) \(systemVersion), \(deviceModel))"
     }
 
     func fetchHostGreeting(topic: String) -> String {
         let trimmed = topic.trimmingCharacters(in: .whitespacesAndNewlines)
         let resolved = trimmed.isEmpty ? "COUI" : trimmed
-        let device = UIDevice.current
-        return "Hello from Swift on \(device.name) (\(device.systemName) \(device.systemVersion)) — topic: \(resolved)"
+        return "Hello from Swift on \(deviceName) (\(systemName) \(systemVersion)) — topic: \(resolved)"
     }
 
     func dispatchHostAction(action: String) -> String {
