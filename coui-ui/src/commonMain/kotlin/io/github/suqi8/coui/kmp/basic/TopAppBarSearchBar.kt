@@ -194,6 +194,7 @@ private fun TopAppBarSearchBarImpl(
     LaunchedEffect(expanded) {
         if (expanded) {
             focusPending = true
+            SearchTextMatcher.warmUp()
         } else {
             focusPending = false
             keyboard?.hide()

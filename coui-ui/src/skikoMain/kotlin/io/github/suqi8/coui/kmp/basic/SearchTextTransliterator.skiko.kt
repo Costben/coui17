@@ -3,7 +3,21 @@
 package io.github.suqi8.coui.kmp.basic
 
 internal actual object PlatformSearchTransliterator {
+    actual fun isIcuReady(): Boolean = true
+
+    actual fun warmUpAsync() = Unit
+
     actual fun normalizeBasic(input: String): String {
+        if (input.isEmpty()) return input
+        var needsTransform = false
+        for (i in input.indices) {
+            val ch = input[i]
+            if (ch in 'A'..'Z' || ch == '\u3000' || ch in '\uFF01'..'\uFF5E') {
+                needsTransform = true
+                break
+            }
+        }
+        if (!needsTransform) return input
         val sb = StringBuilder(input.length)
         for (ch in input) {
             val mapped = when (ch) {

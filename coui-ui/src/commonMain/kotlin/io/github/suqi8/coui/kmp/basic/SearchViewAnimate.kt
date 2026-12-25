@@ -141,7 +141,12 @@ fun SearchViewAnimate(
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(expanded) {
-        if (expanded) focusRequester.requestFocus() else focusRequester.freeFocus()
+        if (expanded) {
+            SearchTextMatcher.warmUp()
+            focusRequester.requestFocus()
+        } else {
+            focusRequester.freeFocus()
+        }
     }
 
     // initButtonEnterAnimator / initButtonExitAnimator pick the alpha duration by type, and the
