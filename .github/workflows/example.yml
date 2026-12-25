@@ -18,9 +18,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-latest, ubuntu-24.04-arm, windows-latest]
+        os: [macos-15-intel, ubuntu-latest, ubuntu-24.04-arm, windows-latest]
         include:
-          - os: macos-26
+          - os: macos-15-intel
             platform: macos arm64
             build-command: ./gradlew packageDmgNativeReleaseMacosArm64
             artifact-path: example/macos/build/compose/binaries/main/native-macosArm64-release-dmg/*.dmg

@@ -103,7 +103,7 @@ jobs:
     needs: [resolve, verify]
     # Building every target is the point of this job: a Linux runner silently drops the Apple
     # publications, which would ship a root module whose `available-at` references dangle.
-    runs-on: macos-26
+    runs-on: macos-15-intel
     env:
       GRADLE_RELEASE_ARGS: ${{ needs.resolve.outputs.gradle_args }}
       TAG: ${{ needs.resolve.outputs.tag }}

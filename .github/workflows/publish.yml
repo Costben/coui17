@@ -33,7 +33,7 @@ jobs:
   snapshot:
     # Apple publications are skipped on Linux, so a SNAPSHOT built there ships without the
     # iOS/macOS coordinates. Build from macOS so every target lands on the maven-repo branch.
-    runs-on: macos-26
+    runs-on: macos-15-intel
     if: github.ref_type == 'branch'
     steps:
       - name: Checkout Sources

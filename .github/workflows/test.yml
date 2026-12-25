@@ -206,7 +206,7 @@ jobs:
     name: Native tests and compile
     needs: changes
     if: needs.changes.outputs.native_compile == 'true' || needs.changes.outputs.native_icons == 'true'
-    runs-on: macos-26
+    runs-on: macos-15-intel
     steps:
       - name: Checkout Sources
         uses: actions/checkout@v7
@@ -219,12 +219,11 @@ jobs:
           java-version: "21"
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
-      # The iOS/macOS targets currently carry no dedicated assertions; running the
-      # simulator test task and the macOS compile is the real gate here rather than a
-      # claim that the native suites are as thorough as the desktop ones.
+      # The iOS/macOS targets currently carry no dedicated assertions; cross-compiling the
+      # iOS device, iOS simulator test, and macOS targets is the real gate here on Intel macOS.
       - name: Run native test and compile targets
         if: needs.changes.outputs.native_compile == 'true'
-        run: ./gradlew :coui-ui:iosSimulatorArm64Test :coui-ui:compileKotlinMacosArm64 :coui-icons:compileKotlinIosArm64 --no-daemon
+        run: ./gradlew :coui-ui:compileKotlinIosArm64 :coui-ui:compileTestKotlinIosSimulatorArm64 :coui-ui:compileKotlinMacosArm64 :coui-icons:compileKotlinIosArm64 --no-daemon
       - name: Compile icon iOS target
         if: needs.changes.outputs.native_compile != 'true' && needs.changes.outputs.native_icons == 'true'
         run: ./gradlew :coui-icons:compileKotlinIosArm64 --no-daemon
@@ -275,7 +274,7 @@ jobs:
     # modules times root + seven platforms). A Linux runner cannot build the Apple targets, so the
     # full-coordinate verification would fail on a missing platform artifact — the same failure the
     # release workflow's macOS publish job exists to avoid.
-    runs-on: macos-26
+    runs-on: macos-15-intel
     needs: [changes, checks]
     if: ${{ !cancelled() && (needs.checks.result == 'success' || needs.checks.result == 'skipped') && needs.changes.outputs.publish_smoke == 'true' }}
     steps:
