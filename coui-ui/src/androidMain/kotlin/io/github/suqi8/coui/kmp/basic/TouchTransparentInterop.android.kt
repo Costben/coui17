@@ -48,7 +48,13 @@ internal fun TouchTransparentInterop(
     val picture = rememberGraphicsLayer()
     Box(
         modifier.drawWithContent {
-            if (!LayerBackdrop.isRecording) drawLayer(picture)
+            if (!LayerBackdrop.isRecording) {
+                // Draw the zero-clipped child first so dirty picture recordings run synchronously
+                // before drawLayer(picture) on frame 1 (preventing a 1-frame empty-blur flash on
+                // mount/remount or drawTrigger/drawRead invalidation).
+                drawContent()
+                drawLayer(picture)
+            }
         },
     ) {
         Box(
