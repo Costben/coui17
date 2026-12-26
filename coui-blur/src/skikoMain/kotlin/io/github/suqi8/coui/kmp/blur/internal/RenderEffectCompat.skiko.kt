@@ -16,6 +16,8 @@ import org.jetbrains.skia.SamplingMode
 
 internal actual val useUnifiedBlurShader: Boolean = true
 
+internal actual fun progressiveStackDownScaleExp(sigma0: Float, sigma1: Float): Int = downScaleExpFor(sigma1 * sigma1)
+
 internal actual fun RenderEffect?.chain(other: RenderEffect): RenderEffect = if (this != null) {
     ImageFilter.makeCompose(
         other.skiaImageFilter,
