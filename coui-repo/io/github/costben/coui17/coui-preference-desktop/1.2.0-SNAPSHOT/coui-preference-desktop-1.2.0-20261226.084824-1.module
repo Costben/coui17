@@ -1,0 +1,130 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-preference/1.2.0-SNAPSHOT/coui-preference-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-preference",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "desktopApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-ui",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-preference-desktop-1.2.0-SNAPSHOT.jar",
+          "url": "coui-preference-desktop-1.2.0-SNAPSHOT.jar",
+          "size": 565148,
+          "sha512": "6e99e9bab139eca6c3b433b67a0d389c957a30d44d30df1fb31640337bfc49737fa412b1c00fc1fb524adffd436a34f57d8decee582d022f169746024647c8cf",
+          "sha256": "4e11557a79b2a86a979de28067e2b766970ab4df1c5850eb365affb673b308b0",
+          "sha1": "f2010695786a47de5855c0917d8fe5cf05dfa732",
+          "md5": "bfae3890f39d36a700c7476d8c2fce1d"
+        }
+      ]
+    },
+    {
+      "name": "desktopRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-ui",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-preference-desktop-1.2.0-SNAPSHOT.jar",
+          "url": "coui-preference-desktop-1.2.0-SNAPSHOT.jar",
+          "size": 565148,
+          "sha512": "6e99e9bab139eca6c3b433b67a0d389c957a30d44d30df1fb31640337bfc49737fa412b1c00fc1fb524adffd436a34f57d8decee582d022f169746024647c8cf",
+          "sha256": "4e11557a79b2a86a979de28067e2b766970ab4df1c5850eb365affb673b308b0",
+          "sha1": "f2010695786a47de5855c0917d8fe5cf05dfa732",
+          "md5": "bfae3890f39d36a700c7476d8c2fce1d"
+        }
+      ]
+    },
+    {
+      "name": "desktopSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "files": [
+        {
+          "name": "coui-preference-desktop-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-preference-desktop-1.2.0-SNAPSHOT-sources.jar",
+          "size": 98745,
+          "sha512": "95a070b3256259e8f9f59cd11d14fa1eba67abe26c5fecf9c98f332d1c3e3867b67492dfddd34f2ce83b1860bf7f0400384257f2ef1112334aeada6f556e8803",
+          "sha256": "0a7323bccb1723f8d4cb253008c5f7c258b17c6ddae2fd1d433f3b8d55ea265f",
+          "sha1": "9386f8d2e1bbe32cc7e7b59b50af95fae19c989a",
+          "md5": "ece06588a89dce3223c3be69c3f83781"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-preference/1.2.0-SNAPSHOT/coui-preference-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-preference",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "androidApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-ui",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-preference.aar",
+          "url": "coui-preference-android-1.2.0-SNAPSHOT.aar",
+          "size": 548097,
+          "sha512": "f10646b9778dcfe6f3047fd9ea2af3ee6f2da3db6d45320d739394c9c8898a6da61b0b4c0e966d3300cba1cd207b316c6b73106b930c1d987f8594dda38df812",
+          "sha256": "e15dd893ce47cd3a54a44a49280553b9a30cd83a6b848f559fa2201f758b63b9",
+          "sha1": "07f783403fecdbae9a4df5d60e9a9ca217d3b9ad",
+          "md5": "e0b09313702dc4be795b122086a06cdf"
+        }
+      ]
+    },
+    {
+      "name": "androidRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-ui",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-preference.aar",
+          "url": "coui-preference-android-1.2.0-SNAPSHOT.aar",
+          "size": 548097,
+          "sha512": "f10646b9778dcfe6f3047fd9ea2af3ee6f2da3db6d45320d739394c9c8898a6da61b0b4c0e966d3300cba1cd207b316c6b73106b930c1d987f8594dda38df812",
+          "sha256": "e15dd893ce47cd3a54a44a49280553b9a30cd83a6b848f559fa2201f758b63b9",
+          "sha1": "07f783403fecdbae9a4df5d60e9a9ca217d3b9ad",
+          "md5": "e0b09313702dc4be795b122086a06cdf"
+        }
+      ]
+    },
+    {
+      "name": "androidSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "files": [
+        {
+          "name": "coui-preference-android-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-preference-android-1.2.0-SNAPSHOT-sources.jar",
+          "size": 98745,
+          "sha512": "95a070b3256259e8f9f59cd11d14fa1eba67abe26c5fecf9c98f332d1c3e3867b67492dfddd34f2ce83b1860bf7f0400384257f2ef1112334aeada6f556e8803",
+          "sha256": "0a7323bccb1723f8d4cb253008c5f7c258b17c6ddae2fd1d433f3b8d55ea265f",
+          "sha1": "9386f8d2e1bbe32cc7e7b59b50af95fae19c989a",
+          "md5": "ece06588a89dce3223c3be69c3f83781"
+        }
+      ]
+    }
+  ]
+}

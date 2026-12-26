@@ -1,0 +1,169 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-icons/1.2.0-SNAPSHOT/coui-icons-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-icons",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "wasmJsApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-icons-wasm-js-1.2.0-SNAPSHOT.klib",
+          "url": "coui-icons-wasm-js-1.2.0-SNAPSHOT.klib",
+          "size": 285190,
+          "sha512": "1ec3b9ff6f37074cfce3c1b27a795374cd17ff0c067242131630386f75d5086dd1273df35583015fcd6252aba031073f488e6621ad4dcffb5a3fa80522e2a786",
+          "sha256": "734d52b195d9059f3582fec9554464d6fc58edd01c0abd05d2aa4c8c597252a5",
+          "sha1": "b57e5deb247ff0e410e205ac723d09847866cbaa",
+          "md5": "c9237a4a60cfb438c5e8308482da031e"
+        }
+      ]
+    },
+    {
+      "name": "wasmJsRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-icons-wasm-js-1.2.0-SNAPSHOT.klib",
+          "url": "coui-icons-wasm-js-1.2.0-SNAPSHOT.klib",
+          "size": 285190,
+          "sha512": "1ec3b9ff6f37074cfce3c1b27a795374cd17ff0c067242131630386f75d5086dd1273df35583015fcd6252aba031073f488e6621ad4dcffb5a3fa80522e2a786",
+          "sha256": "734d52b195d9059f3582fec9554464d6fc58edd01c0abd05d2aa4c8c597252a5",
+          "sha1": "b57e5deb247ff0e410e205ac723d09847866cbaa",
+          "md5": "c9237a4a60cfb438c5e8308482da031e"
+        }
+      ]
+    },
+    {
+      "name": "wasmJsSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "files": [
+        {
+          "name": "coui-icons-wasm-js-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-icons-wasm-js-1.2.0-SNAPSHOT-sources.jar",
+          "size": 187910,
+          "sha512": "1d802825e9e46e249c10ae0b2ff291e7024eae5aa39411a9f1b9db69fbda4d463608d7c688fc253e322771e8c34522733ffe76618c5e9aface05e885f6747007",
+          "sha256": "664b1abd5051309a4209c17f223ec1b075189307b501d3af74d4ef8b2eee7b62",
+          "sha1": "711a19a7cd5e86dc5c867bf4cdb4575c66dc0f59",
+          "md5": "569134020550a9e585ff12c3a5090c54"
+        }
+      ]
+    },
+    {
+      "name": "wasmJsResourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.libraryelements": "kotlin-multiplatformresourcesjs",
+        "org.gradle.usage": "kotlin-multiplatformresourcesjs",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-icons-1.2.0-SNAPSHOT.kotlin_resources.zip",
+          "url": "coui-icons-wasm-js-1.2.0-SNAPSHOT-kotlin_resources.kotlin_resources.zip",
+          "size": 358,
+          "sha512": "dc1716a1dba82c77de58689e5f5180ac51ce1c43e6b7744bd030399827020cdf540835aac5d977045c6e5e77e04c80480e6acb369d16ed28c022a6df61e085bc",
+          "sha256": "a7632ed4fdd556cc41d464bf73a221ccf704d2ed07d5be9efc4271b529768fcd",
+          "sha1": "3b3c10fb295b0e92822345c9b7ae098f4aacf813",
+          "md5": "fc4a4452664730dae4acaa8a3aca6443"
+        }
+      ]
+    }
+  ]
+}

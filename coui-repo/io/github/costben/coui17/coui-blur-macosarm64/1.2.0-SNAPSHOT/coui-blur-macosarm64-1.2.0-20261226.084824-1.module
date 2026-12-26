@@ -1,0 +1,176 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-blur/1.2.0-SNAPSHOT/coui-blur-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-blur",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "macosArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "macos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-blur-macosArm64Main-1.2.0-SNAPSHOT.klib",
+          "url": "coui-blur-macosarm64-1.2.0-SNAPSHOT.klib",
+          "size": 308507,
+          "sha512": "dc276e6e3af27e3e544907abb51f4f15c0626bef84a7ac83744f865adfa11702121d98c69b62e009784a677ef4ff6ab6294b2851a041d76435363faa84f3fbdd",
+          "sha256": "c7c1c104c1c940f71ed65ee9ec4b2e92b94af6c71d7fa57be9342022f9e86837",
+          "sha1": "cc3798cfeff6f92ef5662f2757ffa35aee9925ca",
+          "md5": "ec4f940c4a3c0dbc5b51d4fa8742fb46"
+        }
+      ]
+    },
+    {
+      "name": "macosArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "macos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "files": [
+        {
+          "name": "coui-blur-macosarm64-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-blur-macosarm64-1.2.0-SNAPSHOT-sources.jar",
+          "size": 88053,
+          "sha512": "21423e07bd92a9cd1b1eeb4f30c86887b1c2033b789c91fd684e4588c77a63b9bb610011c83024f6737f82bb36b1cd416b57c390ac416db393b292cea0e16f5d",
+          "sha256": "e59b7930140d8613d415946fb55beaeb240f65ef8d78648da210d928c9649078",
+          "sha1": "a500cc8396db2bbca4abb96d5b48b24411812612",
+          "md5": "73c4a49c1e993fc31e9bc92bfe2bbd7e"
+        }
+      ]
+    },
+    {
+      "name": "macosArm64ResourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.libraryelements": "kotlin-multiplatformresources",
+        "org.gradle.usage": "kotlin-multiplatformresources",
+        "org.jetbrains.kotlin.native.target": "macos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-blur-1.2.0-SNAPSHOT.kotlin_resources.zip",
+          "url": "coui-blur-macosarm64-1.2.0-SNAPSHOT-kotlin_resources.kotlin_resources.zip",
+          "size": 356,
+          "sha512": "ac5495bde10179579cf2b6441bd20e9b64abd1967cfe39bc83eed7ca8abd32db5a7977afc2ea2298f135a6c7cd6058b84ee651000bdfed0ba98f49e8691a009e",
+          "sha256": "67044280fdc9229ee3b43e41a423bc758ab540f519a06098791f6f3b0da62c18",
+          "sha1": "ab55f262ee01f0f7c5e81a64d94b6af310b829b0",
+          "md5": "9abe5b499b0bc72718fafe960ac2361b"
+        }
+      ]
+    },
+    {
+      "name": "macosArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "macos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-blur-macosarm64-1.2.0-SNAPSHOT-metadata.jar",
+          "url": "coui-blur-macosarm64-1.2.0-SNAPSHOT-metadata.jar",
+          "size": 3334,
+          "sha512": "043a94bde7a31a276109856ef6632828ec9c778e2b93b064de3bdb0059048fdda634117b788e470e71611ce0ed4bfe20a563d0f649af493609aae82b7eb2c703",
+          "sha256": "9a93e1b143ca983812633bd36d7b29b516fe4a290ccaa251f644034e041186c4",
+          "sha1": "ff56a0637910fcc61ed1fc77d6c8320c2ffde964",
+          "md5": "ac46aec412364b6c11ae7fc89d2c4035"
+        }
+      ]
+    }
+  ]
+}

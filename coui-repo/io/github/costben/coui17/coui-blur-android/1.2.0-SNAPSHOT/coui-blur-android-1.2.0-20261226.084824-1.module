@@ -1,0 +1,123 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-blur/1.2.0-SNAPSHOT/coui-blur-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-blur",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "androidApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-blur.aar",
+          "url": "coui-blur-android-1.2.0-SNAPSHOT.aar",
+          "size": 239907,
+          "sha512": "079b77dd2d70d4fe6bc7cd3b95d35b6e8e171276b2e7aa33cf9ee0ee081286ca1a6aa8dcb1e5125e82570e06a99408552d8a0a2dfabf89d9c488b018323747c8",
+          "sha256": "e74eef746a3dccea9e2d1d401185cce9a7e79f1ba51352574d157e7c25de503b",
+          "sha1": "1b08f1a98d0f7d4b8f70a4c0cec00a5ce3c71853",
+          "md5": "3ed280b54587ba34c4a5b610790900f6"
+        }
+      ]
+    },
+    {
+      "name": "androidRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-blur.aar",
+          "url": "coui-blur-android-1.2.0-SNAPSHOT.aar",
+          "size": 239907,
+          "sha512": "079b77dd2d70d4fe6bc7cd3b95d35b6e8e171276b2e7aa33cf9ee0ee081286ca1a6aa8dcb1e5125e82570e06a99408552d8a0a2dfabf89d9c488b018323747c8",
+          "sha256": "e74eef746a3dccea9e2d1d401185cce9a7e79f1ba51352574d157e7c25de503b",
+          "sha1": "1b08f1a98d0f7d4b8f70a4c0cec00a5ce3c71853",
+          "md5": "3ed280b54587ba34c4a5b610790900f6"
+        }
+      ]
+    },
+    {
+      "name": "androidSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "files": [
+        {
+          "name": "coui-blur-android-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-blur-android-1.2.0-SNAPSHOT-sources.jar",
+          "size": 89343,
+          "sha512": "755858327e67ed3a9ecbe849f6052746e5dc291f3c924c656d28fde08c1447df1aea315f6bd44c0538dd60d351acd13b7668e15a60041180ec33a5e9f9bbac76",
+          "sha256": "18cacf11abb8dd95d1f8b2cdb930fccc7b37f70bc54eefe4c50edebdeb3dfee7",
+          "sha1": "843c3b60ead0d41dd002cfe8327e549c4573b2a0",
+          "md5": "d4b24e2e3e801bed860981f1ab52b297"
+        }
+      ]
+    }
+  ]
+}
