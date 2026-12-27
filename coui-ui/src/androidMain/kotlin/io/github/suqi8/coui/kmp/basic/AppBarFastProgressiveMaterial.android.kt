@@ -54,7 +54,9 @@ private const val SINGLE_PASS_PROGRESSIVE_RAMP_SHADER = """
         float faded = rs > 0.0 ? pow(rs, in_curve) : 0.0;
         float w = 1.0 - faded;
         if (w <= 0.001) return half4(0.0);
-        return half4(child.eval(xy).rgb, 1.0) * half(w);
+        half4 src = child.eval(xy);
+        if (src.a <= 0.001) return half4(0.0);
+        return src * half(w);
     }
 """
 
