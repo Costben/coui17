@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -642,10 +643,15 @@ private fun BottomFloatingNavigationBarCapsule(
     val barHeight = BottomFloatingNavigationBarDefaults.BarHeight
     val cornerRadius = BottomFloatingNavigationBarDefaults.CornerRadius
     val squircleEnabled = isSquircleEnabled()
+    val useFastCapsuleShape = supportsFastMetaBallGlass()
     // A full-radius bar follows the system capsule curve; a smaller explicit radius keeps the Lp
     // squircle. See CapsuleOutlineShape.
-    val shape = remember(cornerRadius, squircleEnabled) {
-        CapsuleOutlineShape(cornerRadius = cornerRadius, squircleEnabled = squircleEnabled)
+    val shape = remember(cornerRadius, squircleEnabled, useFastCapsuleShape) {
+        if (useFastCapsuleShape) {
+            RoundedCornerShape(cornerRadius)
+        } else {
+            CapsuleOutlineShape(cornerRadius = cornerRadius, squircleEnabled = squircleEnabled)
+        }
     }
     val touchState = rememberCOUITouchMotionState()
     val isDark = COUITheme.colorScheme.background.luminance() < 0.5f
@@ -712,7 +718,7 @@ private fun BottomFloatingNavigationBarCapsule(
                             },
                     )
                 } else {
-                    MetaBallSurface(
+                    MetaBallSurfaceAnimated(
                         particles = if (capsuleWidthPx > 0) {
                             listOf(
                                 MetaBallParticle(
@@ -747,6 +753,8 @@ private fun BottomFloatingNavigationBarCapsule(
                         rimBottomScale = BottomFloatingNavigationBarDefaults.rimBottomScale(isDark),
                         bottomGlowColor = if (isBlurEnabled()) BottomFloatingNavigationBarDefaults.CausticColor else null,
                         continuousCurve = true,
+                        isAnimating = abs(touchState.translation.x) > 0.1f || abs(touchState.translation.y) > 0.1f ||
+                            abs(touchState.scaleX - 1f) > 0.001f || abs(touchState.scaleY - 1f) > 0.001f,
                     )
                 }
                 FloatingCapsuleRow(
@@ -792,8 +800,13 @@ private fun BottomFloatingNavigationBarMeltBall(
     val barHeight = BottomFloatingNavigationBarDefaults.BarHeight
     val cornerRadius = BottomFloatingNavigationBarDefaults.CornerRadius
     val squircleEnabled = isSquircleEnabled()
-    val shape = remember(cornerRadius, squircleEnabled) {
-        CapsuleOutlineShape(cornerRadius = cornerRadius, squircleEnabled = squircleEnabled)
+    val useFastCapsuleShape = supportsFastMetaBallGlass()
+    val shape = remember(cornerRadius, squircleEnabled, useFastCapsuleShape) {
+        if (useFastCapsuleShape) {
+            RoundedCornerShape(cornerRadius)
+        } else {
+            CapsuleOutlineShape(cornerRadius = cornerRadius, squircleEnabled = squircleEnabled)
+        }
     }
     val expansionSize = BottomFloatingNavigationBarDefaults.ExpansionSize
     val sideSpacing = BottomFloatingNavigationBarDefaults.SideSpacing
@@ -924,7 +937,7 @@ private fun BottomFloatingNavigationBarMeltBall(
                         modifier = Modifier.matchParentSize(),
                     )
                 } else {
-                    MetaBallSurface(
+                    MetaBallSurfaceAnimated(
                         particles = buildList {
                             if (capsuleWidthPx > 0) {
                                 add(
@@ -981,6 +994,11 @@ private fun BottomFloatingNavigationBarMeltBall(
                         rimBottomScale = BottomFloatingNavigationBarDefaults.rimBottomScale(isDark),
                         bottomGlowColor = if (isBlurEnabled()) BottomFloatingNavigationBarDefaults.CausticColor else null,
                         continuousCurve = true,
+                        isAnimating = (if (expanded) abs(progress - 1f) >= 0.002f else abs(progress) >= 0.002f) ||
+                            abs(menuTouchState.translation.x) > 0.1f || abs(menuTouchState.translation.y) > 0.1f ||
+                            abs(menuTouchState.scaleX - 1f) > 0.001f || abs(menuTouchState.scaleY - 1f) > 0.001f ||
+                            abs(expansionTouchState.translation.x) > 0.1f || abs(expansionTouchState.translation.y) > 0.1f ||
+                            abs(expansionTouchState.scaleX - 1f) > 0.001f || abs(expansionTouchState.scaleY - 1f) > 0.001f,
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {

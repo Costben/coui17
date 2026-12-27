@@ -783,6 +783,14 @@ internal fun AppBarMaterial(
                     alphaMidFraction = materialRamp.alphaMidFraction,
                     paintRamp = false,
                 )
+            } else if (supportsFastProgressiveAppBarMaterial()) {
+                FastProgressiveAppBarMaterial(
+                    backdrop = backdrop,
+                    scrollFraction = scrollFraction,
+                    materialRamp = materialRamp,
+                    brush = null,
+                    modifier = Modifier.fillMaxSize(),
+                )
             } else {
                 Box(
                     modifier = Modifier
@@ -838,54 +846,62 @@ internal fun AppBarMaterial(
             alphaMidFraction = materialRamp.alphaMidFraction,
             paintRamp = true,
         )
-        return
-    }
-    val effect =
-        if (!blurEnabled) {
-            Modifier.background(containerColor)
-        } else if (backdrop == null || fastGlass) {
-            Modifier.background(requireNotNull(brush))
-        } else {
-            Modifier.progressiveTextureBlur(
-                backdrop = backdrop,
-                shape = RectangleShape,
-                // `AppBarBlurParams.startBlurRadius` is an HWUI radius; the engine derives its sigma
-                // as 0.45 x the radius it is given, so the platform's value is converted first.
-                blurRadius = with(density) {
-                    appBarEngineBlurRadiusPx(AppBarGlassDefaults.GradientBlurRadiusPx).toDp().value
-                },
-                gradient = ProgressiveBlur.Top.copy(
-                    startFraction = materialRamp.blurStartFraction.coerceIn(0f, 0.95f),
-                    endFraction = 1f,
-                    curve = materialRamp.blurCurve,
-                ),
-                colors = BlurDefaults.blurColors(),
-            ).background(requireNotNull(brush))
-        }
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .then(if (recordTo != null) Modifier.layerBackdrop(recordTo) else Modifier)
-            .drawWithContent {
-                // Keep the blur node attached and its RenderEffects warm at scrollFraction == 0,
-                // while skipping the offscreen progressive-blur draw work when completely invisible.
-                // Evaluated before graphicsLayer so scrollFraction changes always invalidate an
-                // enclosing LayerBackdrop recorder as well.
-                if (scrollFraction() > 0.001f) {
-                    drawContent()
+    } else if (recordTo == null && blurEnabled && !fastGlass && backdrop != null && brush != null && supportsFastProgressiveAppBarMaterial()) {
+        FastProgressiveAppBarMaterial(
+            backdrop = backdrop,
+            scrollFraction = scrollFraction,
+            materialRamp = materialRamp,
+            brush = brush,
+            modifier = modifier.fillMaxSize(),
+        )
+    } else {
+        val effect =
+            if (!blurEnabled) {
+                Modifier.background(containerColor)
+            } else if (backdrop == null || fastGlass) {
+                Modifier.background(requireNotNull(brush))
+            } else {
+                Modifier.progressiveTextureBlur(
+                    backdrop = backdrop,
+                    shape = RectangleShape,
+                    // `AppBarBlurParams.startBlurRadius` is an HWUI radius; the engine derives its sigma
+                    // as 0.45 x the radius it is given, so the platform's value is converted first.
+                    blurRadius = with(density) {
+                        appBarEngineBlurRadiusPx(AppBarGlassDefaults.GradientBlurRadiusPx).toDp().value
+                    },
+                    gradient = ProgressiveBlur.Top.copy(
+                        startFraction = materialRamp.blurStartFraction.coerceIn(0f, 0.95f),
+                        endFraction = 1f,
+                        curve = materialRamp.blurCurve,
+                    ),
+                    colors = BlurDefaults.blurColors(),
+                ).background(requireNotNull(brush))
+            }
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .then(if (recordTo != null) Modifier.layerBackdrop(recordTo) else Modifier)
+                .drawWithContent {
+                    // Keep the blur node attached and its RenderEffects warm at scrollFraction == 0,
+                    // while skipping the offscreen progressive-blur draw work when completely invisible.
+                    // Evaluated before graphicsLayer so scrollFraction changes always invalidate an
+                    // enclosing LayerBackdrop recorder as well.
+                    if (scrollFraction() > 0.001f) {
+                        drawContent()
+                    }
                 }
-            }
-            .graphicsLayer {
-                alpha = scrollFraction().coerceIn(0f, 1f)
-                // The alpha must be grouped, the way the native overlay's View.setAlpha is. The
-                // blur draws through its own child layers, and a modulated alpha only scales this
-                // node's direct draws, so it never reached them: any alpha above 0 painted the
-                // material at full strength and the 30dp fade-in was a one-frame pop. The offscreen
-                // buffer only exists while the material is translucent.
-                compositingStrategy = CompositingStrategy.Auto
-            }
-            .then(effect),
-    )
+                .graphicsLayer {
+                    alpha = scrollFraction().coerceIn(0f, 1f)
+                    // The alpha must be grouped, the way the native overlay's View.setAlpha is. The
+                    // blur draws through its own child layers, and a modulated alpha only scales this
+                    // node's direct draws, so it never reached them: any alpha above 0 painted the
+                    // material at full strength and the 30dp fade-in was a one-frame pop. The offscreen
+                    // buffer only exists while the material is translucent.
+                    compositingStrategy = CompositingStrategy.Auto
+                }
+                .then(effect),
+        )
+    }
 }
 
 /**

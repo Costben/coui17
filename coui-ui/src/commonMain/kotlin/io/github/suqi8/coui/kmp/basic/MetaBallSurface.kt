@@ -262,6 +262,47 @@ internal fun MetaBallSurface(
     )
 }
 
+@Composable
+internal fun MetaBallSurfaceAnimated(
+    particles: List<MetaBallParticle>,
+    blurColors: List<BlendColorEntry>?,
+    isAnimating: Boolean,
+    modifier: Modifier = Modifier,
+    color: Color = COUITheme.colorScheme.bar,
+    backdrop: Backdrop? = LocalBackdrop.current,
+    blurRadius: Float = GlassDefaults.BlurRadius,
+    containerAlpha: Float = GlassDefaults.ContainerAlpha,
+    extension: Dp = MetaBallDefaults.Extension,
+    extensionFactorX: Float = MetaBallDefaults.EXTENSION_FACTOR_X,
+    extensionFactorY: Float = MetaBallDefaults.EXTENSION_FACTOR_Y,
+    rimColor: Color? = Color.White.copy(alpha = 0.55f),
+    rimBlur: Dp = MetaBallDefaults.RimBlur,
+    rimBottomScale: Float = 0f,
+    bottomGlowColor: Color? = null,
+    continuousCurve: Boolean = false,
+) {
+    MetaBallSurfaceImpl(
+        particles = particles,
+        blurColors = blurColors,
+        modifier = modifier,
+        color = color,
+        backdrop = backdrop,
+        blurRadius = blurRadius,
+        containerAlpha = containerAlpha,
+        extension = extension,
+        extensionFactorX = extensionFactorX,
+        extensionFactorY = extensionFactorY,
+        rimColor = rimColor,
+        rimBlur = rimBlur,
+        rimBottomScale = rimBottomScale,
+        rimLineWidth = META_BALL_RIM_LINE_WIDTH,
+        rimLineAngle = 0f,
+        bottomGlowColor = bottomGlowColor,
+        continuousCurve = continuousCurve,
+        isAnimating = isAnimating,
+    )
+}
+
 /**
  * [MetaBallSurface] for a caller whose own material strokes the merged outline with a preset other
  * than the bottom bar's `TYPE_FRAMEWORK_CAPSULE_3`.
@@ -362,14 +403,65 @@ private fun MetaBallSurfaceImpl(
     conicCornerWeight: Float = 0f,
     squircleCornerWeight: Float = 0f,
     particleColors: List<Color?>? = null,
+    isAnimating: Boolean = false,
     content: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val runsShader = isRuntimeShaderSupported()
     val shader = rememberMetaBallShader(runsShader)
     val glass = backdrop != null && shader != null && isBlurEnabled()
+    val drawRim = rimColor != null && rimColor.alpha > 0f
+    val useFastGlass = glass &&
+        supportsFastMetaBallGlass() &&
+        blurColors != null &&
+        drawRim &&
+        edgeStyle == GradientStrokeStyle.EDGE_STYLE_0 &&
+        !plainRim &&
+        rimLineAngle == 0f &&
+        conicCornerWeight == 0f &&
+        squircleCornerWeight == 0f &&
+        continuousCurve &&
+        particleColors == null
     val pathCaches = remember { List(META_BALL_MAX_PARTICLES) { SegmentCapsulePathCache() } }
 
     Box(modifier = modifier) {
+        if (useFastGlass) {
+            MetaBallFixedPadPaintArea(
+                particles = particles,
+                extension = extension,
+                extensionFactorX = extensionFactorX,
+                extensionFactorY = extensionFactorY,
+                modifier = Modifier.matchParentSize(),
+            ) { paintedParticles ->
+                if (bottomGlowColor != null) {
+                    MaterialCausticShadow(
+                        particles = paintedParticles.map {
+                            CausticShadowParticle(
+                                it,
+                                if (it.width == it.height) CausticShadowProfile.Accessory else CausticShadowProfile.Bar,
+                            )
+                        },
+                        color = bottomGlowColor,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
+                FastMetaBallGlass(
+                    particles = paintedParticles,
+                    isAnimating = isAnimating,
+                    backdrop = requireNotNull(backdrop),
+                    blurRadius = blurRadius,
+                    blurColors = requireNotNull(blurColors),
+                    rimColor = requireNotNull(rimColor),
+                    rimLineWidth = rimLineWidth,
+                    rimBottomScale = rimBottomScale,
+                    extension = extension,
+                    factorX = extensionFactorX,
+                    factorY = extensionFactorY,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+            content?.invoke(this)
+            return@Box
+        }
         // Both the blur mask and the native material nodes need drawing room outside the resting
         // bar. Reserve paint space without changing the measured size or the caller's coordinates.
         MetaBallPaintArea(
@@ -391,7 +483,6 @@ private fun MetaBallSurfaceImpl(
                     modifier = Modifier.matchParentSize(),
                 )
             }
-            val drawRim = rimColor != null && rimColor.alpha > 0f
             if (glass) {
                 val glassTint = if (blurColors == null) color.copy(alpha = containerAlpha) else Color.Transparent
                 val fusedEdgeMask = drawRim || glassTint.alpha > 0f
@@ -504,6 +595,38 @@ private fun MetaBallSurfaceImpl(
             }
         }
         content?.invoke(this)
+    }
+}
+
+/**
+ * Fixed-padding variant of [MetaBallPaintArea] for [FastMetaBallGlass]: avoids changing the
+ * offscreen blur/edge layer dimensions on every frame while accessories expand or bounce,
+ * eliminating per-frame RenderTarget reallocation.
+ */
+@Composable
+private fun MetaBallFixedPadPaintArea(
+    particles: List<MetaBallParticle>,
+    extension: Dp,
+    extensionFactorX: Float,
+    extensionFactorY: Float,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.(List<MetaBallParticle>) -> Unit,
+) {
+    val density = LocalDensity.current
+    val padXDp = (extension.value * extensionFactorX + 6f).dp
+    val padYDp = (extension.value * extensionFactorY + 6f).dp
+    val padXPx = with(density) { padXDp.roundToPx() }
+    val padYPx = with(density) { padYDp.roundToPx() }
+    val placedPadXDp = with(density) { padXPx.toDp() }
+    val placedPadYDp = with(density) { padYPx.toDp() }
+    val shifted = particles.map { it.copy(centerX = it.centerX + placedPadXDp, centerY = it.centerY + placedPadYDp) }
+    Layout(modifier = modifier, content = { Box { content(shifted) } }) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val targetW = (width + 2 * padXPx).coerceAtLeast(1)
+        val targetH = (height + 2 * padYPx).coerceAtLeast(1)
+        val paint = measurables.single().measure(Constraints.fixed(targetW, targetH))
+        layout(width, height) { paint.place(-padXPx, -padYPx) }
     }
 }
 

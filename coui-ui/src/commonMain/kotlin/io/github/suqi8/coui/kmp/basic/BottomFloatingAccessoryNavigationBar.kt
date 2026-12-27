@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,6 +50,7 @@ import io.github.suqi8.coui.kmp.blur.isBlurEnabled
 import io.github.suqi8.coui.kmp.squircle.isSquircleEnabled
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.COUIResponsiveUtils
+import kotlin.math.abs
 
 /**
  * A bottom floating navigation bar with an accessory view on each side.
@@ -131,8 +133,13 @@ fun BottomFloatingAccessoryNavigationBar(
     val sideSpacing = BottomFloatingAccessoryNavigationBarDefaults.SideSpacing
     val cornerRadius = BottomFloatingNavigationBarDefaults.CornerRadius
     val squircleEnabled = isSquircleEnabled()
-    val shape = remember(cornerRadius, squircleEnabled) {
-        CapsuleOutlineShape(cornerRadius = cornerRadius, squircleEnabled = squircleEnabled)
+    val useFastCapsuleShape = supportsFastMetaBallGlass()
+    val shape = remember(cornerRadius, squircleEnabled, useFastCapsuleShape) {
+        if (useFastCapsuleShape) {
+            RoundedCornerShape(cornerRadius)
+        } else {
+            CapsuleOutlineShape(cornerRadius = cornerRadius, squircleEnabled = squircleEnabled)
+        }
     }
     // The rim's weight is a property of the theme, the way `rememberGlassHighlight` picks its
     // stroke: a white bloom reads much stronger over the dark bar colour than over the light one.
@@ -190,6 +197,27 @@ fun BottomFloatingAccessoryNavigationBar(
             }
             val startAlpha = accessoryAlpha(accessorySize / 2 + startTuck, startExpansion, startTouchState)
             val endAlpha = accessoryAlpha(barWidth - accessorySize / 2 - endTuck, endExpansion, endTouchState)
+            val startSettled = if (startAccessory == null) {
+                true
+            } else if (startAccessoryActive) {
+                abs(startExpansion.tuck) < 0.002f && abs(startExpansion.scale - 1f) < 0.002f
+            } else {
+                abs(startExpansion.tuck - 1f) < 0.002f
+            }
+            val endSettled = if (endAccessory == null) {
+                true
+            } else if (endAccessoryActive) {
+                abs(endExpansion.tuck) < 0.002f && abs(endExpansion.scale - 1f) < 0.002f
+            } else {
+                abs(endExpansion.tuck - 1f) < 0.002f
+            }
+            val isMetaBallAnimating = !startSettled || !endSettled ||
+                abs(menuTouchState.translation.x) > 0.1f || abs(menuTouchState.translation.y) > 0.1f ||
+                abs(menuTouchState.scaleX - 1f) > 0.001f || abs(menuTouchState.scaleY - 1f) > 0.001f ||
+                abs(startTouchState?.translation?.x ?: 0f) > 0.1f || abs(startTouchState?.translation?.y ?: 0f) > 0.1f ||
+                abs((startTouchState?.scaleX ?: 1f) - 1f) > 0.001f ||
+                abs(endTouchState?.translation?.x ?: 0f) > 0.1f || abs(endTouchState?.translation?.y ?: 0f) > 0.1f ||
+                abs((endTouchState?.scaleX ?: 1f) - 1f) > 0.001f
 
             // The blob and the row share this box, so the particles below are expressed in the
             // capsule's own coordinates, and the whole group is centred in the bar's box, as
@@ -381,7 +409,7 @@ fun BottomFloatingAccessoryNavigationBar(
                         }
                     }
                 } else {
-                    MetaBallSurface(
+                    MetaBallSurfaceAnimated(
                         particles = buildList {
                             if (capsuleWidthPx > 0) {
                                 add(
@@ -396,7 +424,7 @@ fun BottomFloatingAccessoryNavigationBar(
                                     ),
                                 )
                             }
-                            if (barWidthPx > 0 && startAccessory != null) {
+                            if (barWidthPx > 0 && startAccessory != null && startExpansion.tuck < 0.999f) {
                                 add(
                                     MetaBallParticle(
                                         centerX = accessorySize / 2 + startTuck + with(density) { startTouchState?.translation?.x?.toDp() ?: 0.dp },
@@ -409,7 +437,7 @@ fun BottomFloatingAccessoryNavigationBar(
                                     ),
                                 )
                             }
-                            if (barWidthPx > 0 && endAccessory != null) {
+                            if (barWidthPx > 0 && endAccessory != null && endExpansion.tuck < 0.999f) {
                                 add(
                                     MetaBallParticle(
                                         centerX = barWidth - accessorySize / 2 - endTuck + with(density) { endTouchState?.translation?.x?.toDp() ?: 0.dp },
@@ -441,6 +469,7 @@ fun BottomFloatingAccessoryNavigationBar(
                         bottomGlowColor = if (isBlurEnabled()) Color.White.copy(alpha = 66f / 255f) else null,
                         rimBottomScale = BottomFloatingNavigationBarDefaults.rimBottomScale(isDark),
                         continuousCurve = true,
+                        isAnimating = isMetaBallAnimating,
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -572,8 +601,13 @@ private fun BottomFloatingAccessoryNavigationBarCapsule(
 ) {
     val cornerRadius = BottomFloatingNavigationBarDefaults.CornerRadius
     val squircleEnabled = isSquircleEnabled()
-    val shape = remember(cornerRadius, squircleEnabled) {
-        CapsuleOutlineShape(cornerRadius = cornerRadius, squircleEnabled = squircleEnabled)
+    val useFastCapsuleShape = supportsFastMetaBallGlass()
+    val shape = remember(cornerRadius, squircleEnabled, useFastCapsuleShape) {
+        if (useFastCapsuleShape) {
+            RoundedCornerShape(cornerRadius)
+        } else {
+            CapsuleOutlineShape(cornerRadius = cornerRadius, squircleEnabled = squircleEnabled)
+        }
     }
     val touchState = rememberCOUITouchMotionState()
     val isDark = COUITheme.colorScheme.background.luminance() < 0.5f
@@ -614,7 +648,7 @@ private fun BottomFloatingAccessoryNavigationBarCapsule(
                         },
                     )
                 } else {
-                    MetaBallSurface(
+                    MetaBallSurfaceAnimated(
                         particles = if (capsuleWidthPx > 0) {
                             listOf(
                                 MetaBallParticle(
@@ -649,6 +683,8 @@ private fun BottomFloatingAccessoryNavigationBarCapsule(
                         rimBottomScale = BottomFloatingNavigationBarDefaults.rimBottomScale(isDark),
                         bottomGlowColor = if (isBlurEnabled()) BottomFloatingNavigationBarDefaults.CausticColor else null,
                         continuousCurve = true,
+                        isAnimating = abs(touchState.translation.x) > 0.1f || abs(touchState.translation.y) > 0.1f ||
+                            abs(touchState.scaleX - 1f) > 0.001f || abs(touchState.scaleY - 1f) > 0.001f,
                     )
                 }
                 FloatingCapsuleRow(
@@ -864,7 +900,7 @@ fun BottomFloatingAccessoryBall(
                     },
             )
         } else {
-            MetaBallSurface(
+            MetaBallSurfaceAnimated(
                 particles = listOf(
                     MetaBallParticle(
                         centerX = size / 2 + with(density) { touchState.translation.x.toDp() },
@@ -890,6 +926,8 @@ fun BottomFloatingAccessoryBall(
                 bottomGlowColor = if (isBlurEnabled()) Color.White.copy(alpha = 66f / 255f) else null,
                 rimBottomScale = BottomFloatingNavigationBarDefaults.rimBottomScale(isDark),
                 continuousCurve = true,
+                isAnimating = abs(touchState.translation.x) > 0.1f || abs(touchState.translation.y) > 0.1f ||
+                    abs(touchState.scaleX - 1f) > 0.001f || abs(touchState.scaleY - 1f) > 0.001f,
             )
         }
 

@@ -59,6 +59,7 @@ import io.github.suqi8.coui.kmp.blur.internal.progressiveSharpBandBounds
 import io.github.suqi8.coui.kmp.blur.internal.progressiveSharpLoopRadius
 import io.github.suqi8.coui.kmp.blur.internal.recordLayer
 import io.github.suqi8.coui.kmp.blur.internal.runtimeShaderEffect
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -186,11 +187,15 @@ private class DrawBackdropElement(
         val wasActive = node.isEffectivelyEnabled
         val wasNeedsOffscreen = node.needsOffscreenLayer
         val gradientCleared = node.progressiveGradient != null && progressiveGradient == null
+        val backdropChanged = node.backdrop != backdrop || node.layerBlock != layerBlock
         node.backdrop = backdrop
         node.updateShape(shape)
         node.effects = effects
         node.highlight = highlight
         node.layerBlock = layerBlock
+        if (backdropChanged) {
+            node.resetRelativePositionCache()
+        }
         node.onDrawBehind = onDrawBehind
         node.onDrawBackdrop = onDrawBackdrop
         node.onDrawSurface = onDrawSurface
@@ -428,6 +433,19 @@ private class DrawBackdropNode(
     }
 
     private var layoutCoordinates: LayoutCoordinates? by mutableStateOf(null, neverEqualPolicy())
+    private var lastSourceLayer: LayerBackdrop? = null
+    private var lastRelativeTopLeft: Offset = Offset.Unspecified
+    private var lastRelativeBottomRight: Offset = Offset.Unspecified
+    private var lastConsumerSize: IntSize = IntSize.Zero
+    private var lastSourceSize: IntSize = IntSize.Zero
+
+    fun resetRelativePositionCache() {
+        lastSourceLayer = null
+        lastRelativeTopLeft = Offset.Unspecified
+        lastRelativeBottomRight = Offset.Unspecified
+        lastConsumerSize = IntSize.Zero
+        lastSourceSize = IntSize.Zero
+    }
 
     private fun DrawScope.recordBackdrop(target: LevelTarget, inverseInRecord: Boolean) {
         val currentPadding = target.padding
@@ -823,14 +841,60 @@ private class DrawBackdropNode(
         onDrawFront?.invoke(this)
     }
 
+    @OptIn(InternalCouiBlurApi::class)
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         if (coordinates.isAttached) {
             if (backdrop.isCoordinatesDependent) {
+                val layer = if (!backdrop.isLayeredBackdrop()) backdrop.unwrapLayerBackdrop() else null
+                val srcCoords = layer?.layerCoordinates?.takeIf { it.isAttached }
+                if (layer != null && srcCoords != null && layerBlock == null && layoutCoordinates === coordinates) {
+                    val consumerSize = coordinates.size
+                    val srcSize = srcCoords.size
+                    val relTopLeft = try {
+                        srcCoords.localPositionOf(coordinates, Offset.Zero)
+                    } catch (_: Exception) {
+                        Offset.Unspecified
+                    }
+                    val relBottomRight = if (relTopLeft.isSpecified) {
+                        try {
+                            srcCoords.localPositionOf(
+                                coordinates,
+                                Offset(consumerSize.width.toFloat(), consumerSize.height.toFloat()),
+                            )
+                        } catch (_: Exception) {
+                            Offset.Unspecified
+                        }
+                    } else {
+                        Offset.Unspecified
+                    }
+                    if (relTopLeft.isSpecified &&
+                        relBottomRight.isSpecified &&
+                        lastSourceLayer === layer &&
+                        lastConsumerSize == consumerSize &&
+                        lastSourceSize == srcSize &&
+                        lastRelativeTopLeft.isSpecified &&
+                        lastRelativeBottomRight.isSpecified &&
+                        abs(relTopLeft.x - lastRelativeTopLeft.x) < 0.05f &&
+                        abs(relTopLeft.y - lastRelativeTopLeft.y) < 0.05f &&
+                        abs(relBottomRight.x - lastRelativeBottomRight.x) < 0.05f &&
+                        abs(relBottomRight.y - lastRelativeBottomRight.y) < 0.05f
+                    ) {
+                        return
+                    }
+                    lastSourceLayer = layer
+                    lastRelativeTopLeft = relTopLeft
+                    lastRelativeBottomRight = relBottomRight
+                    lastConsumerSize = consumerSize
+                    lastSourceSize = srcSize
+                } else {
+                    resetRelativePositionCache()
+                }
                 layoutCoordinates = coordinates
             } else {
                 if (layoutCoordinates != null) {
                     layoutCoordinates = null
                 }
+                resetRelativePositionCache()
             }
         }
     }
@@ -1273,5 +1337,6 @@ private class DrawBackdropNode(
         syncBackdropRegistration(active = false)
         releaseGraphicsLayers()
         layoutCoordinates = null
+        resetRelativePositionCache()
     }
 }
