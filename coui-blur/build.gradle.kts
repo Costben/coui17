@@ -16,6 +16,12 @@ couiPublication {
     description.set("Blur effect library for COUI")
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(
+        rootProject.layout.projectDirectory.file("compose_stability.conf"),
+    )
+}
+
 kotlin {
     withSourcesJar(true)
 
