@@ -22,7 +22,7 @@
 | 必看文件 | 要查清楚的关键内容 |
 | :-- | :-- |
 | [实现规范](./specification.md) | §一 系统控件标准映射表、§二 三档密度作用域、§三 Backdrop 接线、§四 `Overlay*` / `Window*` 浮层宿主、§五 反相色槽层级、§六 标准页模板、§七 圆角族与六色功能图标、§八 真机校验标准 |
-| [踩坑记录](../pitfalls.md) | 顶栏渐隐带 `extraHeight` 裁剪、`scrollFraction` 默认回退 `1f` 导致顶部常驻阴影、自采样反馈环、`BottomFloatingNavigationBar` 底边距叠加等真实踩坑 |
+| [踩坑记录](../../pitfalls.md) | 顶栏渐隐带 `extraHeight` 裁剪、`scrollFraction` 默认回退 `1f` 导致顶部常驻阴影、自采样反馈环、`BottomFloatingNavigationBar` 底边距叠加等真实踩坑 |
 | [模糊效果](./blur.md) | `LocalBlurEnabled`、`isBlurEnabled()`、`rememberLayerBackdrop { drawRect(pageColor); drawContent() }` 铺底防色块 |
 | `Card.kt` / `Component.kt` | 独立卡片（`CornerRadius = 17.dp`, `Weight = 3.0f`）与偏好分组卡片（`GroupCornerRadius = 24.dp`, `GroupWeight = 2.5f`）的区别；`BasicComponent` + `CardListPosition` 自动绘制缩进分割线机制 |
 | `HighlightedIconButton.kt` / `TopAppBar.kt` | 顶栏圆钮（40dp 正圆玻璃 + 高光描边）与 `Modifier.couiTopAppBarActionItem()`、`TopAppBarDefaults.ActionMenuItemSpacing` |
