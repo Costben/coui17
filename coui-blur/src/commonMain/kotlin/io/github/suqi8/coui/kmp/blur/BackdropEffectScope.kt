@@ -246,6 +246,11 @@ internal abstract class BackdropEffectScopeImpl :
     internal var blurBlendExpHi: Int = 0
     internal var blurBlendFactor: Float = 0f
 
+    // Persist across frames so static 20dp/25dp radii stay on a single sharper downscale tier
+    // instead of paying permanent cross-fade double blur; cleared only in reset().
+    internal var initialBlurSigma: Float = Float.NaN
+    internal var blurRadiusAnimated: Boolean = false
+
     override fun obtainRuntimeShader(key: String, string: String): RuntimeShader = runtimeShaderCache.obtainRuntimeShader(key, string)
 
     fun update(scope: DrawScope): Boolean {
@@ -363,6 +368,8 @@ internal abstract class BackdropEffectScopeImpl :
         blurBlendExpLo = 0
         blurBlendExpHi = 0
         blurBlendFactor = 0f
+        initialBlurSigma = Float.NaN
+        blurRadiusAnimated = false
     }
 }
 

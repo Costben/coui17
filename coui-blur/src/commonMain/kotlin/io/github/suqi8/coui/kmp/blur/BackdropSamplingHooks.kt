@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.suqi8.coui.kmp.blur
 
+import androidx.compose.ui.layout.LayoutCoordinates
+
 /**
  * A [Backdrop] decorator that composites over [upstreamBackdrop] (for example, adding a surface
  * veil inside each consumer's local sampling pass without allocating a nested [LayerBackdrop]) and
@@ -10,6 +12,38 @@ package io.github.suqi8.coui.kmp.blur
 @InternalCouiBlurApi
 interface DelegatingBackdrop : Backdrop {
     val upstreamBackdrop: Backdrop
+}
+
+/**
+ * A [Backdrop] that can serve a pre-filtered 0.5x source layer for a given consumer region.
+ */
+@InternalCouiBlurApi
+interface PreDownscaledBackdrop : Backdrop {
+    fun hasHalfResSourceFor(
+        coordinates: LayoutCoordinates?,
+        consumerHeightPx: Float,
+    ): Boolean
+}
+
+/**
+ * Returns whether this backdrop (or any delegate target in its chain) already provides a
+ * pre-filtered 0.5x source for [coordinates] and [consumerHeightPx].
+ */
+@InternalCouiBlurApi
+fun Backdrop.isPreDownscaledHalfResFor(
+    coordinates: LayoutCoordinates?,
+    consumerHeightPx: Float,
+): Boolean {
+    var current: Backdrop? = this
+    var hops = 0
+    while (current != null && hops < 16) {
+        if (current is PreDownscaledBackdrop) {
+            return current.hasHalfResSourceFor(coordinates, consumerHeightPx)
+        }
+        current = (current as? DelegatingBackdrop)?.upstreamBackdrop
+        hops++
+    }
+    return false
 }
 
 /**

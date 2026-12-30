@@ -28,6 +28,8 @@ private class LayeredBackdrop(
     override val upstreamBackdrop: LayerBackdrop,
 ) : DelegatingBackdrop {
 
+    internal val parentBackdrop: Backdrop get() = parent
+
     override val isCoordinatesDependent: Boolean
         get() = parent.isCoordinatesDependent || upstreamBackdrop.isCoordinatesDependent
 
@@ -84,3 +86,27 @@ fun rememberLayeredBackdrop(
  */
 @InternalCouiBlurApi
 fun Backdrop.isLayeredBackdrop(): Boolean = this is LayeredBackdrop
+
+@InternalCouiBlurApi
+internal fun Backdrop.containsLayeredBackdrop(): Boolean {
+    var current: Backdrop? = this
+    var hops = 0
+    while (current != null && hops < 16) {
+        if (current is LayeredBackdrop) return true
+        current = (current as? DelegatingBackdrop)?.upstreamBackdrop
+        hops++
+    }
+    return false
+}
+
+@InternalCouiBlurApi
+internal fun Backdrop.unwrapSecondaryLayerBackdrop(): LayerBackdrop? {
+    var current: Backdrop? = this
+    var hops = 0
+    while (current != null && hops < 16) {
+        if (current is LayeredBackdrop) return current.parentBackdrop.unwrapLayerBackdrop()
+        current = (current as? DelegatingBackdrop)?.upstreamBackdrop
+        hops++
+    }
+    return null
+}

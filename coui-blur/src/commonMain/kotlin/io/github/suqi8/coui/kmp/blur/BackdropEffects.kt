@@ -20,6 +20,7 @@ import io.github.suqi8.coui.kmp.blur.internal.createBlurEffect
 import io.github.suqi8.coui.kmp.blur.internal.createProgressiveBlurEffect
 import io.github.suqi8.coui.kmp.blur.internal.downScaleExpFor
 import io.github.suqi8.coui.kmp.blur.internal.progressiveStackDownScaleExp
+import kotlin.math.abs
 import io.github.suqi8.coui.kmp.blur.internal.runtimeShaderEffect as createRuntimeShaderEffect
 
 /** Maximum number of blend layers supported by [blendColors]. Extra entries are dropped. */
@@ -49,16 +50,30 @@ fun BackdropEffectScope.blur(radiusX: Float, radiusY: Float = radiusX) {
     val sigmaX = radiusX * BLUR_RADIUS_TO_SIGMA
     val sigmaY = radiusY * BLUR_RADIUS_TO_SIGMA
 
-    // Pick the downscale exponent: forced for the cross-fade lo/hi passes, otherwise the adaptive
-    // choice — which also records the transition-band bracket for the node to read and cross-fade.
+    // Pick the downscale exponent: forced for the cross-fade lo/hi passes, otherwise keep static
+    // radii on a single sharper tier and only enable cross-fade blending once the radius animates.
+    val maxSigma = maxOf(sigmaX, sigmaY)
     val exp = if (scope.forcedDownscaleExp >= 0) {
         scope.forcedDownscaleExp
     } else {
-        val bracket = computeDownScaleBlend(maxOf(sigmaX, sigmaY))
-        scope.blurBlendExpLo = bracket.expLo
-        scope.blurBlendExpHi = bracket.expHi
-        scope.blurBlendFactor = bracket.blend
-        bracket.expLo
+        if (scope.initialBlurSigma.isNaN()) {
+            scope.initialBlurSigma = maxSigma
+        } else if (!scope.blurRadiusAnimated && abs(maxSigma - scope.initialBlurSigma) > 1e-3f) {
+            scope.blurRadiusAnimated = true
+        }
+        if (scope.blurRadiusAnimated) {
+            val bracket = computeDownScaleBlend(maxSigma)
+            scope.blurBlendExpLo = bracket.expLo
+            scope.blurBlendExpHi = bracket.expHi
+            scope.blurBlendFactor = bracket.blend
+            bracket.expLo
+        } else {
+            val singleExp = downScaleExpFor(maxSigma * maxSigma)
+            scope.blurBlendExpLo = singleExp
+            scope.blurBlendExpHi = singleExp
+            scope.blurBlendFactor = 0f
+            singleExp
+        }
     }
     val sf = 1 shl exp
 

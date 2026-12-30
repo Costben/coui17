@@ -141,20 +141,14 @@ data class BloomStroke(
         val shaderKey = if (dualPeak) "BloomStrokeDual" else "BloomStrokeSingle"
         val shaderSource = if (dualPeak) BLOOM_STROKE_SHADER_DUAL else BLOOM_STROKE_SHADER_SINGLE
         val shader = runtimeShaderCache.obtainRuntimeShader(shaderKey, shaderSource)
-        val halfW = sizePx.width * 0.5f
-        val halfH = sizePx.height * 0.5f
-        shader.setFloatUniform("halfView", halfW, halfH)
-        shader.setFloatUniform("halfViewFloor", floor(halfW), floor(halfH))
-        setCornerRadiiUniform(shader, shape)
-        shader.setFloatUniform("strokeWidth", strokeWidthPx)
-        val innerR = innerBlurRadius.toPx()
-        shader.setFloatUniform("innerBlurRadius", innerR)
-        shader.setFloatUniform("innerBlurRadiusSq", innerR * innerR)
-        shader.setFloatUniform("highlightAlpha", highlightAlpha)
-        shader.setColorUniform("strokeColor", color.copy(alpha = 1f))
-        shader.setFloatUniform("strokeAlphaMul", color.alpha)
-        applyLightUniforms(shader, "1", primaryLight, includeAxis = !dualPeak)
-        applyLightUniforms(shader, "2", secondaryLight, includeAxis = !dualPeak)
+        populateBloomStrokeUniforms(
+            style = this@BloomStroke,
+            shader = shader,
+            shape = shape,
+            cachedOutline = null,
+            strokeWidthPx = strokeWidthPx,
+            highlightAlpha = highlightAlpha,
+        )
         return shader.asComposeShader()
     }
 
@@ -332,13 +326,42 @@ internal fun applyLightUniforms(
 // `CIRCLE_BLEND_START`; this module does not depend on it).
 private const val CIRCLE_BLEND_START = 0.7853982f
 
+internal fun DrawScope.populateBloomStrokeUniforms(
+    style: BloomStroke,
+    shader: RuntimeShader,
+    shape: Shape,
+    cachedOutline: Outline?,
+    strokeWidthPx: Float,
+    highlightAlpha: Float,
+) {
+    val sizePx = size
+    val halfW = sizePx.width * 0.5f
+    val halfH = sizePx.height * 0.5f
+    shader.setFloatUniform("halfView", halfW, halfH)
+    shader.setFloatUniform("halfViewFloor", floor(halfW), floor(halfH))
+    setCornerRadiiUniform(shader, shape, cachedOutline)
+    shader.setFloatUniform("strokeWidth", strokeWidthPx)
+    val innerR = style.innerBlurRadius.toPx()
+    shader.setFloatUniform("innerBlurRadius", innerR)
+    shader.setFloatUniform("innerBlurRadiusSq", innerR * innerR)
+    shader.setFloatUniform("highlightAlpha", highlightAlpha)
+    shader.setColorUniform("strokeColor", style.color.copy(alpha = 1f))
+    shader.setFloatUniform("strokeAlphaMul", style.color.alpha)
+    applyLightUniforms(shader, "1", style.primaryLight, includeAxis = !style.dualPeak)
+    applyLightUniforms(shader, "2", style.secondaryLight, includeAxis = !style.dualPeak)
+}
+
 // Pack [TL, TR, BL, BR] into a vec4 uniform without a per-frame FloatArray allocation.
-internal fun DrawScope.setCornerRadiiUniform(shader: RuntimeShader, shape: Shape) {
+internal fun DrawScope.setCornerRadiiUniform(
+    shader: RuntimeShader,
+    shape: Shape,
+    cachedOutline: Outline? = null,
+) {
     val sizePx = size
     val maxRadius = sizePx.minDimension / 2f
     // A Generic outline is a path the shape built itself — the smooth corner. Anything else
     // (Rounded / Rectangle) is an arc, and the stroke has to fall back to n = 2.0 to stay on it.
-    val smoothCorner = shape.createOutline(sizePx, layoutDirection, this) is Outline.Generic
+    val smoothCorner = (cachedOutline ?: shape.createOutline(sizePx, layoutDirection, this)) is Outline.Generic
     val cornerShape = shape as? CornerBasedShape
     if (cornerShape == null) {
         shader.setFloatUniform("cornerExponent", if (smoothCorner) 2.5f else 2.0f)

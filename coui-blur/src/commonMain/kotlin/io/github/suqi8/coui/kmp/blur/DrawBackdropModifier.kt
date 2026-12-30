@@ -28,6 +28,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import io.github.suqi8.coui.kmp.blur.highlight.Highlight
+import io.github.suqi8.coui.kmp.blur.highlight.HighlightNodeCache
 import io.github.suqi8.coui.kmp.blur.highlight.drawHighlight
 import io.github.suqi8.coui.kmp.blur.internal.DOWNSAMPLE_2X_SHADER
 import io.github.suqi8.coui.kmp.blur.internal.DOWNSAMPLE_4X_SHADER
@@ -195,6 +198,7 @@ private class DrawBackdropElement(
         node.layerBlock = layerBlock
         if (backdropChanged) {
             node.resetRelativePositionCache()
+            node.invalidateImageCaches()
         }
         node.onDrawBehind = onDrawBehind
         node.onDrawBackdrop = onDrawBackdrop
@@ -317,6 +321,31 @@ private class DrawBackdropNode(
         /** First step downscale for cascade (backdrop draw uses this, not the total factor). */
         var cascadeFirstStepScale: Int = 1
 
+        // Cached static ImageBackdrop recording key: Window* dialogs/popups capture the host
+        // window once into an immutable ImageBackdrop, so re-recording + downsampling + blurring
+        // it at 120Hz while stationary wastes RenderThread time.
+        @OptIn(InternalCouiBlurApi::class)
+        var cachedImageBackdrop: ImageBackdrop? = null
+        var cachedImgFullW: Int = -1
+        var cachedImgFullH: Int = -1
+        var cachedImgScaleFactor: Int = -1
+        var cachedImgPadding: Float = Float.NaN
+        var cachedImgEffect: RenderEffect? = null
+        var cachedImgGridX: Float = Float.NaN
+        var cachedImgGridY: Float = Float.NaN
+
+        @OptIn(InternalCouiBlurApi::class)
+        fun invalidateImageCache() {
+            cachedImageBackdrop = null
+            cachedImgFullW = -1
+            cachedImgFullH = -1
+            cachedImgScaleFactor = -1
+            cachedImgPadding = Float.NaN
+            cachedImgEffect = null
+            cachedImgGridX = Float.NaN
+            cachedImgGridY = Float.NaN
+        }
+
         // Draw-path RenderEffects cached for reuse while the source size / noise coefficient hold.
         // A RenderEffect captures its shader's uniforms when created, so a built instance is
         // unaffected by later re-sets of the tree-shared RuntimeShader — reuse is safe and saves a
@@ -378,17 +407,18 @@ private class DrawBackdropNode(
             noiseEffect = null
             noiseEffectCoeff = Float.NaN
             ditherChained = false
+            invalidateImageCache()
         }
     }
 
     private val primary = LevelTarget()
     private val secondary = LevelTarget()
-    private var crossfadeResultLayer: GraphicsLayer? = null
 
     // layerBlock scale captured per draw for the display-space inverse (see renderBlurInto);
     // 1f when absent or rotating.
     private var displayCompScaleX = 1f
     private var displayCompScaleY = 1f
+    private var displayHasRotation = false
     private var inverseCapture: InverseLayerScope? = null
 
     private fun DrawScope.captureLayerScale() {
@@ -396,6 +426,7 @@ private class DrawBackdropNode(
         if (lb == null) {
             displayCompScaleX = 1f
             displayCompScaleY = 1f
+            displayHasRotation = false
             return
         }
         val capture = inverseCapture ?: InverseLayerScope().also { inverseCapture = it }
@@ -404,6 +435,7 @@ private class DrawBackdropNode(
         capture.density = density
         capture.fontScale = fontScale
         capture.lb()
+        displayHasRotation = capture.rotationZ != 0f
         if (capture.rotationZ == 0f && capture.scaleX != 0f && capture.scaleY != 0f) {
             displayCompScaleX = capture.scaleX
             displayCompScaleY = capture.scaleY
@@ -420,7 +452,7 @@ private class DrawBackdropNode(
     private var blendFactor: Float by mutableFloatStateOf(0f)
 
     internal val needsOffscreenLayer: Boolean
-        get() = contentBlendMode != BlendMode.SrcOver || highlight != null
+        get() = isEffectivelyEnabled && contentBlendMode != BlendMode.SrcOver
 
     private val layoutLayerBlock: GraphicsLayerScope.() -> Unit = {
         clip = true
@@ -438,6 +470,10 @@ private class DrawBackdropNode(
     private var lastRelativeBottomRight: Offset = Offset.Unspecified
     private var lastConsumerSize: IntSize = IntSize.Zero
     private var lastSourceSize: IntSize = IntSize.Zero
+    private var lastSecondarySourceLayer: LayerBackdrop? = null
+    private var lastSecondaryRelTopLeft: Offset = Offset.Unspecified
+    private var lastSecondaryRelBottomRight: Offset = Offset.Unspecified
+    private var lastSecondarySourceSize: IntSize = IntSize.Zero
 
     fun resetRelativePositionCache() {
         lastSourceLayer = null
@@ -445,6 +481,15 @@ private class DrawBackdropNode(
         lastRelativeBottomRight = Offset.Unspecified
         lastConsumerSize = IntSize.Zero
         lastSourceSize = IntSize.Zero
+        lastSecondarySourceLayer = null
+        lastSecondaryRelTopLeft = Offset.Unspecified
+        lastSecondaryRelBottomRight = Offset.Unspecified
+        lastSecondarySourceSize = IntSize.Zero
+    }
+
+    fun invalidateImageCaches() {
+        primary.invalidateImageCache()
+        secondary.invalidateImageCache()
     }
 
     private fun DrawScope.recordBackdrop(target: LevelTarget, inverseInRecord: Boolean) {
@@ -480,27 +525,97 @@ private class DrawBackdropNode(
      * displacement, leaving exactly a pivot-zero scale. Rotation and full-resolution levels keep
      * the record-space inverse, whose recording covers the inverse-scaled region by construction.
      */
-    private fun DrawScope.renderBlurInto(target: LevelTarget) {
+    private fun DrawScope.renderBlurInto(target: LevelTarget, alpha: Float = 1f) {
         val sx = displayCompScaleX
         val sy = displayCompScaleY
         if (target.downscaleFactor > 1 && (sx != 1f || sy != 1f)) {
-            scale(1f / sx, 1f / sy, Offset.Zero) { renderBlurLevel(target, inverseInRecord = false) }
+            scale(1f / sx, 1f / sy, Offset.Zero) { renderBlurLevel(target, inverseInRecord = false, alpha = alpha) }
         } else {
-            renderBlurLevel(target, inverseInRecord = true)
+            renderBlurLevel(target, inverseInRecord = true, alpha = alpha)
         }
     }
 
     /** Record → cascade downsample → upscale for one level. */
-    private fun DrawScope.renderBlurLevel(target: LevelTarget, inverseInRecord: Boolean) {
+    @OptIn(InternalCouiBlurApi::class)
+    private fun DrawScope.renderBlurLevel(target: LevelTarget, inverseInRecord: Boolean, alpha: Float) {
         val layer = target.mainLayer ?: return
         val currentPadding = target.padding
         val scaleFactor = target.downscaleFactor
         val fullWidth = (size.width + currentPadding * 2).toInt()
         val fullHeight = (size.height + currentPadding * 2).toInt()
 
+        val imgBackdrop = backdrop as? ImageBackdrop
+        val coords = layoutCoordinates?.takeIf { it.isAttached }
+        val canCacheImage = imgBackdrop != null &&
+            coords != null &&
+            onDrawBackdrop === DefaultOnDrawBackdrop &&
+            !displayHasRotation &&
+            (!inverseInRecord || (displayCompScaleX == 1f && displayCompScaleY == 1f))
+        var imgGridX = Float.NaN
+        var imgGridY = Float.NaN
+        var imgResX = 0f
+        var imgResY = 0f
+        if (canCacheImage) {
+            val offset = try {
+                coords.positionOnScreen() - imgBackdrop.sourceOriginOnScreen
+            } catch (_: Exception) {
+                coords.positionInWindow()
+            }
+            val firstStep = if (scaleFactor <= 1) 1 else 2
+            if (firstStep > 1) {
+                val inv = 1f / firstStep
+                val scaledX = offset.x * inv
+                val scaledY = offset.y * inv
+                imgGridX = kotlin.math.round(scaledX * 0.5f).toInt().toFloat() * 2f
+                imgGridY = kotlin.math.round(scaledY * 0.5f).toInt().toFloat() * 2f
+                imgResX = (scaledX - imgGridX) * firstStep
+                imgResY = (scaledY - imgGridY) * firstStep
+            } else {
+                imgGridX = offset.x
+                imgGridY = offset.y
+            }
+            if (target.cachedImageBackdrop === imgBackdrop &&
+                target.cachedImgFullW == fullWidth &&
+                target.cachedImgFullH == fullHeight &&
+                target.cachedImgScaleFactor == scaleFactor &&
+                target.cachedImgPadding == currentPadding &&
+                target.cachedImgEffect === layer.renderEffect &&
+                target.cachedImgGridX == imgGridX &&
+                target.cachedImgGridY == imgGridY
+            ) {
+                if (scaleFactor <= 1) {
+                    layer.alpha = alpha
+                    layer.topLeft =
+                        if (currentPadding != 0f) {
+                            IntOffset(-currentPadding.toInt(), -currentPadding.toInt())
+                        } else {
+                            IntOffset.Zero
+                        }
+                    drawLayer(layer)
+                } else {
+                    drawUpscaledLayer(
+                        target,
+                        layer,
+                        scaleFactor.toFloat(),
+                        currentPadding,
+                        scaleFactor,
+                        imgResX,
+                        imgResY,
+                        fullWidth,
+                        fullHeight,
+                        alpha,
+                    )
+                }
+                return
+            }
+        } else {
+            target.invalidateImageCache()
+        }
+
         if (scaleFactor <= 1) {
             target.cascadeFirstStepScale = 1
             recordLayer(layer, size = IntSize(fullWidth, fullHeight)) { recordBackdrop(target, inverseInRecord) }
+            layer.alpha = alpha
             layer.topLeft =
                 if (currentPadding != 0f) {
                     IntOffset(-currentPadding.toInt(), -currentPadding.toInt())
@@ -523,89 +638,101 @@ private class DrawBackdropNode(
                 backdrop.offsetResidualY,
                 fullWidth,
                 fullHeight,
+                alpha,
             )
         } else {
-            // Multistep cascade, single-pass wider filter when possible:
-            //   sf =  4: backdrop ½ → 2x box → ¼                     (1 cascade layer)
-            //   sf =  8: backdrop ½ → 4x box → ⅛                     (1 cascade layer)
-            //   sf = 16: backdrop ½ → 4x box → ⅛ → 2x box → 1/16     (2 cascade layers)
-            target.cascadeFirstStepScale = 2
-            val firstW = (fullWidth / 2).coerceAtLeast(1)
-            val firstH = (fullHeight / 2).coerceAtLeast(1)
+            val canSkipHalfCascade = scaleFactor == 4 &&
+                onDrawBackdrop === DefaultOnDrawBackdrop &&
+                (!inverseInRecord || layerBlock == null) &&
+                backdrop.isPreDownscaledHalfResFor(layoutCoordinates, size.height + currentPadding)
+            if (canSkipHalfCascade) {
+                target.cascadeFirstStepScale = 4
+                val destW = ((fullWidth / 2) / 2).coerceAtLeast(1)
+                val destH = ((fullHeight / 2) / 2).coerceAtLeast(1)
+                recordLayer(layer, size = IntSize(destW, destH)) { recordBackdrop(target, inverseInRecord) }
+            } else {
+                // Multistep cascade, single-pass wider filter when possible:
+                //   sf =  4: backdrop ½ → 2x box → ¼                     (1 cascade layer)
+                //   sf =  8: backdrop ½ → 4x box → ⅛                     (1 cascade layer)
+                //   sf = 16: backdrop ½ → 4x box → ⅛ → 2x box → 1/16     (2 cascade layers)
+                target.cascadeFirstStepScale = 2
+                val firstW = (fullWidth / 2).coerceAtLeast(1)
+                val firstH = (fullHeight / 2).coerceAtLeast(1)
 
-            // Step 0: record backdrop at ½ size (GPU bilinear, no shader).
-            val firstCascade = target.obtainCascade(0)
-            recordLayer(firstCascade, size = IntSize(firstW, firstH)) { recordBackdrop(target, inverseInRecord) }
+                // Step 0: record backdrop at ½ size (GPU bilinear, no shader).
+                val firstCascade = target.obtainCascade(0)
+                recordLayer(firstCascade, size = IntSize(firstW, firstH)) { recordBackdrop(target, inverseInRecord) }
 
-            when (scaleFactor) {
-                4 -> {
-                    // Single 2× box step: ½ → ¼
-                    applyDownsampleStep(
-                        target = target,
-                        slot = 0,
-                        source = firstCascade,
-                        sourceW = firstW,
-                        sourceH = firstH,
-                        dest = layer,
-                        destW = (firstW / 2).coerceAtLeast(1),
-                        destH = (firstH / 2).coerceAtLeast(1),
-                        scale = 0.5f,
-                        shaderKey = "Downsample2x",
-                        shaderSrc = DOWNSAMPLE_2X_SHADER,
-                    )
+                when (scaleFactor) {
+                    4 -> {
+                        // Single 2× box step: ½ → ¼
+                        applyDownsampleStep(
+                            target = target,
+                            slot = 0,
+                            source = firstCascade,
+                            sourceW = firstW,
+                            sourceH = firstH,
+                            dest = layer,
+                            destW = (firstW / 2).coerceAtLeast(1),
+                            destH = (firstH / 2).coerceAtLeast(1),
+                            scale = 0.5f,
+                            shaderKey = "Downsample2x",
+                            shaderSrc = DOWNSAMPLE_2X_SHADER,
+                        )
+                    }
+
+                    8 -> {
+                        // Single 4× box step: ½ → ⅛
+                        applyDownsampleStep(
+                            target = target,
+                            slot = 0,
+                            source = firstCascade,
+                            sourceW = firstW,
+                            sourceH = firstH,
+                            dest = layer,
+                            destW = (firstW / 4).coerceAtLeast(1),
+                            destH = (firstH / 4).coerceAtLeast(1),
+                            scale = 0.25f,
+                            shaderKey = "Downsample4x",
+                            shaderSrc = DOWNSAMPLE_4X_SHADER,
+                        )
+                    }
+
+                    16 -> {
+                        // 4× then 2× cascade: ½ → ⅛ → 1/16
+                        val midW = (firstW / 4).coerceAtLeast(1)
+                        val midH = (firstH / 4).coerceAtLeast(1)
+                        val midCascade = target.obtainCascade(1)
+                        applyDownsampleStep(
+                            target = target,
+                            slot = 0,
+                            source = firstCascade,
+                            sourceW = firstW,
+                            sourceH = firstH,
+                            dest = midCascade,
+                            destW = midW,
+                            destH = midH,
+                            scale = 0.25f,
+                            shaderKey = "Downsample4x",
+                            shaderSrc = DOWNSAMPLE_4X_SHADER,
+                        )
+                        applyDownsampleStep(
+                            target = target,
+                            slot = 1,
+                            source = midCascade,
+                            sourceW = midW,
+                            sourceH = midH,
+                            dest = layer,
+                            destW = (midW / 2).coerceAtLeast(1),
+                            destH = (midH / 2).coerceAtLeast(1),
+                            scale = 0.5f,
+                            shaderKey = "Downsample2x",
+                            shaderSrc = DOWNSAMPLE_2X_SHADER,
+                        )
+                    }
+
+                    else -> error("Unsupported scaleFactor: $scaleFactor (must be 1/2/4/8/16)")
                 }
-
-                8 -> {
-                    // Single 4× box step: ½ → ⅛
-                    applyDownsampleStep(
-                        target = target,
-                        slot = 0,
-                        source = firstCascade,
-                        sourceW = firstW,
-                        sourceH = firstH,
-                        dest = layer,
-                        destW = (firstW / 4).coerceAtLeast(1),
-                        destH = (firstH / 4).coerceAtLeast(1),
-                        scale = 0.25f,
-                        shaderKey = "Downsample4x",
-                        shaderSrc = DOWNSAMPLE_4X_SHADER,
-                    )
-                }
-
-                16 -> {
-                    // 4× then 2× cascade: ½ → ⅛ → 1/16
-                    val midW = (firstW / 4).coerceAtLeast(1)
-                    val midH = (firstH / 4).coerceAtLeast(1)
-                    val midCascade = target.obtainCascade(1)
-                    applyDownsampleStep(
-                        target = target,
-                        slot = 0,
-                        source = firstCascade,
-                        sourceW = firstW,
-                        sourceH = firstH,
-                        dest = midCascade,
-                        destW = midW,
-                        destH = midH,
-                        scale = 0.25f,
-                        shaderKey = "Downsample4x",
-                        shaderSrc = DOWNSAMPLE_4X_SHADER,
-                    )
-                    applyDownsampleStep(
-                        target = target,
-                        slot = 1,
-                        source = midCascade,
-                        sourceW = midW,
-                        sourceH = midH,
-                        dest = layer,
-                        destW = (midW / 2).coerceAtLeast(1),
-                        destH = (midH / 2).coerceAtLeast(1),
-                        scale = 0.5f,
-                        shaderKey = "Downsample2x",
-                        shaderSrc = DOWNSAMPLE_2X_SHADER,
-                    )
-                }
-
-                else -> error("Unsupported scaleFactor: $scaleFactor (must be 1/2/4/8/16)")
             }
 
             drawUpscaledLayer(
@@ -618,7 +745,19 @@ private class DrawBackdropNode(
                 backdrop.offsetResidualY,
                 fullWidth,
                 fullHeight,
+                alpha,
             )
+        }
+
+        if (canCacheImage) {
+            target.cachedImageBackdrop = imgBackdrop
+            target.cachedImgFullW = fullWidth
+            target.cachedImgFullH = fullHeight
+            target.cachedImgScaleFactor = scaleFactor
+            target.cachedImgPadding = currentPadding
+            target.cachedImgEffect = layer.renderEffect
+            target.cachedImgGridX = imgGridX
+            target.cachedImgGridY = imgGridY
         }
     }
 
@@ -638,6 +777,7 @@ private class DrawBackdropNode(
 
     private val contentPaint = Paint()
     private val highlightPaint = Paint()
+    private val highlightCache = HighlightNodeCache()
 
     // Reused saveLayer bounds for the non-SrcOver content path (DstIn / foreground blur): Rect is a
     // plain class, so caching it avoids a per-frame allocation; rebuilt only when the size changes.
@@ -712,19 +852,10 @@ private class DrawBackdropNode(
 
     /** Renders the blurred backdrop into [primary] and, in a cross-fade band, the [secondary] level. */
     private fun DrawScope.drawBlurredBackdrop() {
-        renderBlurInto(primary)
+        renderBlurInto(primary, alpha = 1f)
         if (blending) {
-            // Cross-fade band: composite the higher level on top of the lower one with alpha = blendFactor.
-            val result = crossfadeResultLayer
-                ?: graphicsContext.createGraphicsLayer().also { crossfadeResultLayer = it }
-            recordLayer(
-                result,
-                size = IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1)),
-            ) {
-                renderBlurInto(secondary)
-            }
-            result.alpha = blendFactor
-            drawLayer(result)
+            // Cross-fade band: blend secondary directly with layer alpha without allocating a 1x FBO.
+            renderBlurInto(secondary, alpha = blendFactor)
         }
     }
 
@@ -828,13 +959,14 @@ private class DrawBackdropNode(
         }
 
         highlight?.invoke(effectScope)?.let { resolved ->
+            val cachedOutline = shapeProvider.shape.createOutline(size, layoutDirection, this)
             drawHighlight(
                 highlight = resolved,
                 shape = effectScope.shape,
-                // onAttach cached this from LocalRuntimeShaderCache (a staticCompositionLocalOf, so
-                // its identity is stable) — read the field instead of a per-frame currentValueOf.
                 runtimeShaderCache = effectScope.runtimeShaderCache,
                 paint = highlightPaint,
+                cachedOutline = cachedOutline,
+                nodeCache = highlightCache,
             )
         }
 
@@ -845,11 +977,23 @@ private class DrawBackdropNode(
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         if (coordinates.isAttached) {
             if (backdrop.isCoordinatesDependent) {
-                val layer = if (!backdrop.isLayeredBackdrop()) backdrop.unwrapLayerBackdrop() else null
+                val hasLayered = backdrop.containsLayeredBackdrop()
+                val layer = backdrop.unwrapLayerBackdrop()
+                val secondaryLayer = if (hasLayered) backdrop.unwrapSecondaryLayerBackdrop() else null
                 val srcCoords = layer?.layerCoordinates?.takeIf { it.isAttached }
-                if (layer != null && srcCoords != null && layerBlock == null && layoutCoordinates === coordinates) {
+                val secCoords = if (secondaryLayer != null) {
+                    if (secondaryLayer === layer) srcCoords else secondaryLayer.layerCoordinates?.takeIf { it.isAttached }
+                } else {
+                    null
+                }
+                val wasSameCoordinates = layoutCoordinates === coordinates
+                val canCheckRelative = layer != null &&
+                    (!hasLayered || secondaryLayer != null) &&
+                    srcCoords != null &&
+                    (secondaryLayer == null || secCoords != null)
+                if (canCheckRelative) {
                     val consumerSize = coordinates.size
-                    val srcSize = srcCoords.size
+                    val srcSize = srcCoords!!.size
                     val relTopLeft = try {
                         srcCoords.localPositionOf(coordinates, Offset.Zero)
                     } catch (_: Exception) {
@@ -867,7 +1011,33 @@ private class DrawBackdropNode(
                     } else {
                         Offset.Unspecified
                     }
-                    if (relTopLeft.isSpecified &&
+                    val secSize = if (secondaryLayer != null && secCoords != null) secCoords.size else IntSize.Zero
+                    val secRelTopLeft = if (secondaryLayer == null) {
+                        Offset.Unspecified
+                    } else if (secondaryLayer === layer) {
+                        relTopLeft
+                    } else {
+                        try {
+                            secCoords!!.localPositionOf(coordinates, Offset.Zero)
+                        } catch (_: Exception) {
+                            Offset.Unspecified
+                        }
+                    }
+                    val secRelBottomRight = if (secondaryLayer == null || !secRelTopLeft.isSpecified) {
+                        Offset.Unspecified
+                    } else if (secondaryLayer === layer) {
+                        relBottomRight
+                    } else {
+                        try {
+                            secCoords!!.localPositionOf(
+                                coordinates,
+                                Offset(consumerSize.width.toFloat(), consumerSize.height.toFloat()),
+                            )
+                        } catch (_: Exception) {
+                            Offset.Unspecified
+                        }
+                    }
+                    val primaryMatch = relTopLeft.isSpecified &&
                         relBottomRight.isSpecified &&
                         lastSourceLayer === layer &&
                         lastConsumerSize == consumerSize &&
@@ -878,7 +1048,21 @@ private class DrawBackdropNode(
                         abs(relTopLeft.y - lastRelativeTopLeft.y) < 0.05f &&
                         abs(relBottomRight.x - lastRelativeBottomRight.x) < 0.05f &&
                         abs(relBottomRight.y - lastRelativeBottomRight.y) < 0.05f
-                    ) {
+                    val secondaryMatch = if (secondaryLayer == null) {
+                        lastSecondarySourceLayer == null
+                    } else {
+                        secRelTopLeft.isSpecified &&
+                            secRelBottomRight.isSpecified &&
+                            lastSecondarySourceLayer === secondaryLayer &&
+                            lastSecondarySourceSize == secSize &&
+                            lastSecondaryRelTopLeft.isSpecified &&
+                            lastSecondaryRelBottomRight.isSpecified &&
+                            abs(secRelTopLeft.x - lastSecondaryRelTopLeft.x) < 0.05f &&
+                            abs(secRelTopLeft.y - lastSecondaryRelTopLeft.y) < 0.05f &&
+                            abs(secRelBottomRight.x - lastSecondaryRelBottomRight.x) < 0.05f &&
+                            abs(secRelBottomRight.y - lastSecondaryRelBottomRight.y) < 0.05f
+                    }
+                    if (wasSameCoordinates && primaryMatch && secondaryMatch) {
                         return
                     }
                     lastSourceLayer = layer
@@ -886,6 +1070,10 @@ private class DrawBackdropNode(
                     lastRelativeBottomRight = relBottomRight
                     lastConsumerSize = consumerSize
                     lastSourceSize = srcSize
+                    lastSecondarySourceLayer = secondaryLayer
+                    lastSecondaryRelTopLeft = secRelTopLeft
+                    lastSecondaryRelBottomRight = secRelBottomRight
+                    lastSecondarySourceSize = secSize
                 } else {
                     resetRelativePositionCache()
                 }
@@ -967,6 +1155,9 @@ private class DrawBackdropNode(
 
         if (expLo == expHi || factor <= 0.001f) {
             blending = false
+            if (secondary.mainLayer != null) {
+                secondary.release()
+            }
             return
         }
 
@@ -1253,9 +1444,11 @@ private class DrawBackdropNode(
         residualY: Float,
         fullWidth: Int,
         fullHeight: Int,
+        alpha: Float = 1f,
     ) {
         val noiseCoeff = if (target.ditherChained) 0f else effectScope.noiseCoefficient
         if (noiseCoeff > 0f) {
+            layer.alpha = 1f
             layer.topLeft = IntOffset.Zero
             val noiseL = target.noiseLayer
                 ?: graphicsContext.createGraphicsLayer().also { target.noiseLayer = it }
@@ -1267,6 +1460,7 @@ private class DrawBackdropNode(
                 noiseShader.setFloatUniform("noise_coeff", noiseCoeff)
                 runtimeShaderEffect(noiseShader, "child")
             }
+            noiseL.alpha = alpha
             noiseL.topLeft =
                 if (currentPadding != 0f) {
                     IntOffset(-currentPadding.toInt(), -currentPadding.toInt())
@@ -1277,6 +1471,7 @@ private class DrawBackdropNode(
             // recorded draw composites it with the properties it holds at render time.
             translate(-residualX, -residualY) { drawLayer(noiseL) }
         } else {
+            layer.alpha = alpha
             layer.topLeft =
                 if (currentPadding != 0f) {
                     IntOffset(-(currentPadding / scaleFactor).toInt(), -(currentPadding / scaleFactor).toInt())
@@ -1326,8 +1521,7 @@ private class DrawBackdropNode(
     fun releaseGraphicsLayers() {
         primary.release()
         secondary.release()
-        crossfadeResultLayer?.let { graphicsContext.releaseGraphicsLayer(it) }
-        crossfadeResultLayer = null
+        highlightCache.reset()
         releaseCompositeResources()
         blending = false
         effectScope.reset()
