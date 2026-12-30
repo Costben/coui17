@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.asComposeShader
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import io.github.suqi8.coui.kmp.shader.RuntimeShader
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorInfo
@@ -35,3 +36,7 @@ internal actual fun makeLinearShader(image: ImageBitmap): Shader = Image.makeFro
 internal actual val useOffscreenSquircleShaderMask: Boolean = false
 
 internal actual val useHardwareRoundedCornerClip: Boolean = false
+
+internal actual fun acquireSquircleRuntimeShader(shaderSource: String): RuntimeShader = RuntimeShader(shaderSource)
+
+internal actual fun releaseSquircleRuntimeShader(shaderSource: String, shader: RuntimeShader) = Unit

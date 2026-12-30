@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.concurrent.Volatile
 
 /**
  * The ColorOS smooth-corner silhouette expressed as a [Shape].
@@ -162,6 +163,9 @@ class SquircleShape private constructor(
         weight = SquircleDefaults.Weight,
     )
 
+    @Volatile
+    private var cachedOutlineEntry: CachedSquircleOutline? = null
+
     /** Draws the smooth-corner outline from the px radii [CornerBasedShape] already resolved. */
     override fun createOutline(
         size: Size,
@@ -176,6 +180,9 @@ class SquircleShape private constructor(
         val topRight = if (ltr) topEnd else topStart
         val bottomRight = if (ltr) bottomEnd else bottomStart
         val bottomLeft = if (ltr) bottomStart else bottomEnd
+        if (topLeft <= 0f && topRight <= 0f && bottomRight <= 0f && bottomLeft <= 0f) {
+            return Outline.Rectangle(size.toRect())
+        }
         // The disabled silhouette is a plain rounded rectangle, and it is handed back as one: a
         // consumer can then tell the two corner families apart from the outline alone — the rim
         // highlight does exactly that, tracing an Lp superellipse for a [Outline.Generic] smooth
@@ -192,6 +199,17 @@ class SquircleShape private constructor(
                 ),
             )
         }
+        val cached = cachedOutlineEntry
+        if (cached != null &&
+            cached.width == size.width &&
+            cached.height == size.height &&
+            cached.tl == topLeft &&
+            cached.tr == topRight &&
+            cached.br == bottomRight &&
+            cached.bl == bottomLeft
+        ) {
+            return cached.outline
+        }
         val path = Path()
         path.addSquircleRoundRect(
             rect = size.toRect(),
@@ -204,8 +222,20 @@ class SquircleShape private constructor(
             capsuleCircleBlend = capsuleCircleBlend,
             weight = weight,
         )
-        return Outline.Generic(path)
+        return Outline.Generic(path).also {
+            cachedOutlineEntry = CachedSquircleOutline(size.width, size.height, topLeft, topRight, bottomRight, bottomLeft, it)
+        }
     }
+
+    private class CachedSquircleOutline(
+        val width: Float,
+        val height: Float,
+        val tl: Float,
+        val tr: Float,
+        val br: Float,
+        val bl: Float,
+        val outline: Outline,
+    )
 
     override fun copy(
         topStart: CornerSize,

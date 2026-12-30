@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.suqi8.coui.kmp.squircle.internal
 
+import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.graphics.Bitmap.createBitmap
 import android.graphics.BitmapShader
@@ -10,6 +11,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import io.github.suqi8.coui.kmp.shader.RuntimeShader
 import io.github.suqi8.coui.kmp.shader.isRuntimeShaderSupported
 import java.nio.ByteBuffer
 
@@ -30,3 +32,23 @@ internal actual fun makeLinearShader(image: ImageBitmap): Shader = BitmapShader(
 internal actual val useOffscreenSquircleShaderMask: Boolean = false
 
 internal actual val useHardwareRoundedCornerClip: Boolean = true
+
+private const val MAX_POOLED_SQUIRCLE_SHADERS = 24
+
+private val squircleShaderPool = object : ThreadLocal<HashMap<String, ArrayDeque<RuntimeShader>>>() {
+    override fun initialValue(): HashMap<String, ArrayDeque<RuntimeShader>> = HashMap()
+}
+
+@SuppressLint("NewApi")
+internal actual fun acquireSquircleRuntimeShader(shaderSource: String): RuntimeShader {
+    val bucket = squircleShaderPool.get()?.get(shaderSource)
+    return bucket?.removeLastOrNull() ?: RuntimeShader(shaderSource)
+}
+
+internal actual fun releaseSquircleRuntimeShader(shaderSource: String, shader: RuntimeShader) {
+    val map = squircleShaderPool.get() ?: return
+    val bucket = map.getOrPut(shaderSource) { ArrayDeque() }
+    if (bucket.size < MAX_POOLED_SQUIRCLE_SHADERS) {
+        bucket.addLast(shader)
+    }
+}

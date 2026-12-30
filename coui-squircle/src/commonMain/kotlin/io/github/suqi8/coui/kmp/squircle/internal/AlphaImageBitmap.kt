@@ -4,6 +4,7 @@ package io.github.suqi8.coui.kmp.squircle.internal
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shader
+import io.github.suqi8.coui.kmp.shader.RuntimeShader
 
 /**
  * Creates a [size]×[size] alpha-only [ImageBitmap] from [alphaBytes] (one byte per pixel). The value
@@ -30,3 +31,7 @@ internal expect fun makeLinearShader(image: ImageBitmap): Shader
 internal expect val useOffscreenSquircleShaderMask: Boolean
 
 internal expect val useHardwareRoundedCornerClip: Boolean
+
+internal expect fun acquireSquircleRuntimeShader(shaderSource: String): RuntimeShader
+
+internal expect fun releaseSquircleRuntimeShader(shaderSource: String, shader: RuntimeShader)

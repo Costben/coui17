@@ -18,6 +18,12 @@ couiPublication {
     description.set("Squircle corner library for COUI")
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(
+        rootProject.layout.projectDirectory.file("compose_stability.conf"),
+    )
+}
+
 /**
  * Bakes one Lp corner SDF into a generated object so the runtime skips the first-paint
  * distance-field sweep. Bytes are emitted as a chunked Base64 literal (each chunk under the JVM
@@ -83,9 +89,7 @@ abstract class BakeSquircleSdfTask : DefaultTask() {
                 }
                 appendLine("    )")
                 appendLine()
-                appendLine("    val bytes: ByteArray by lazy(LazyThreadSafetyMode.PUBLICATION) {")
-                appendLine("        Base64.decode(CHUNKS.joinToString(\"\"))")
-                appendLine("    }")
+                appendLine("    fun decodeBytes(): ByteArray = Base64.decode(CHUNKS.joinToString(\"\"))")
                 appendLine("}")
             }
         file.writeText(source)

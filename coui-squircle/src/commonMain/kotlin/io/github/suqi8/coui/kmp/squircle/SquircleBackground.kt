@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,6 +25,10 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
@@ -33,8 +38,10 @@ import io.github.suqi8.coui.kmp.shader.asComposeShader
 import io.github.suqi8.coui.kmp.shader.isRuntimeShaderSupported
 import io.github.suqi8.coui.kmp.squircle.internal.BakedSquircle30Sdf
 import io.github.suqi8.coui.kmp.squircle.internal.BakedSquircleSdf
+import io.github.suqi8.coui.kmp.squircle.internal.acquireSquircleRuntimeShader
 import io.github.suqi8.coui.kmp.squircle.internal.makeAlphaImageBitmap
 import io.github.suqi8.coui.kmp.squircle.internal.makeLinearShader
+import io.github.suqi8.coui.kmp.squircle.internal.releaseSquircleRuntimeShader
 import io.github.suqi8.coui.kmp.squircle.internal.useHardwareRoundedCornerClip
 import io.github.suqi8.coui.kmp.squircle.internal.useOffscreenSquircleShaderMask
 import kotlin.math.abs
@@ -95,12 +102,23 @@ fun Modifier.squircleBackground(
     extension: Float = SquircleDefaults.Extension,
     weight: Float = SquircleDefaults.Weight,
 ): Modifier {
-    val brush = rememberSquircleBrush(color, topStart, topEnd, bottomEnd, bottomStart, extension, weight)
-        ?: return this.background(
+    if (!LocalSquircleEnabled.current || !isRuntimeShaderSupported()) {
+        return this.background(
             color = color,
             shape = RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart),
         )
-    return this.background(brush = brush, shape = RectangleShape)
+    }
+    return this.then(
+        SquircleShaderFillElement(
+            color = color,
+            topStart = topStart,
+            topEnd = topEnd,
+            bottomEnd = bottomEnd,
+            bottomStart = bottomStart,
+            extension = extension.coerceIn(SquircleDefaults.ExtensionMin, SquircleDefaults.ExtensionMax),
+            sdfWeight = squircleSdfWeight(weight),
+        ),
+    )
 }
 
 /**
@@ -227,11 +245,12 @@ fun Modifier.squircleSurface(
         }
         return this.clip(shape).background(color)
     }
-    val brush = rememberSquircleBrush(color, topStart, topEnd, bottomEnd, bottomStart, extension, weight)
-        ?: return this
-            .clip(RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart))
-            .background(color)
     if (useHardwareRoundedCornerClip) {
+        if (!LocalSquircleEnabled.current || !isRuntimeShaderSupported()) {
+            return this
+                .clip(RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart))
+                .background(color)
+        }
         val clipExtension = extension.coerceIn(SquircleDefaults.ExtensionMin, SquircleDefaults.ExtensionMax)
         return this
             .clip(
@@ -242,8 +261,22 @@ fun Modifier.squircleSurface(
                     bottomStart.squircleHardwareClipRadius(clipExtension, weight),
                 ),
             )
-            .background(brush = brush, shape = RectangleShape)
+            .then(
+                SquircleShaderFillElement(
+                    color = color,
+                    topStart = topStart,
+                    topEnd = topEnd,
+                    bottomEnd = bottomEnd,
+                    bottomStart = bottomStart,
+                    extension = clipExtension,
+                    sdfWeight = squircleSdfWeight(weight),
+                ),
+            )
     }
+    val brush = rememberSquircleBrush(color, topStart, topEnd, bottomEnd, bottomStart, extension, weight)
+        ?: return this
+            .clip(RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart))
+            .background(color)
     return this.squircleShaderMask(brush, fillColor = color)
 }
 
@@ -272,12 +305,23 @@ fun Modifier.absoluteSquircleBackground(
     extension: Float = SquircleDefaults.Extension,
     weight: Float = SquircleDefaults.Weight,
 ): Modifier {
-    val brush = rememberSquircleBrush(color, topLeft, topRight, bottomRight, bottomLeft, extension, weight)
-        ?: return this.background(
+    if (!LocalSquircleEnabled.current || !isRuntimeShaderSupported()) {
+        return this.background(
             color = color,
             shape = AbsoluteRoundedCornerShape(topLeft, topRight, bottomRight, bottomLeft),
         )
-    return this.background(brush = brush, shape = RectangleShape)
+    }
+    return this.then(
+        SquircleShaderFillElement(
+            color = color,
+            topStart = topLeft,
+            topEnd = topRight,
+            bottomEnd = bottomRight,
+            bottomStart = bottomLeft,
+            extension = extension.coerceIn(SquircleDefaults.ExtensionMin, SquircleDefaults.ExtensionMax),
+            sdfWeight = squircleSdfWeight(weight),
+        ),
+    )
 }
 
 /**
@@ -370,11 +414,12 @@ fun Modifier.absoluteSquircleSurface(
         }
         return this.clip(shape).background(color)
     }
-    val brush = rememberSquircleBrush(color, topLeft, topRight, bottomRight, bottomLeft, extension, weight)
-        ?: return this
-            .clip(AbsoluteRoundedCornerShape(topLeft, topRight, bottomRight, bottomLeft))
-            .background(color)
     if (useHardwareRoundedCornerClip) {
+        if (!LocalSquircleEnabled.current || !isRuntimeShaderSupported()) {
+            return this
+                .clip(AbsoluteRoundedCornerShape(topLeft, topRight, bottomRight, bottomLeft))
+                .background(color)
+        }
         val clipExtension = extension.coerceIn(SquircleDefaults.ExtensionMin, SquircleDefaults.ExtensionMax)
         return this
             .clip(
@@ -385,8 +430,22 @@ fun Modifier.absoluteSquircleSurface(
                     bottomLeft.squircleHardwareClipRadius(clipExtension, weight),
                 ),
             )
-            .background(brush = brush, shape = RectangleShape)
+            .then(
+                SquircleShaderFillElement(
+                    color = color,
+                    topStart = topLeft,
+                    topEnd = topRight,
+                    bottomEnd = bottomRight,
+                    bottomStart = bottomLeft,
+                    extension = clipExtension,
+                    sdfWeight = squircleSdfWeight(weight),
+                ),
+            )
     }
+    val brush = rememberSquircleBrush(color, topLeft, topRight, bottomRight, bottomLeft, extension, weight)
+        ?: return this
+            .clip(AbsoluteRoundedCornerShape(topLeft, topRight, bottomRight, bottomLeft))
+            .background(color)
     return this.squircleShaderMask(brush, fillColor = color)
 }
 
@@ -527,13 +586,166 @@ private fun rememberSquircleBrush(
             )
         }
     }
-    return remember(color, tiles, sdfWeight) {
+    val brush = remember(tiles, sdfWeight) {
         SquircleShaderBrush(color, tiles, sdfWeight)
+    }
+    SideEffect {
+        brush.color = color
+    }
+    return brush
+}
+
+private data class SquircleShaderFillElement(
+    val color: Color,
+    val topStart: Dp,
+    val topEnd: Dp,
+    val bottomEnd: Dp,
+    val bottomStart: Dp,
+    val extension: Float,
+    val sdfWeight: Float,
+) : ModifierNodeElement<SquircleShaderFillNode>() {
+    override fun create(): SquircleShaderFillNode = SquircleShaderFillNode(
+        color = color,
+        topStart = topStart,
+        topEnd = topEnd,
+        bottomEnd = bottomEnd,
+        bottomStart = bottomStart,
+        extension = extension,
+        sdfWeight = sdfWeight,
+    )
+
+    override fun update(node: SquircleShaderFillNode) {
+        node.update(
+            color = color,
+            topStart = topStart,
+            topEnd = topEnd,
+            bottomEnd = bottomEnd,
+            bottomStart = bottomStart,
+            extension = extension,
+            sdfWeight = sdfWeight,
+        )
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "squircleShaderFill"
+        properties["color"] = color
+        properties["topStart"] = topStart
+        properties["topEnd"] = topEnd
+        properties["bottomEnd"] = bottomEnd
+        properties["bottomStart"] = bottomStart
+        properties["extension"] = extension
+        properties["sdfWeight"] = sdfWeight
+    }
+}
+
+private class SquircleShaderFillNode(
+    private var color: Color,
+    private var topStart: Dp,
+    private var topEnd: Dp,
+    private var bottomEnd: Dp,
+    private var bottomStart: Dp,
+    private var extension: Float,
+    private var sdfWeight: Float,
+) : Modifier.Node(),
+    DrawModifierNode {
+    private var runtimeShader: RuntimeShader? = null
+    private val paint = Paint()
+    private val cornerTilesPx = FloatArray(4)
+    private val effectiveSizes = FloatArray(4)
+    private val halfRanges = FloatArray(4)
+    private val weights = FloatArray(4)
+    private var uniformsDirty = true
+    private var lastWidth = Float.NaN
+    private var lastHeight = Float.NaN
+    private var lastDensity = Float.NaN
+
+    override fun onAttach() {
+        runtimeShader = acquireSquircleRuntimeShader(SQUIRCLE_SHADER)
+        uniformsDirty = true
+    }
+
+    override fun onDetach() {
+        runtimeShader?.let { releaseSquircleRuntimeShader(SQUIRCLE_SHADER, it) }
+        runtimeShader = null
+        paint.shader = null
+        uniformsDirty = true
+    }
+
+    fun update(
+        color: Color,
+        topStart: Dp,
+        topEnd: Dp,
+        bottomEnd: Dp,
+        bottomStart: Dp,
+        extension: Float,
+        sdfWeight: Float,
+    ) {
+        if (this.color == color &&
+            this.topStart == topStart &&
+            this.topEnd == topEnd &&
+            this.bottomEnd == bottomEnd &&
+            this.bottomStart == bottomStart &&
+            this.extension == extension &&
+            this.sdfWeight == sdfWeight
+        ) {
+            return
+        }
+        this.color = color
+        this.topStart = topStart
+        this.topEnd = topEnd
+        this.bottomEnd = bottomEnd
+        this.bottomStart = bottomStart
+        this.extension = extension
+        this.sdfWeight = sdfWeight
+        uniformsDirty = true
+        invalidateDraw()
+    }
+
+    override fun ContentDrawScope.draw() {
+        val shader = runtimeShader
+        val width = size.width
+        val height = size.height
+        if (shader != null && color.alpha > 0f && width > 0f && height > 0f) {
+            val currentDensity = density
+            if (uniformsDirty || width != lastWidth || height != lastHeight || currentDensity != lastDensity) {
+                val extClamped = extension.coerceIn(SquircleDefaults.ExtensionMin, SquircleDefaults.ExtensionMax)
+                cornerTilesPx[0] = topStart.toPx().coerceAtLeast(0f) * extClamped
+                cornerTilesPx[1] = topEnd.toPx().coerceAtLeast(0f) * extClamped
+                cornerTilesPx[2] = bottomEnd.toPx().coerceAtLeast(0f) * extClamped
+                cornerTilesPx[3] = bottomStart.toPx().coerceAtLeast(0f) * extClamped
+                val halfMin = minOf(width, height) * 0.5f
+                for (i in 0..3) {
+                    val tile = cornerTilesPx[i]
+                    val effective = tile.coerceIn(0f, halfMin)
+                    effectiveSizes[i] = effective
+                    halfRanges[i] = BakedSquircleSdf.HALF_RANGE * effective
+                    weights[i] = circleBlendWeight(tile, halfMin)
+                }
+                shader.setColorUniform("color", color)
+                shader.setFloatUniform("size", width, height)
+                shader.setFloatUniform("cornerSizes", effectiveSizes)
+                shader.setFloatUniform("halfRangesPx", halfRanges)
+                shader.setFloatUniform("blendWeights", weights)
+                val large = sdfWeight == SquircleDefaults.WeightLarge
+                shader.setInputShader("cornerSdf", if (large) bakedSdfShaderLarge else bakedSdfShaderNormal)
+                shader.setFloatUniform(
+                    "bitmapSize",
+                    (if (large) BakedSquircle30Sdf.SIZE else BakedSquircleSdf.SIZE).toFloat(),
+                )
+                paint.shader = shader.asComposeShader()
+                lastWidth = width
+                lastHeight = height
+                lastDensity = currentDensity
+                uniformsDirty = false
+            }
+            drawContext.canvas.drawRect(0f, 0f, width, height, paint)
+        }
+        drawContent()
     }
 }
 
 private class SquircleShaderBrush(
-    private val color: Color,
+    var color: Color,
     private val cornerTilesPx: FloatArray,
     private val sdfWeight: Float,
 ) : ShaderBrush() {
@@ -586,11 +798,11 @@ private const val MAX_OFFSCREEN_PX = 2048f
 // Decoded once per process, one field per baked weight; the shader binds whichever the surface
 // asked for. LINEAR-sampled so the corner branch does one bilinear tap (see [makeLinearShader]).
 private val bakedSdfShaderNormal: Shader by lazy {
-    makeLinearShader(makeAlphaImageBitmap(BakedSquircleSdf.SIZE, BakedSquircleSdf.bytes))
+    makeLinearShader(makeAlphaImageBitmap(BakedSquircleSdf.SIZE, BakedSquircleSdf.decodeBytes()))
 }
 
 private val bakedSdfShaderLarge: Shader by lazy {
-    makeLinearShader(makeAlphaImageBitmap(BakedSquircle30Sdf.SIZE, BakedSquircle30Sdf.bytes))
+    makeLinearShader(makeAlphaImageBitmap(BakedSquircle30Sdf.SIZE, BakedSquircle30Sdf.decodeBytes()))
 }
 
 /**
