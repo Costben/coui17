@@ -8,8 +8,8 @@ import androidx.compose.runtime.Composable
 
 /**
  * Staggered one-shot GPU shader pipeline warmup hook invoked inside `COUITheme`.
- * Active on Apple Metal targets (iOS/macOS) to eliminate first-animation PSO compilation stalls;
- * no-op on Android, Desktop, and Web.
+ * Active on Apple Metal (iOS/macOS) and Android 13+ (API 33+) to eliminate first-animation
+ * shader/PSO compilation stalls; no-op on older Android versions, Desktop, and Web.
  */
 @Composable
 internal expect fun CouiShaderWarmup()

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -128,7 +129,9 @@ import kotlin.jvm.JvmName
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 private fun PopupPositionProvider.Align.resolve(layoutDirection: LayoutDirection): PopupPositionProvider.Align {
     if (layoutDirection == LayoutDirection.Ltr) return this
@@ -1751,9 +1754,9 @@ internal fun Modifier.popupOpacity(progress: () -> Float): Modifier = drawWithCa
     val bounds = Rect(-xOutset, -yOutset, size.width + xOutset, size.height + yOutset)
     onDrawWithContent {
         val opacity = progress().coerceIn(0f, 1f)
-        if (opacity == 1f) {
+        if (opacity >= 0.999f) {
             drawContent()
-        } else if (opacity > 0f) {
+        } else if (opacity > 0.001f) {
             paint.alpha = opacity
             // graphicsLayer(alpha < 1) implicitly clips to the node's width/height, even with
             // clip=false. Keep the original coordinates and blend the whole expanded group once.
@@ -2138,6 +2141,14 @@ fun ListPopupContent(
     val glassBackdrop = if (enableGlass && blurEnabled) LocalBackdrop.current else null
     val squircleEnabled = isSquircleEnabled()
     val glassShape = remember(squircleEnabled) { popupCornerShape(squircleEnabled) }
+    val shadowShape = remember(squircleEnabled) {
+        if (squircleEnabled) {
+            val factor = ((1.0 - 2.0.pow(-1.0 / POPUP_CORNER_WEIGHT)) / (1.0 - 1.0 / sqrt(2.0))).toFloat().coerceIn(0f, 1f)
+            RoundedCornerShape(PopupCornerRadius * SquircleDefaults.Extension * factor)
+        } else {
+            RoundedCornerShape(PopupCornerRadius)
+        }
+    }
     val isDark = COUITheme.colorScheme.background.luminance() < 0.5f
     val density = LocalDensity.current
     val blurRadius = with(density) { popupEngineBlurRadiusPx().toDp().value }
@@ -2155,13 +2166,15 @@ fun ListPopupContent(
     // why the fill above can be opaque.
     val materialEdgeActive = glassBackdrop != null || snapshotBackdrop != null
     val materialEdge = if (materialEdgeActive) {
-        Modifier.materialShadowEdge(
-            stroke = if (isDark) PopupStrokeDark else PopupStrokeLight,
-            cornerRadius = PopupCornerRadius,
-            cornerWeight = if (squircleEnabled) POPUP_CORNER_WEIGHT else 1f,
-            edgeStyle = GradientStrokeStyle.EDGE_STYLE_2,
-            shadowStyle = InnerShadowStyle.SHADOW_STYLE_2,
-        )
+        Modifier
+            .graphicsLayer()
+            .materialShadowEdge(
+                stroke = if (isDark) PopupStrokeDark else PopupStrokeLight,
+                cornerRadius = PopupCornerRadius,
+                cornerWeight = if (squircleEnabled) POPUP_CORNER_WEIGHT else 1f,
+                edgeStyle = GradientStrokeStyle.EDGE_STYLE_2,
+                shadowStyle = InnerShadowStyle.SHADOW_STYLE_2,
+            )
     } else {
         Modifier
     }
@@ -2197,7 +2210,7 @@ fun ListPopupContent(
                 lightParams = popupMenuSpotLightParams(isDark),
                 surface = Modifier
                     .popupOpacity(alphaProgress)
-                    .dropShadow(shape = glassShape, shadow = PopupShadow)
+                    .dropShadow(shape = shadowShape, shadow = PopupShadow)
                     .couiGlassSurface(
                         backdrop = glassBackdrop,
                         shape = glassShape,

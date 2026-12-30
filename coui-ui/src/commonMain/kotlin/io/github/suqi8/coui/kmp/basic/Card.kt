@@ -3,14 +3,14 @@
 package io.github.suqi8.coui.kmp.basic
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,23 +19,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.interfaces.HoldDownInteraction
 import io.github.suqi8.coui.kmp.interfaces.HoldDownObserver
-import io.github.suqi8.coui.kmp.interfaces.collectIsHeldDownAsState
 import io.github.suqi8.coui.kmp.squircle.SquircleDefaults
+import io.github.suqi8.coui.kmp.squircle.squircleBackground
+import io.github.suqi8.coui.kmp.squircle.squircleClip
 import io.github.suqi8.coui.kmp.squircle.squircleSurface
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.LocalContentColor
@@ -43,6 +48,9 @@ import io.github.suqi8.coui.kmp.utils.PressFeedbackType
 import io.github.suqi8.coui.kmp.utils.SinkFeedback
 import io.github.suqi8.coui.kmp.utils.TiltFeedback
 import io.github.suqi8.coui.kmp.utils.pressable
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -161,50 +169,11 @@ fun Card(
     // COUIStateEffectDrawable whose mask layer animates towards couiColorPress. hover, focus and
     // press are three independent StateEffectAnimators, and setIsSelected locks the press state so
     // a selected row keeps the tint (COUIMaskEffectDrawable.setStateLocked).
+    //
+    // Tracking runs inside a single Modifier.Node with lazy Animatables and only the leaf background
+    // composable reads the animated progress values, so content() never recomposes during a tap.
     val tintEnabled = pressFeedbackType == PressFeedbackType.Tint
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val isHeldDown by interactionSource.collectIsHeldDownAsState()
-    val isHovered by interactionSource.collectIsHoveredAsState()
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val tintProgress = remember { Animatable(0f) }
-    LaunchedEffect(tintEnabled, isPressed, isHeldDown, selected) {
-        if (!tintEnabled) {
-            tintProgress.snapTo(0f)
-        } else if (isPressed || isHeldDown || selected) {
-            tintProgress.animateTo(1f, CardPressFeedbackSpring)
-        } else if (tintProgress.value > 0f) {
-            if (tintProgress.value < PressedTintMinVisibleProgress) {
-                // Keep the press-in animation running until the tint is clearly visible.
-                try {
-                    tintProgress.animateTo(1f, CardPressFeedbackSpring) {
-                        if (value >= PressedTintMinVisibleProgress) throw CardPressTintThresholdReached()
-                    }
-                } catch (_: CardPressTintThresholdReached) {
-                    // Minimum visible progress reached; fall through to the fade-out.
-                }
-            }
-            tintProgress.animateTo(0f, CardPressFeedbackSpring)
-        }
-    }
-    val hoverProgress by animateFloatAsState(
-        targetValue = if (isHovered) 1f else 0f,
-        animationSpec = CardPressFeedbackSpring,
-        label = "cardHover",
-    )
-    val focusProgress by animateFloatAsState(
-        targetValue = if (isFocused) 1f else 0f,
-        animationSpec = CardPressFeedbackSpring,
-        label = "cardFocus",
-    )
-    // COUIMaskEffectDrawable draws the hover mask, then the focus mask, then the press mask, all
-    // over the card background and inside the same squircle, so the press tint is stacked as a
-    // translucent layer instead of replacing the fill.
-    val fillColor = colors.color
-        .maskedBy(cardHoverTint(), hoverProgress)
-        .maskedBy(cardFocusTint(), focusProgress)
-        .maskedBy(colors.pressedColor, tintProgress.value)
-
-    val usedInteractionSource = if (pressFeedback != null) interactionSource else null
+    val tintState = remember { CardTintState() }
     val indicationToUse = if (showIndication) LocalIndication.current else null
 
     val hasOnClick = onClick != null
@@ -227,23 +196,302 @@ fun Card(
         }
     }
 
-    BasicCard(
-        color = fillColor,
-        contentColor = colors.contentColor,
-        modifier = modifier.pressable(
-            interactionSource = usedInteractionSource,
-            indication = pressFeedback,
-            delay = null,
-        ),
-        cornerRadius = cornerRadius,
-        weight = weight,
+    CompositionLocalProvider(
+        LocalContentColor provides colors.contentColor,
+        LocalButtonHostColor provides colors.color,
     ) {
-        Column(
-            modifier = Modifier
-                .then(clickableModifier)
-                .padding(insideMargin),
-            content = content,
-        )
+        Box(
+            modifier = modifier
+                .then(CardTintElement(interactionSource, tintState, tintEnabled, selected))
+                .then(
+                    if (pressFeedback != null) {
+                        Modifier.pressable(
+                            interactionSource = interactionSource,
+                            indication = pressFeedback,
+                            delay = null,
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
+                .semantics(mergeDescendants = false) {
+                    isTraversalGroup = true
+                }
+                .squircleClip(cornerRadius = cornerRadius, weight = weight),
+            propagateMinConstraints = true,
+        ) {
+            CardAnimatedBackground(
+                colors = colors,
+                tintState = tintState,
+                cornerRadius = cornerRadius,
+                weight = weight,
+                modifier = Modifier.matchParentSize(),
+            )
+            Column(
+                modifier = Modifier
+                    .then(clickableModifier)
+                    .padding(insideMargin),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CardAnimatedBackground(
+    colors: CardColors,
+    tintState: CardTintState,
+    cornerRadius: Dp,
+    weight: Float,
+    modifier: Modifier = Modifier,
+) {
+    // COUIMaskEffectDrawable draws the hover mask, then the focus mask, then the press mask, all
+    // over the card background and inside the same squircle, so the press tint is stacked as a
+    // translucent layer instead of replacing the fill.
+    val fillColor = colors.color
+        .maskedBy(cardHoverTint(), tintState.hoverProgress)
+        .maskedBy(cardFocusTint(), tintState.focusProgress)
+        .maskedBy(colors.pressedColor, tintState.pressProgress)
+    Box(
+        modifier = modifier
+            .squircleBackground(color = fillColor, cornerRadius = cornerRadius, weight = weight),
+    )
+}
+
+@Stable
+private class CardTintState {
+    var pressProgress by mutableFloatStateOf(0f)
+    var hoverProgress by mutableFloatStateOf(0f)
+    var focusProgress by mutableFloatStateOf(0f)
+}
+
+private data class CardTintElement(
+    val interactionSource: MutableInteractionSource,
+    val state: CardTintState,
+    val tintEnabled: Boolean,
+    val selected: Boolean,
+) : ModifierNodeElement<CardTintNode>() {
+    override fun create(): CardTintNode = CardTintNode(interactionSource, state, tintEnabled, selected)
+
+    override fun update(node: CardTintNode) {
+        node.update(interactionSource, state, tintEnabled, selected)
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "cardTint"
+        properties["tintEnabled"] = tintEnabled
+        properties["selected"] = selected
+    }
+}
+
+private class CardTintNode(
+    private var interactionSource: MutableInteractionSource,
+    private var state: CardTintState,
+    private var tintEnabled: Boolean,
+    private var selected: Boolean,
+) : Modifier.Node() {
+    private val presses = ArrayList<PressInteraction.Press>(1)
+    private val holds = ArrayList<HoldDownInteraction.HoldDown>(1)
+    private val hovers = ArrayList<HoverInteraction.Enter>(1)
+    private val focuses = ArrayList<FocusInteraction.Focus>(1)
+
+    private var collectorJob: Job? = null
+    private var pressJob: Job? = null
+    private var hoverJob: Job? = null
+    private var focusJob: Job? = null
+
+    private var pressAnim: Animatable<Float, AnimationVector1D>? = null
+    private var hoverAnim: Animatable<Float, AnimationVector1D>? = null
+    private var focusAnim: Animatable<Float, AnimationVector1D>? = null
+
+    private var lastPressTarget: Boolean? = null
+    private var lastHoverTarget: Boolean = false
+    private var lastFocusTarget: Boolean = false
+
+    override fun onAttach() {
+        startCollecting()
+        syncPress(force = true)
+    }
+
+    override fun onDetach() {
+        collectorJob?.cancel()
+        collectorJob = null
+        pressJob?.cancel()
+        pressJob = null
+        hoverJob?.cancel()
+        hoverJob = null
+        focusJob?.cancel()
+        focusJob = null
+        presses.clear()
+        holds.clear()
+        hovers.clear()
+        focuses.clear()
+        lastPressTarget = null
+        lastHoverTarget = false
+        lastFocusTarget = false
+    }
+
+    fun update(
+        interactionSource: MutableInteractionSource,
+        state: CardTintState,
+        tintEnabled: Boolean,
+        selected: Boolean,
+    ) {
+        val sourceChanged = this.interactionSource !== interactionSource
+        val stateChanged = this.state !== state
+        val tintEnabledChanged = this.tintEnabled != tintEnabled
+        val selectedChanged = this.selected != selected
+        this.interactionSource = interactionSource
+        this.state = state
+        this.tintEnabled = tintEnabled
+        this.selected = selected
+
+        if (stateChanged) {
+            state.pressProgress = pressAnim?.value ?: 0f
+            state.hoverProgress = hoverAnim?.value ?: 0f
+            state.focusProgress = focusAnim?.value ?: 0f
+        }
+        if (sourceChanged) {
+            presses.clear()
+            holds.clear()
+            hovers.clear()
+            focuses.clear()
+            if (isAttached) {
+                startCollecting()
+                syncPress(force = true)
+                syncHover()
+                syncFocus()
+            }
+        } else if ((tintEnabledChanged || selectedChanged) && isAttached) {
+            syncPress(force = tintEnabledChanged)
+        }
+    }
+
+    private fun startCollecting() {
+        collectorJob?.cancel()
+        collectorJob = coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            interactionSource.interactions.collect { interaction ->
+                when (interaction) {
+                    is PressInteraction.Press -> {
+                        presses.add(interaction)
+                        syncPress(force = false)
+                    }
+
+                    is PressInteraction.Release -> {
+                        presses.remove(interaction.press)
+                        syncPress(force = false)
+                    }
+
+                    is PressInteraction.Cancel -> {
+                        presses.remove(interaction.press)
+                        syncPress(force = false)
+                    }
+
+                    is HoldDownInteraction.HoldDown -> {
+                        holds.add(interaction)
+                        syncPress(force = false)
+                    }
+
+                    is HoldDownInteraction.Release -> {
+                        holds.remove(interaction.holdDown)
+                        syncPress(force = false)
+                    }
+
+                    is HoverInteraction.Enter -> {
+                        hovers.add(interaction)
+                        syncHover()
+                    }
+
+                    is HoverInteraction.Exit -> {
+                        hovers.remove(interaction.enter)
+                        syncHover()
+                    }
+
+                    is FocusInteraction.Focus -> {
+                        focuses.add(interaction)
+                        syncFocus()
+                    }
+
+                    is FocusInteraction.Unfocus -> {
+                        focuses.remove(interaction.focus)
+                        syncFocus()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun syncPress(force: Boolean) {
+        val target = tintEnabled && (presses.isNotEmpty() || holds.isNotEmpty() || selected)
+        if (!force && target == lastPressTarget) return
+        lastPressTarget = target
+        pressJob?.cancel()
+        if (!tintEnabled) {
+            state.pressProgress = 0f
+            val anim = pressAnim
+            if (anim != null && anim.value != 0f) {
+                pressJob = coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    anim.snapTo(0f)
+                    state.pressProgress = 0f
+                }
+            }
+            return
+        }
+        val current = pressAnim?.value ?: 0f
+        if (!target && current <= 0f) return
+        val anim = pressAnim ?: Animatable(0f).also { pressAnim = it }
+        pressJob = coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            if (target) {
+                anim.animateTo(1f, CardPressFeedbackSpring) {
+                    state.pressProgress = value
+                }
+            } else {
+                if (anim.value < PressedTintMinVisibleProgress) {
+                    // Keep the press-in animation running until the tint is clearly visible.
+                    try {
+                        anim.animateTo(1f, CardPressFeedbackSpring) {
+                            state.pressProgress = value
+                            if (value >= PressedTintMinVisibleProgress) throw CardPressTintThresholdReached()
+                        }
+                    } catch (_: CardPressTintThresholdReached) {
+                        // Minimum visible progress reached; fall through to the fade-out.
+                    }
+                }
+                anim.animateTo(0f, CardPressFeedbackSpring) {
+                    state.pressProgress = value
+                }
+            }
+        }
+    }
+
+    private fun syncHover() {
+        val target = hovers.isNotEmpty()
+        if (target == lastHoverTarget) return
+        lastHoverTarget = target
+        hoverJob?.cancel()
+        val current = hoverAnim?.value ?: 0f
+        if (!target && current <= 0f) return
+        val anim = hoverAnim ?: Animatable(0f).also { hoverAnim = it }
+        hoverJob = coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            anim.animateTo(if (target) 1f else 0f, CardPressFeedbackSpring) {
+                state.hoverProgress = value
+            }
+        }
+    }
+
+    private fun syncFocus() {
+        val target = focuses.isNotEmpty()
+        if (target == lastFocusTarget) return
+        lastFocusTarget = target
+        focusJob?.cancel()
+        val current = focusAnim?.value ?: 0f
+        if (!target && current <= 0f) return
+        val anim = focusAnim ?: Animatable(0f).also { focusAnim = it }
+        focusJob = coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            anim.animateTo(if (target) 1f else 0f, CardPressFeedbackSpring) {
+                state.focusProgress = value
+            }
+        }
     }
 }
 

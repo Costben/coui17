@@ -10,8 +10,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -755,6 +759,12 @@ internal fun AppBarMaterial(
     } else {
         null
     }
+    val currentScrollFraction by rememberUpdatedState(scrollFraction)
+    val snapshotWantsSampling by remember {
+        derivedStateOf { currentScrollFraction() > 0.001f }
+    }
+    var drawWantsSampling by remember(backdrop) { mutableStateOf(false) }
+    val activeSampling = snapshotWantsSampling || drawWantsSampling
     if (native != null && !fastGlass && recordTo == null) {
         native.Material(
             containerColor = gradientColor,
@@ -796,8 +806,12 @@ internal fun AppBarMaterial(
                     modifier = Modifier
                         .fillMaxSize()
                         .drawWithContent {
-                            if (scrollFraction() > 0.001f) {
+                            val visible = scrollFraction() > 0.001f
+                            if (visible) {
+                                if (!snapshotWantsSampling && !drawWantsSampling) drawWantsSampling = true
                                 drawContent()
+                            } else if (drawWantsSampling) {
+                                drawWantsSampling = false
                             }
                         }
                         .graphicsLayer {
@@ -816,6 +830,7 @@ internal fun AppBarMaterial(
                                 curve = materialRamp.blurCurve,
                             ),
                             colors = BlurDefaults.blurColors(),
+                            enabled = activeSampling,
                         ),
                 )
             }
@@ -875,6 +890,7 @@ internal fun AppBarMaterial(
                         curve = materialRamp.blurCurve,
                     ),
                     colors = BlurDefaults.blurColors(),
+                    enabled = activeSampling,
                 ).background(requireNotNull(brush))
             }
         Box(
@@ -882,12 +898,15 @@ internal fun AppBarMaterial(
                 .fillMaxSize()
                 .then(if (recordTo != null) Modifier.layerBackdrop(recordTo) else Modifier)
                 .drawWithContent {
-                    // Keep the blur node attached and its RenderEffects warm at scrollFraction == 0,
-                    // while skipping the offscreen progressive-blur draw work when completely invisible.
-                    // Evaluated before graphicsLayer so scrollFraction changes always invalidate an
-                    // enclosing LayerBackdrop recorder as well.
-                    if (scrollFraction() > 0.001f) {
+                    // Release LayerBackdrop sampling while scrollFraction == 0 so idle lists do not
+                    // pay offscreen backdrop recording costs. Evaluated before graphicsLayer so
+                    // scrollFraction changes always invalidate an enclosing LayerBackdrop recorder.
+                    val visible = scrollFraction() > 0.001f
+                    if (visible) {
+                        if (!snapshotWantsSampling && !drawWantsSampling) drawWantsSampling = true
                         drawContent()
+                    } else if (drawWantsSampling) {
+                        drawWantsSampling = false
                     }
                 }
                 .graphicsLayer {

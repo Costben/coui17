@@ -254,10 +254,8 @@ internal fun AppBarLayout(
     } else {
         defaultTitleStyle
     }
-    val fraction = state?.collapsedFraction ?: 0f
-    val progress = if (large) CouiCollapsingAppBarDefaults.titleEasing.transform(fraction) else 0f
-    val scale = if (large) {
-        val collapsedScale = with(density) {
+    val collapsedScale = if (large) {
+        with(density) {
             val collapsedPixels = if (collapsedTitleSize == TextUnit.Unspecified) {
                 CouiCollapsingAppBarDefaults.collapsedTitleSize.toPx()
             } else {
@@ -265,17 +263,21 @@ internal fun AppBarLayout(
             }
             collapsedPixels / titleStyle.fontSize.toPx()
         }
-        1f + (collapsedScale - 1f) * progress
     } else {
         1f
     }
+    fun currentProgress(): Float {
+        if (!large) return 0f
+        return CouiCollapsingAppBarDefaults.titleEasing.transform(state?.collapsedFraction ?: 0f)
+    }
+    fun currentScale(progress: Float): Float = if (large) 1f + (collapsedScale - 1f) * progress else 1f
 
     val resolvedDividerColor = if (dividerColor != Color.Unspecified) dividerColor else colors.titleColor.copy(alpha = 0.12f)
     val dividerModifier = if (showDivider) {
         Modifier.drawWithContent {
             drawContent()
             if (large) {
-                val f = dividerFraction?.invoke() ?: fraction
+                val f = dividerFraction?.invoke() ?: (state?.collapsedFraction ?: 0f)
                 if (f > 0f) {
                     val inset = lerp(24.dp.toPx(), 0f, f.coerceIn(0f, 1f))
                     val stroke = 0.33.dp.toPx()
@@ -326,6 +328,7 @@ internal fun AppBarLayout(
             }
             Box(
                 Modifier.semantics { heading() }.graphicsLayer {
+                    val scale = currentScale(currentProgress())
                     scaleX = scale
                     scaleY = scale
                     transformOrigin = TransformOrigin(if (direction == LayoutDirection.Rtl) 1f else 0f, 0f)
@@ -343,7 +346,7 @@ internal fun AppBarLayout(
                 Box(
                     Modifier.graphicsLayer {
                         if (large && hideSubtitleOnCollapse) {
-                            alpha = (1f - progress).coerceIn(0f, 1f)
+                            alpha = (1f - currentProgress()).coerceIn(0f, 1f)
                         }
                     },
                 ) {
@@ -387,6 +390,8 @@ internal fun AppBarLayout(
         val compactEnd = actPaddingPx + action.width + if (action.width > 0) gap else 0
         val expandedStart = titlePadding?.toPx() ?: CouiTopAppBarDefaults.expandedTitleStart.toPx()
         val curvedTitle = large && navigation.width > 0
+        val progress = currentProgress()
+        val scale = currentScale(progress)
         // Both endpoint positions and derivatives of the arc offset are zero, preserving title start and settle curves.
         val arcEnvelope = progress * (1f - progress)
         val arcOffset = if (curvedTitle) 0.8f * arcEnvelope * arcEnvelope else 0f

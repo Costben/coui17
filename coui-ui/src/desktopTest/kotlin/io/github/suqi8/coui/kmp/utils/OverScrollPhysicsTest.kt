@@ -282,4 +282,35 @@ class OverScrollPhysicsTest {
 
         assertTrue(firstFramePos > 100f, "the catch-up must stop at the cap, got $firstFramePos")
     }
+
+    @Test
+    fun postFlingImpactStartsFromNowAndReachesTheOutwardPeak() = runBlocking {
+        // Simulates a fling that hits the boundary with leftover velocity 300ms after finger lift.
+        // Using the impact timestamp (`postFlingMark`) instead of the earlier finger-lift mark keeps
+        // frame 1 on the rising outward slope instead of jumping past the ~71ms peak in one 100ms step.
+        val impactMark = TimeSource.Monotonic.markNow()
+        val engine = SpringEngine()
+        val attenuatedVelocity = 2000f / 1.53333f
+        var frameTimeNanos = 1_000_000_000L
+        val samples = mutableListOf<Float>()
+
+        engine.runSettleAnimation(
+            startValue = 0f,
+            initialVelocity = attenuatedVelocity,
+            params = SpringMath.SPRING_BACK,
+            startedAt = impactMark,
+            nextFrameNanos = {
+                frameTimeNanos += 16_666_667L
+                frameTimeNanos
+            },
+            onFrame = { pos -> samples.add(pos) },
+            onSettle = {},
+        )
+
+        val peak = samples.maxOrNull() ?: 0f
+        assertTrue(samples.isNotEmpty())
+        assertTrue(samples[0] > 0f && samples[0] < 35f, "frame 1 must stay on the rising slope, got ${samples[0]}")
+        assertTrue(peak > samples[0] * 1.4f, "spring must climb to its outward peak before returning: frame1=${samples[0]} peak=$peak")
+        assertTrue(samples.indexOf(peak) in 2..6, "SPRING_BACK peak should land around 71ms (~4 frames at 60Hz), index=${samples.indexOf(peak)}")
+    }
 }

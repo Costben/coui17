@@ -170,7 +170,7 @@ fun BottomFloatingScrollToolbar(
                         .clip(shape)
                         .scrollEdgeFade(scrollState, BottomFloatingScrollToolbarDefaults.FadingEdgeWidth)
                         .overScrollHorizontal()
-                        .horizontalScroll(scrollState)
+                        .horizontalScroll(scrollState, overscrollEffect = null)
                         .padding(horizontal = BottomFloatingScrollToolbarDefaults.ContentPadding),
                     horizontalArrangement = Arrangement.spacedBy(BottomFloatingScrollToolbarDefaults.ItemSpacing),
                     verticalAlignment = Alignment.CenterVertically,

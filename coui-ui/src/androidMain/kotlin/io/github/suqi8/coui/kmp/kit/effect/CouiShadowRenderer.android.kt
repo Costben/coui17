@@ -61,12 +61,10 @@ internal actual class CouiShadowRenderer actual constructor(surfaceCount: Int) {
         RuntimeShader(shadowClipShader(oval = false, image = true)),
     )
     private val materialClipSource = shadowClipShader(oval = false, image = false)
-    private val slots = Array(surfaceCount) { arrayOfNulls<ProjectionDraw>(2) }
-
-    init {
-        // 创建时检查裁剪片段, 不把失败延迟到首次绘制。
-        RuntimeShader(materialClipSource)
+    private val capsuleClipShaders = Array(surfaceCount) {
+        Array(2) { RuntimeShader(materialClipSource) }
     }
+    private val slots = Array(surfaceCount) { arrayOfNulls<ProjectionDraw>(2) }
 
     /** 长度均为像素; 网格包含轴向缩放, Canvas 只承接平移, alpha 不再由外层重复相乘。 */
     actual fun draw(
@@ -106,7 +104,8 @@ internal actual class CouiShadowRenderer actual constructor(surfaceCount: Int) {
                 elevation, lightY, lightZ, lightRadius, outline,
                 radius.coerceIn(0f, min(width, height) * 0.5f), clipping,
             )
-            val draw = slots[slot][index]?.takeIf { it.key == key } ?: makeDraw(key, index == 1).also {
+            val prev = slots[slot][index]
+            val draw = prev?.takeIf { it.key == key } ?: makeDraw(key, index == 1, slot, index, prev?.node).also {
                 slots[slot][index] = it
             }
             updateColor(draw, argb)
@@ -121,7 +120,13 @@ internal actual class CouiShadowRenderer actual constructor(surfaceCount: Int) {
         }
     }
 
-    private fun makeDraw(key: ShadowKey, spot: Boolean): ProjectionDraw {
+    private fun makeDraw(
+        key: ShadowKey,
+        spot: Boolean,
+        slot: Int,
+        passIndex: Int,
+        reuseNode: RenderNode?,
+    ): ProjectionDraw {
         val oval = key.outline == CouiShadowOutline.Oval
         val projection = floatingShadowGeometry(
             key.width, key.height, key.sx, key.sy, key.x, key.y,
@@ -136,7 +141,7 @@ internal actual class CouiShadowRenderer actual constructor(surfaceCount: Int) {
         )
         val data = projection.data
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { color = Color.WHITE }
-        if (data == null) return blurDraw(key, projection, oval, spot, paint)
+        if (data == null) return blurDraw(key, projection, oval, spot, paint, reuseNode)
         if (data.indices.isEmpty()) return ProjectionDraw(key, projection, paint)
         val bounds = RectF(data.vertices[0], data.vertices[1], data.vertices[0], data.vertices[1])
         for (i in data.vertices.indices step 5) {
@@ -157,12 +162,12 @@ internal actual class CouiShadowRenderer actual constructor(surfaceCount: Int) {
         if (oval && key.clipping) mesh.setFloatUniform("u_rect", rect.left, rect.top, rect.right, rect.bottom)
         if (!oval && key.clipping && projection.fast && Build.VERSION.SDK_INT < 35) {
             // Android 14 没有公开的 Shader 裁剪入口, 保留每路独立滤镜。
-            val node = filteredNode(bounds, rect, oval, 0f, key.clipping)
+            val node = filteredNode(bounds, rect, oval, 0f, key.clipping, reuseNode)
             paint.shader = lutShader
             return ProjectionDraw(key, projection, paint, mesh = mesh, node = node)
         }
         val capsuleClip = if (!oval && key.clipping) {
-            RuntimeShader(materialClipSource).apply {
+            capsuleClipShaders[slot][passIndex].apply {
                 setFloatUniform("u_rect", rect.left, rect.top, rect.right, rect.bottom)
             }
         } else {
@@ -184,6 +189,7 @@ internal actual class CouiShadowRenderer actual constructor(surfaceCount: Int) {
         oval: Boolean,
         spot: Boolean,
         paint: Paint,
+        reuseNode: RenderNode?,
     ): ProjectionDraw {
         val r = key.radius
         val rect = RectF(0f, 0f, key.width * key.sx, key.height * key.sy)
@@ -211,7 +217,7 @@ internal actual class CouiShadowRenderer actual constructor(surfaceCount: Int) {
         paint.strokeWidth = max(projection.stroke, 0f)
         val sigma = if (projection.blur > 0f) projection.blur * 0.57735f + 0.5f else 0f
         val bounds = RectF(source).apply { inset(-ceil(3f * sigma + paint.strokeWidth + 1f), -ceil(3f * sigma + paint.strokeWidth + 1f)) }
-        val node = filteredNode(bounds, rect, oval, sigma, key.clipping)
+        val node = filteredNode(bounds, rect, oval, sigma, key.clipping, reuseNode)
         return ProjectionDraw(key, projection, paint, node = node, path = path)
     }
 
@@ -246,7 +252,14 @@ internal actual class CouiShadowRenderer actual constructor(surfaceCount: Int) {
         }
     }
 
-    private fun filteredNode(bounds: RectF, caster: RectF, oval: Boolean, sigma: Float, clipping: Boolean): RenderNode {
+    private fun filteredNode(
+        bounds: RectF,
+        caster: RectF,
+        oval: Boolean,
+        sigma: Float,
+        clipping: Boolean,
+        reuseNode: RenderNode? = null,
+    ): RenderNode {
         val left = floor(bounds.left).toInt()
         val top = floor(bounds.top).toInt()
         val right = ceil(bounds.right).toInt()
@@ -265,7 +278,7 @@ internal actual class CouiShadowRenderer actual constructor(surfaceCount: Int) {
             clip != null -> clip
             else -> blur
         }
-        return RenderNode("COUI shadow").apply {
+        return (reuseNode ?: RenderNode("COUI shadow")).apply {
             setPosition(left, top, right, bottom)
             setClipToBounds(false)
             setRenderEffect(effect)

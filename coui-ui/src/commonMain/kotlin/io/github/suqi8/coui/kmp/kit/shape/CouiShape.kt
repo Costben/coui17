@@ -9,7 +9,9 @@ package io.github.suqi8.coui.kmp.kit.shape
 // Ported from COUI-Kit (ItosEO/COUI-Kit@8a09da4) coui/src/main/java/com/itos/coui/shape/CouiShape.kt.
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -18,6 +20,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.isSpecified
+import kotlin.concurrent.Volatile
 import kotlin.math.ceil
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -34,9 +37,23 @@ internal data class CouiShape(val radius: Dp, val cornerWeight: Float = CouiCorn
         }
     }
 
+    @Volatile
+    private var cachedEntry: CachedCouiOutline? = null
+
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val r = (radius.value * density.density).coerceIn(0f, size.minDimension.coerceAtLeast(0f) / 2f)
         if (r == 0f) return Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
+        if (cornerWeight <= 2.001f) {
+            return Outline.Rounded(RoundRect(Rect(0f, 0f, size.width, size.height), CornerRadius(r, r)))
+        }
+        val cached = cachedEntry
+        if (cached != null &&
+            cached.width == size.width &&
+            cached.height == size.height &&
+            cached.radiusPx == r
+        ) {
+            return cached.outline
+        }
         val weight = cornerWeight.toDouble()
         val diagonal = 0.5.pow(1.0 / weight)
         // Sample each half-corner where slope <= 1 so chord error stays within 0.05px.
@@ -64,8 +81,17 @@ internal data class CouiShape(val radius: Dp, val cornerWeight: Float = CouiCorn
         }
         path.close()
         // shortcut: Path uses public raster anti-aliasing instead of vendor fwidth coverage; replace when GPU clip parity is available.
-        return Outline.Generic(path)
+        return Outline.Generic(path).also {
+            cachedEntry = CachedCouiOutline(size.width, size.height, r, it)
+        }
     }
+
+    private class CachedCouiOutline(
+        val width: Float,
+        val height: Float,
+        val radiusPx: Float,
+        val outline: Outline,
+    )
 }
 
 /** Resolves corner radius directly from [CouiShape] or validates the explicit radius for arbitrary [Shape]s. */

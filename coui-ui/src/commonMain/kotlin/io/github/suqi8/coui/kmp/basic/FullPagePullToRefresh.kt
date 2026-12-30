@@ -46,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -140,7 +141,6 @@ fun FullPagePullToRefresh(
     val currentOnRefresh by rememberUpdatedState(onRefresh)
 
     val thresholdPx = with(density) { refreshThreshold.toPx() }
-    val immersivePx = with(density) { contentPadding.calculateTopPadding().toPx() }
     val windowHeightPx = windowInfo.containerSize.height.toFloat()
 
     state.refreshThresholdPx = thresholdPx
@@ -203,7 +203,7 @@ fun FullPagePullToRefresh(
 
         RefreshHint(
             state = state,
-            immersivePx = immersivePx,
+            immersivePx = { with(density) { contentPadding.calculateTopPadding().toPx() } },
             spinnerSize = FullPagePullToRefreshDefaults.spinnerSize,
             spinnerColor = colors.indicatorColor,
             textColor = colors.textColor,
@@ -218,7 +218,7 @@ fun FullPagePullToRefresh(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .offset { IntOffset(0, state.dragOffset.roundToInt()) },
+                    .graphicsLayer { translationY = state.dragOffset.roundToInt().toFloat() },
             ) {
                 content()
             }
@@ -646,7 +646,7 @@ private fun createFullPagePullToRefreshConnection(
 @Composable
 private fun RefreshHint(
     state: FullPagePullToRefreshState,
-    immersivePx: Float,
+    immersivePx: () -> Float,
     spinnerSize: Dp,
     spinnerColor: Color,
     textColor: Color,
@@ -714,7 +714,7 @@ private fun RefreshHint(
             .offset {
                 IntOffset(
                     x = 0,
-                    y = (immersivePx + state.dragOffset - hintHeightPx).roundToInt(),
+                    y = (immersivePx() + state.dragOffset - hintHeightPx).roundToInt(),
                 )
             }
             .drawWithContent {

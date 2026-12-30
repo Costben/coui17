@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.suqi8.coui.kmp.utils
 
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,10 +10,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -20,7 +26,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -100,5 +109,40 @@ class OverscrollLayerTest {
         // The layer is moved, not its content. Re-recording it on every offset change is what made
         // the drag cost 7ms of draw on the reference device against 3.5ms without the effect.
         assertTrue(draws - drawsBefore <= 1, "the overscroll must move the layer, not redraw the content, redrew ${draws - drawsBefore} times")
+    }
+
+    @Test
+    fun postFlingConsumesFullAxisVelocitySoParentOverscrollDoesNotStack() = runSkikoComposeUiTest(
+        size = Size(400f, 400f),
+        density = Density(1f),
+    ) {
+        val dispatcher = NestedScrollDispatcher()
+        var scopeRef: CoroutineScope? = null
+        setContent {
+            scopeRef = rememberCoroutineScope()
+            CompositionLocalProvider(LocalOverscrollFactory provides COUIOverscrollFactory) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .overScrollVertical(isEnabled = { true }),
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .nestedScroll(object : NestedScrollConnection {}, dispatcher),
+                    )
+                }
+            }
+        }
+        waitForIdle()
+
+        var consumed = Velocity.Zero
+        val incoming = Velocity(0f, 1800f)
+        scopeRef!!.launch {
+            consumed = dispatcher.dispatchPostFling(Velocity.Zero, incoming)
+        }
+        waitForIdle()
+
+        assertEquals(incoming.y, consumed.y, "overScrollVertical must consume the full remaining post-fling velocity so an outer COUIOverscrollEffect does not double-bounce")
     }
 }

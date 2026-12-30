@@ -28,46 +28,46 @@ internal object CouiCapsuleShape : Shape {
     private const val MAX_CACHE_SIZE = 16
     private val cacheLock = SynchronizedObject()
 
-    // Share only read-only contour sample points keyed by exact pixel size; each caller owns its Path.
-    private val quarterContours = LinkedHashMap<Size, List<Offset>>(MAX_CACHE_SIZE)
+    // Cache immutable Outline.Generic by exact pixel size; callers only read/clip against the outline.
+    private val outlines = LinkedHashMap<Size, Outline>(MAX_CACHE_SIZE)
 
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        if (size.width <= 0f || size.height <= 0f) return Outline.Generic(Path())
+        getCachedOutline(size)?.let { return it }
+        val quarter = buildQuarterContour(size)
         val path = Path()
-        if (size.width <= 0f || size.height <= 0f) return Outline.Generic(path)
-        val quarter = getCachedContour(size) ?: buildQuarterContour(size).also { built ->
-            putCachedContour(size, built)
-        }
-        if (quarter.isEmpty()) return Outline.Generic(path)
-        val halfX = size.width * 0.5
-        val halfY = size.height * 0.5
-        path.moveTo((halfX + quarter.first().x).toFloat(), halfY.toFloat())
-        repeat(4) { quadrant ->
-            quarter.indices.forEach { i ->
-                val p = quarter[if (quadrant % 2 == 0) i else quarter.lastIndex - i]
-                val x = if (quadrant == 1 || quadrant == 2) -p.x else p.x
-                val y = if (quadrant >= 2) -p.y else p.y
-                path.lineTo((halfX + x).toFloat(), (halfY + y).toFloat())
+        if (quarter.isNotEmpty()) {
+            val halfX = size.width * 0.5
+            val halfY = size.height * 0.5
+            path.moveTo((halfX + quarter.first().x).toFloat(), halfY.toFloat())
+            repeat(4) { quadrant ->
+                quarter.indices.forEach { i ->
+                    val p = quarter[if (quadrant % 2 == 0) i else quarter.lastIndex - i]
+                    val x = if (quadrant == 1 || quadrant == 2) -p.x else p.x
+                    val y = if (quadrant >= 2) -p.y else p.y
+                    path.lineTo((halfX + x).toFloat(), (halfY + y).toFloat())
+                }
             }
+            path.close()
         }
-        path.close()
         // shortcut: Path samples along the original SDF with public AA rather than vendor fwidth; replace when GPU clip parity is available.
-        return Outline.Generic(path)
+        return Outline.Generic(path).also { putCachedOutline(size, it) }
     }
 
-    private fun getCachedContour(size: Size): List<Offset>? = synchronized(cacheLock) {
-        val cached = quarterContours.remove(size) ?: return null
-        quarterContours[size] = cached
+    private fun getCachedOutline(size: Size): Outline? = synchronized(cacheLock) {
+        val cached = outlines.remove(size) ?: return null
+        outlines[size] = cached
         cached
     }
 
-    private fun putCachedContour(size: Size, contour: List<Offset>) {
+    private fun putCachedOutline(size: Size, outline: Outline) {
         synchronized(cacheLock) {
-            quarterContours.remove(size)
-            quarterContours[size] = contour
-            if (quarterContours.size > MAX_CACHE_SIZE) {
-                val eldestKey = quarterContours.keys.firstOrNull()
+            outlines.remove(size)
+            outlines[size] = outline
+            if (outlines.size > MAX_CACHE_SIZE) {
+                val eldestKey = outlines.keys.firstOrNull()
                 if (eldestKey != null) {
-                    quarterContours.remove(eldestKey)
+                    outlines.remove(eldestKey)
                 }
             }
         }

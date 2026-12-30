@@ -459,11 +459,12 @@ internal fun Modifier.cardExpandDownscaledBackdrop(
         )
 
         if (couiUsesNativeOffscreenLayerCache) {
+            val downscale = 0.35f
+            val onsetPivot = 0.08f
             val srcW = size.width.roundToInt().coerceAtLeast(1)
             val srcH = size.height.roundToInt().coerceAtLeast(1)
             val canCapture = !sourceLayer.isReleased &&
                 !midBlurLayer.isReleased &&
-                !fullBlurLayer.isReleased &&
                 size.width >= 1f &&
                 size.height >= 1f
             if (canCapture && blurRadiusPx > CardExpandTransitionDefaults.BACKDROP_BLUR_THRESHOLD_PX) {
@@ -472,11 +473,11 @@ internal fun Modifier.cardExpandDownscaledBackdrop(
                     nativeState.capturedHeight != srcH ||
                     nativeState.capturedMaxRadiusPx != maxBlurRadiusPx
                 if (needsCapture) {
-                    val halfW = (srcW * 0.5f).roundToInt().coerceAtLeast(1)
-                    val halfH = (srcH * 0.5f).roundToInt().coerceAtLeast(1)
-                    val halfScaleX = halfW / srcW.toFloat()
-                    val halfScaleY = halfH / srcH.toFloat()
-                    sourceLayer.compositingStrategy = CompositingStrategy.Offscreen
+                    val scaledW = (srcW * downscale).roundToInt().coerceAtLeast(1)
+                    val scaledH = (srcH * downscale).roundToInt().coerceAtLeast(1)
+                    val scaleX = scaledW / srcW.toFloat()
+                    val scaleY = scaledH / srcH.toFloat()
+                    sourceLayer.compositingStrategy = CompositingStrategy.Auto
                     sourceLayer.renderEffect = null
                     sourceLayer.setRectOutline(Offset.Zero, Size(srcW.toFloat(), srcH.toFloat()))
                     sourceLayer.clip = true
@@ -486,20 +487,11 @@ internal fun Modifier.cardExpandDownscaledBackdrop(
 
                     midBlurLayer.compositingStrategy = CompositingStrategy.Offscreen
                     midBlurLayer.clip = true
-                    midBlurLayer.setRectOutline(Offset.Zero, Size(halfW.toFloat(), halfH.toFloat()))
-                    midBlurLayer.renderEffect = createDirectBackdropBlurRenderEffect(maxBlurRadiusPx * 0.40f * 0.5f)
-                    midBlurLayer.record(size = IntSize(halfW, halfH)) {
-                        withTransform({ scale(halfScaleX, halfScaleY, Offset.Zero) }) {
-                            drawLayer(sourceLayer)
-                        }
-                    }
-
-                    fullBlurLayer.compositingStrategy = CompositingStrategy.Offscreen
-                    fullBlurLayer.clip = true
-                    fullBlurLayer.setRectOutline(Offset.Zero, Size(halfW.toFloat(), halfH.toFloat()))
-                    fullBlurLayer.renderEffect = createDirectBackdropBlurRenderEffect(maxBlurRadiusPx * 0.5f)
-                    fullBlurLayer.record(size = IntSize(halfW, halfH)) {
-                        withTransform({ scale(halfScaleX, halfScaleY, Offset.Zero) }) {
+                    midBlurLayer.setRectOutline(Offset.Zero, Size(scaledW.toFloat(), scaledH.toFloat()))
+                    val initScaledRadius = (maxBlurRadiusPx * onsetPivot * downscale).coerceAtLeast(1.5f)
+                    midBlurLayer.renderEffect = createDirectBackdropBlurRenderEffect(initScaledRadius)
+                    midBlurLayer.record(size = IntSize(scaledW, scaledH)) {
+                        withTransform({ scale(scaleX, scaleY, Offset.Zero) }) {
                             drawLayer(sourceLayer)
                         }
                     }
@@ -514,17 +506,27 @@ internal fun Modifier.cardExpandDownscaledBackdrop(
             withTransform({
                 if (backdropScale != 1f) scale(backdropScale, backdropScale, center)
             }) {
-                if (!nativeState.hasCaptured) {
-                    this@drawWithContent.drawContent()
-                } else {
-                    val halfW = nativeState.capturedWidth / 2f
-                    val halfH = nativeState.capturedHeight / 2f
-                    val upscaleX = nativeState.capturedWidth / halfW
-                    val upscaleY = nativeState.capturedHeight / halfH
-                    if (p <= BACKDROP_LIGHT_PIVOT) {
+                if (!nativeState.hasCaptured || blurRadiusPx <= CardExpandTransitionDefaults.BACKDROP_BLUR_THRESHOLD_PX) {
+                    if (nativeState.hasCaptured) {
                         sourceLayer.alpha = 1f
                         drawLayer(sourceLayer)
-                        val t = (p / BACKDROP_LIGHT_PIVOT).coerceIn(0f, 1f)
+                    } else {
+                        this@drawWithContent.drawContent()
+                    }
+                } else {
+                    val scaledW = (nativeState.capturedWidth * downscale).roundToInt().coerceAtLeast(1).toFloat()
+                    val scaledH = (nativeState.capturedHeight * downscale).roundToInt().coerceAtLeast(1).toFloat()
+                    val upscaleX = nativeState.capturedWidth / scaledW
+                    val upscaleY = nativeState.capturedHeight / scaledH
+                    if (p < onsetPivot) {
+                        sourceLayer.alpha = 1f
+                        drawLayer(sourceLayer)
+                        val minScaledRadius = (maxBlurRadiusPx * onsetPivot * downscale).coerceAtLeast(1.5f)
+                        val effect = createDirectBackdropBlurRenderEffect(minScaledRadius)
+                        if (midBlurLayer.renderEffect != effect) {
+                            midBlurLayer.renderEffect = effect
+                        }
+                        val t = (p / onsetPivot).coerceIn(0f, 1f)
                         midBlurLayer.alpha = t
                         if (t > 0.005f) {
                             withTransform({ scale(upscaleX, upscaleY, Offset.Zero) }) {
@@ -532,16 +534,14 @@ internal fun Modifier.cardExpandDownscaledBackdrop(
                             }
                         }
                     } else {
+                        val scaledRadius = (blurRadiusPx * downscale).coerceAtLeast(1.5f)
+                        val effect = createDirectBackdropBlurRenderEffect(scaledRadius)
+                        if (midBlurLayer.renderEffect != effect) {
+                            midBlurLayer.renderEffect = effect
+                        }
                         midBlurLayer.alpha = 1f
                         withTransform({ scale(upscaleX, upscaleY, Offset.Zero) }) {
                             drawLayer(midBlurLayer)
-                        }
-                        val t = ((p - BACKDROP_LIGHT_PIVOT) / (1f - BACKDROP_LIGHT_PIVOT)).coerceIn(0f, 1f)
-                        fullBlurLayer.alpha = t
-                        if (t > 0.005f) {
-                            withTransform({ scale(upscaleX, upscaleY, Offset.Zero) }) {
-                                drawLayer(fullBlurLayer)
-                            }
                         }
                     }
                 }

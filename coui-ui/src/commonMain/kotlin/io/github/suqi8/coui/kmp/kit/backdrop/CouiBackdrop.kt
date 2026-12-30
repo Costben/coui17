@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Density
 import io.github.suqi8.coui.kmp.blur.Backdrop
 import io.github.suqi8.coui.kmp.blur.InternalCouiBlurApi
 import io.github.suqi8.coui.kmp.blur.acquireBackdropSampling
+import io.github.suqi8.coui.kmp.blur.isPreDownscaledHalfResFor
 import io.github.suqi8.coui.kmp.blur.isReadyForSampling
 import io.github.suqi8.coui.kmp.blur.releaseBackdropSampling
 import io.github.suqi8.coui.kmp.kit.diagnostic.CouiDiagnosticJsonObject
@@ -91,6 +92,15 @@ internal class CouiBackdrop internal constructor(
         } else {
             recorded && coordinates?.isAttached == true
         }
+
+    internal fun isPreDownscaledHalfRes(
+        target: LayoutCoordinates,
+        consumerHeightPx: Float,
+    ): Boolean {
+        val delegate = backdropDelegate ?: return false
+        if (!target.isAttached) return false
+        return delegate.isPreDownscaledHalfResFor(target, consumerHeightPx)
+    }
 
     private var drawPassCount = 0L
     private var recordCallbackCount = 0L

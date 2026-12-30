@@ -497,8 +497,6 @@ private class OverscrollNode(
         val springingBack = animationJob?.isActive == true
         if (!springingBack) animationJob?.cancel()
 
-        val gestureEnd = lastUserInputAt ?: TimeSource.Monotonic.markNow()
-
         val parentConsumed = if (nestedScrollToParent) {
             dispatcher.dispatchPostFling(consumed, available)
         } else {
@@ -507,8 +505,15 @@ private class OverscrollNode(
 
         if (springingBack) return parentConsumed
 
+        // Date the boundary impact from now, not from the earlier finger lift before the decay fling.
+        val postFlingMark = TimeSource.Monotonic.markNow()
         val realAvailable = available - parentConsumed
-        val velocity = (if (isVertical) realAvailable.y else realAvailable.x) / 1.53333f // attenuation speed
+        val rawAxisVelocity = if (isVertical) realAvailable.y else realAvailable.x
+        if (abs(rawAxisVelocity) <= POST_FLING_AVAILABLE_VELOCITY_THRESHOLD && abs(offset) <= offsetThreshold) {
+            resetState()
+            return parentConsumed
+        }
+        val velocity = rawAxisVelocity / 1.53333f // attenuation speed
         if (isVertical) {
             val handledByNested = overScrollState.boundaryHapticSeq != seqBefore
             if (realAvailable.y > POST_FLING_AVAILABLE_VELOCITY_THRESHOLD) {
@@ -521,9 +526,11 @@ private class OverscrollNode(
         // (`COUISpringInterpolator(40, 1.15)`) shortens as the leftover velocity drops, so the same
         // gesture came back in 0.2s or 2s depending on how hard it was thrown; the finger-up curve
         // is back in about 1.1s from anything a fling can leave.
-        startSpringAnimation(velocity, startedAt = gestureEnd)
+        startSpringAnimation(velocity, startedAt = postFlingMark)
 
-        return parentConsumed + if (isVertical) Velocity(0f, velocity) else Velocity(velocity, 0f)
+        // Consume the entire remaining axis velocity so an enclosing COUIOverscrollEffect does not
+        // launch a second concurrent rebound spring on top of this node.
+        return parentConsumed + if (isVertical) Velocity(0f, realAvailable.y) else Velocity(realAvailable.x, 0f)
     }
 }
 
@@ -532,6 +539,7 @@ private class OverscrollNode(
  *
  * @param isOverScrollActive Whether the overscroll effect is active.
  */
+@Stable
 class OverScrollState {
     var isOverScrollActive by mutableStateOf(false)
         internal set

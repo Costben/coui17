@@ -816,14 +816,17 @@ private fun BottomSheetColumn(
     // `coui_bottomdialog_list_blend_blur_*` at `coui_bottomdialog_blur_radius`, and
     // `updateBlurAlphaParams()` scales the mix alpha with the reveal progress. Below Android 13 —
     // or with no backdrop — the surface falls back to the flat `squircleSurface` fill.
-    val panelShape = SquircleShape(
-        topStart = cornerRadius,
-        topEnd = cornerRadius,
-        bottomEnd = 0.dp,
-        bottomStart = 0.dp,
-        squircleEnabled = isSquircleEnabled(),
-        weight = BottomSheetDefaults.CornerWeight,
-    )
+    val squircleEnabled = isSquircleEnabled()
+    val panelShape = remember(cornerRadius, squircleEnabled) {
+        SquircleShape(
+            topStart = cornerRadius,
+            topEnd = cornerRadius,
+            bottomEnd = 0.dp,
+            bottomStart = 0.dp,
+            squircleEnabled = squircleEnabled,
+            weight = BottomSheetDefaults.CornerWeight,
+        )
+    }
     val outerBackdrop = LocalBackdrop.current
     val panelSurface = Modifier.couiGlassSurface(
         backdrop = outerBackdrop,

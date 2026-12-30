@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -56,6 +57,7 @@ import io.github.suqi8.coui.kmp.blur.releaseBackdropSampling
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import java.util.concurrent.Executors
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
@@ -135,10 +137,12 @@ private fun FastMetaBallGlassApi33(
 
     val density = LocalDensity.current
     val isDark = COUITheme.colorScheme.background.luminance() < 0.5f
+    val halfBlurLayer = rememberGraphicsLayer()
     val quarterBlurLayer = rememberGraphicsLayer()
     val animEdgeLayer = rememberGraphicsLayer()
-    val liveShader = remember { AndroidRuntimeShader(FAST_META_BALL_LIVE_EDGE_SHADER) }
+    val liveState = remember { FastLiveMetaBallState() }
     val rimCache = remember { StaticRimBitmapCache() }
+    val singleClipPath = remember { Path() }
     DisposableEffect(rimCache) {
         onDispose { rimCache.release() }
     }
@@ -179,27 +183,85 @@ private fun FastMetaBallGlassApi33(
                     val pR = (floor(min(rawPad, floor(rootSize.width - (posInRoot.x + size.width)).coerceAtLeast(0f)) / 4f).toInt() * 4).toFloat()
                     val pB = (floor(min(rawPad, floor(rootSize.height - (posInRoot.y + size.height)).coerceAtLeast(0f)) / 4f).toInt() * 4).toFloat()
 
-                    val qW = ((size.width + pL + pR) / 4f).toInt().coerceAtLeast(1)
-                    val qH = ((size.height + pT + pB) / 4f).toInt().coerceAtLeast(1)
+                    val hW = ceil((size.width + pL + pR) * 0.5f).toInt().coerceAtLeast(1)
+                    val hH = ceil((size.height + pT + pB) * 0.5f).toInt().coerceAtLeast(1)
+                    val qW = ceil(hW * 0.5f).toInt().coerceAtLeast(1)
+                    val qH = ceil(hH * 0.5f).toInt().coerceAtLeast(1)
 
-                    quarterBlurLayer.record(this, layoutDirection, IntSize(qW, qH)) {
-                        translate(pL * 0.25f, pT * 0.25f) {
+                    halfBlurLayer.record(this, layoutDirection, IntSize(hW, hH)) {
+                        translate(pL * 0.5f, pT * 0.5f) {
                             with(backdrop) {
                                 drawBackdrop(
                                     density = this@onDrawWithContent,
                                     coordinates = target,
                                     layerBlock = null,
-                                    downscaleFactor = 4,
+                                    downscaleFactor = 2,
                                 )
                             }
                         }
                     }
+                    val resX = backdrop.offsetResidualX
+                    val resY = backdrop.offsetResidualY
+                    quarterBlurLayer.record(this, layoutDirection, IntSize(qW, qH)) {
+                        scale(0.5f, 0.5f, Offset.Zero) {
+                            drawLayer(halfBlurLayer)
+                        }
+                    }
                     quarterBlurLayer.renderEffect = quarterBlurEffect
 
-                    val needsLiveBridge = isAnimating ||
-                        hasCloseParticlePair(particles, this, extension, factorX, factorY)
+                    val singleParticle = particles.singleOrNull()
+                    val restingSingle = if (isAnimating && singleParticle != null) {
+                        rimCache.obtainRestingSingleRim(
+                            width = w,
+                            height = h,
+                            density = this,
+                            isDark = isDark,
+                            rimAlpha = rimColor.alpha,
+                            rimLineWidth = rimLineWidth,
+                            rimBottomScale = rimBottomScale,
+                        )
+                    } else {
+                        null
+                    }
+                    val needsLiveBridge = restingSingle == null && (
+                        isAnimating || hasCloseParticlePair(particles, this, extension, factorX, factorY)
+                        )
 
-                    if (!needsLiveBridge) {
+                    if (restingSingle != null && singleParticle != null) {
+                        if (singleParticle.alpha > 0.001f && singleParticle.width > 0.dp && singleParticle.height > 0.dp) {
+                            val cx = with(this) { singleParticle.centerX.toPx() }
+                            val cy = with(this) { singleParticle.centerY.toPx() }
+                            val wPx = with(this) { singleParticle.width.toPx() } * singleParticle.scaleX
+                            val hPx = with(this) { singleParticle.height.toPx() } * singleParticle.scaleY
+                            val hw = wPx * 0.5f
+                            val hh = hPx * 0.5f
+                            val cr = min(with(this) { singleParticle.cornerRadius.toPx() }, min(hw, hh))
+                            val sx = (wPx / restingSingle.w).coerceAtLeast(0.001f)
+                            val sy = (hPx / restingSingle.h).coerceAtLeast(0.001f)
+                            val tx = -pL - resX
+                            val ty = -pT - resY
+                            singleClipPath.rewind()
+                            singleClipPath.addRoundRect(
+                                RoundRect(Rect(cx - hw, cy - hh, cx + hw, cy + hh), CornerRadius(cr, cr)),
+                            )
+                            clipPath(singleClipPath) {
+                                translate(tx, ty) {
+                                    scale(4f, 4f, Offset.Zero) {
+                                        drawLayer(quarterBlurLayer)
+                                    }
+                                }
+                            }
+                            withTransform({
+                                translate(cx - restingSingle.cx, cy - restingSingle.cy)
+                                scale(sx, sy, pivot = Offset(restingSingle.cx, restingSingle.cy))
+                            }) {
+                                drawImage(
+                                    image = restingSingle.image,
+                                    blendMode = if (isDark) BlendMode.Plus else BlendMode.SrcOver,
+                                )
+                            }
+                        }
+                    } else if (!needsLiveBridge) {
                         val key = rimCache.buildKey(
                             width = w,
                             height = h,
@@ -212,8 +274,8 @@ private fun FastMetaBallGlassApi33(
                         )
                         val clipPaths = rimCache.obtainClipPaths(key)
                         val rimImage = rimCache.obtainRimImage(key, this, rimColor.alpha, rimLineWidth, rimBottomScale)
-                        val tx = -pL - backdrop.offsetResidualX
-                        val ty = -pT - backdrop.offsetResidualY
+                        val tx = -pL - resX
+                        val ty = -pT - resY
                         for (path in clipPaths) {
                             clipPath(path) {
                                 translate(tx, ty) {
@@ -230,8 +292,10 @@ private fun FastMetaBallGlassApi33(
                             )
                         }
                     } else {
+                        val liveShader = liveState.obtainShader()
                         applyFastLiveMetaBallUniforms(
                             shader = liveShader,
+                            scratch = liveState,
                             density = this,
                             particles = particles,
                             rimColor = rimColor,
@@ -244,7 +308,7 @@ private fun FastMetaBallGlassApi33(
                         animEdgeLayer.renderEffect = AndroidRenderEffect.createRuntimeShaderEffect(liveShader, "child")
                             .asComposeRenderEffect()
                         animEdgeLayer.record(this, layoutDirection, IntSize(w, h)) {
-                            translate(-pL - backdrop.offsetResidualX, -pT - backdrop.offsetResidualY) {
+                            translate(-pL - resX, -pT - resY) {
                                 scale(4f, 4f, Offset.Zero) {
                                     drawLayer(quarterBlurLayer)
                                 }
@@ -310,12 +374,48 @@ private data class RimBitmapCacheKey(
     val rimBottomScaleBits: Int,
 )
 
+private class RestingSingleRim(
+    val image: ImageBitmap,
+    val cx: Float,
+    val cy: Float,
+    val w: Float,
+    val h: Float,
+)
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private class FastLiveMetaBallState {
+    private var shader: AndroidRuntimeShader? = null
+    val centers = FloatArray(FAST_META_BALL_MAX_PARTICLES * 2)
+    val halves = FloatArray(FAST_META_BALL_MAX_PARTICLES * 2)
+    val corners = FloatArray(FAST_META_BALL_MAX_PARTICLES)
+    val scales = FloatArray(FAST_META_BALL_MAX_PARTICLES * 2) { 1f }
+    val alphas = FloatArray(FAST_META_BALL_MAX_PARTICLES) { 1f }
+    val edges = FloatArray(FAST_META_BALL_MAX_PARTICLES * 16)
+    val edgeScratch16 = FloatArray(16)
+
+    fun obtainShader(): AndroidRuntimeShader = shader ?: AndroidRuntimeShader(FAST_META_BALL_LIVE_EDGE_SHADER).also { shader = it }
+}
+
 private class StaticRimBitmapCache {
     private val bitmapLru = LinkedHashMap<RimBitmapCacheKey, Pair<Bitmap, ImageBitmap>>(6, 0.75f, true)
     private var lastKey: RimBitmapCacheKey? = null
     private var lastImage: ImageBitmap? = null
     private var cachedPathKey: RimBitmapCacheKey? = null
     private var cachedPaths: List<Path>? = null
+    private var lastRawWidth = -1
+    private var lastRawHeight = -1
+    private var lastRawDensityBits = 0
+    private var lastRawIsDark = false
+    private var lastRawParticles: List<MetaBallParticle>? = null
+    private var lastRawRimAlphaBits = 0
+    private var lastRawRimLineWidthBits = 0
+    private var lastRawRimBottomScaleBits = 0
+    private var lastBuiltKey: RimBitmapCacheKey? = null
+    private var restingSingleKey: RimBitmapCacheKey? = null
+    private var restingSingleCx = 0f
+    private var restingSingleCy = 0f
+    private var restingSingleW = 0f
+    private var restingSingleH = 0f
     var version by mutableIntStateOf(0)
         private set
 
@@ -338,6 +438,23 @@ private class StaticRimBitmapCache {
         rimLineWidth: Dp,
         rimBottomScale: Float,
     ): RimBitmapCacheKey {
+        val densityBits = (density.density * 100f).roundToInt()
+        val rimAlphaBits = (rimAlpha * 1000f).roundToInt()
+        val rimLineWidthBits = (rimLineWidth.value * 100f).roundToInt()
+        val rimBottomScaleBits = (rimBottomScale * 1000f).roundToInt()
+        val cachedKey = lastBuiltKey
+        if (cachedKey != null &&
+            lastRawWidth == width &&
+            lastRawHeight == height &&
+            lastRawDensityBits == densityBits &&
+            lastRawIsDark == isDark &&
+            lastRawRimAlphaBits == rimAlphaBits &&
+            lastRawRimLineWidthBits == rimLineWidthBits &&
+            lastRawRimBottomScaleBits == rimBottomScaleBits &&
+            lastRawParticles == particles
+        ) {
+            return cachedKey
+        }
         val qp = ArrayList<QuantizedRimParticle>(particles.size)
         for (p in particles) {
             if (p.alpha <= 0.001f || p.width <= 0.dp || p.height <= 0.dp) continue
@@ -359,12 +476,55 @@ private class StaticRimBitmapCache {
         return RimBitmapCacheKey(
             width = width,
             height = height,
-            densityBits = (density.density * 100f).roundToInt(),
+            densityBits = densityBits,
             isDark = isDark,
             particles = qp,
-            rimAlphaBits = (rimAlpha * 1000f).roundToInt(),
-            rimLineWidthBits = (rimLineWidth.value * 100f).roundToInt(),
-            rimBottomScaleBits = (rimBottomScale * 1000f).roundToInt(),
+            rimAlphaBits = rimAlphaBits,
+            rimLineWidthBits = rimLineWidthBits,
+            rimBottomScaleBits = rimBottomScaleBits,
+        ).also {
+            lastRawWidth = width
+            lastRawHeight = height
+            lastRawDensityBits = densityBits
+            lastRawIsDark = isDark
+            lastRawParticles = particles.toList()
+            lastRawRimAlphaBits = rimAlphaBits
+            lastRawRimLineWidthBits = rimLineWidthBits
+            lastRawRimBottomScaleBits = rimBottomScaleBits
+            lastBuiltKey = it
+        }
+    }
+
+    fun obtainRestingSingleRim(
+        width: Int,
+        height: Int,
+        density: Density,
+        isDark: Boolean,
+        rimAlpha: Float,
+        rimLineWidth: Dp,
+        rimBottomScale: Float,
+    ): RestingSingleRim? {
+        val key = restingSingleKey ?: return null
+        if (key.width != width ||
+            key.height != height ||
+            key.densityBits != (density.density * 100f).roundToInt() ||
+            key.isDark != isDark ||
+            key.rimAlphaBits != (rimAlpha * 1000f).roundToInt() ||
+            key.rimLineWidthBits != (rimLineWidth.value * 100f).roundToInt() ||
+            key.rimBottomScaleBits != (rimBottomScale * 1000f).roundToInt() ||
+            restingSingleW <= 0f ||
+            restingSingleH <= 0f
+        ) {
+            return null
+        }
+        val entry = bitmapLru[key] ?: return null
+        if (entry.first.isRecycled) return null
+        return RestingSingleRim(
+            image = entry.second,
+            cx = restingSingleCx,
+            cy = restingSingleCy,
+            w = restingSingleW,
+            h = restingSingleH,
         )
     }
 
@@ -405,7 +565,18 @@ private class StaticRimBitmapCache {
             while (bitmapLru.size > 4) {
                 val eldest = bitmapLru.entries.iterator().next()
                 bitmapLru.remove(eldest.key)
+                if (eldest.key == restingSingleKey) {
+                    restingSingleKey = null
+                }
                 if (!eldest.value.first.isRecycled) eldest.value.first.recycle()
+            }
+            if (newlyReadyKey.particles.size == 1) {
+                val p = newlyReadyKey.particles[0]
+                restingSingleKey = newlyReadyKey
+                restingSingleCx = p.cx2 * 0.5f
+                restingSingleCy = p.cy2 * 0.5f
+                restingSingleW = p.w2 * 0.5f
+                restingSingleH = p.h2 * 0.5f
             }
             lastKey = newlyReadyKey
             lastImage = img
@@ -413,6 +584,14 @@ private class StaticRimBitmapCache {
         bitmapLru[key]?.let {
             lastKey = key
             lastImage = it.second
+            if (key.particles.size == 1) {
+                val p = key.particles[0]
+                restingSingleKey = key
+                restingSingleCx = p.cx2 * 0.5f
+                restingSingleCy = p.cy2 * 0.5f
+                restingSingleW = p.w2 * 0.5f
+                restingSingleH = p.h2 * 0.5f
+            }
             return it.second
         }
         if (pendingKey != key && key.width > 0 && key.height > 0 && key.particles.isNotEmpty()) {
@@ -459,6 +638,9 @@ private class StaticRimBitmapCache {
     fun release() {
         lastImage = null
         lastKey = null
+        lastRawParticles = null
+        lastBuiltKey = null
+        restingSingleKey = null
         cachedPaths = null
         cachedPathKey = null
         pendingKey = null
@@ -599,6 +781,7 @@ private fun bakeStaticRimBitmap(
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun applyFastLiveMetaBallUniforms(
     shader: AndroidRuntimeShader,
+    scratch: FastLiveMetaBallState,
     density: Density,
     particles: List<MetaBallParticle>,
     rimColor: Color,
@@ -609,12 +792,13 @@ private fun applyFastLiveMetaBallUniforms(
     factorY: Float,
 ) {
     val count = minOf(particles.size, FAST_META_BALL_MAX_PARTICLES)
-    val centers = FloatArray(FAST_META_BALL_MAX_PARTICLES * 2)
-    val halves = FloatArray(FAST_META_BALL_MAX_PARTICLES * 2)
-    val corners = FloatArray(FAST_META_BALL_MAX_PARTICLES)
-    val scales = FloatArray(FAST_META_BALL_MAX_PARTICLES * 2) { 1f }
-    val alphas = FloatArray(FAST_META_BALL_MAX_PARTICLES) { 1f }
-    val edges = FloatArray(FAST_META_BALL_MAX_PARTICLES * 16)
+    val centers = scratch.centers
+    val halves = scratch.halves
+    val corners = scratch.corners
+    val scales = scratch.scales
+    val alphas = scratch.alphas
+    val edges = scratch.edges
+    val edgeScratch = scratch.edgeScratch16
     val lineWidthPx = with(density) { rimLineWidth.toPx() }
     for (i in 0 until count) {
         val p = particles[i]
@@ -636,7 +820,18 @@ private fun applyFastLiveMetaBallUniforms(
             lineAlpha = rimColor.alpha,
             lineAngle = 0f,
             density = density.density,
+            outArray = edgeScratch,
         ).copyInto(edges, i * 16)
+    }
+    for (i in count until FAST_META_BALL_MAX_PARTICLES) {
+        centers[i * 2] = 0f
+        centers[i * 2 + 1] = 0f
+        halves[i * 2] = 0f
+        halves[i * 2 + 1] = 0f
+        corners[i] = 0f
+        scales[i * 2] = 1f
+        scales[i * 2 + 1] = 1f
+        alphas[i] = 0f
     }
     shader.setFloatUniform("in_center", centers)
     shader.setFloatUniform("in_half", halves)

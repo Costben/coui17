@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.suqi8.coui.kmp.basic
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
 import io.github.suqi8.coui.kmp.squircle.addSquircleRect
+import kotlin.concurrent.Volatile
 import kotlin.math.min
 
 /*
@@ -70,37 +72,58 @@ object SegmentCapsuleShape : Shape {
  * @param squircleEnabled Forward `isSquircleEnabled`; when `false` the outline is a plain rounded
  *   rectangle, the same fallback the shader-backed modifiers take.
  */
+@Immutable
 class CapsuleOutlineShape(
     val cornerRadius: Dp? = null,
     val squircleEnabled: Boolean = true,
 ) : Shape {
+    @Volatile
+    private var cachedEntry: CachedCapsuleOutline? = null
+
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val halfMin = size.minDimension / 2f
         val radius = cornerRadius?.let { with(density) { it.toPx() } } ?: halfMin
-        if (!squircleEnabled) {
-            return Outline.Rounded(
+        val cached = cachedEntry
+        if (cached != null &&
+            cached.width == size.width &&
+            cached.height == size.height &&
+            cached.radius == radius
+        ) {
+            return cached.outline
+        }
+        val outline = if (!squircleEnabled) {
+            Outline.Rounded(
                 RoundRect(
                     rect = size.toRect(),
                     cornerRadius = CornerRadius(radius.coerceIn(0f, halfMin)),
                 ),
             )
-        }
-        val path = Path()
-        if (radius >= halfMin - 0.5f) {
-            if (size.height >= size.width) {
-                return Outline.Rounded(
-                    RoundRect(
-                        rect = size.toRect(),
-                        cornerRadius = CornerRadius(halfMin),
-                    ),
-                )
-            }
-            path.addSegmentCapsule(size.toRect())
+        } else if (radius >= halfMin - 0.5f && size.height >= size.width) {
+            Outline.Rounded(
+                RoundRect(
+                    rect = size.toRect(),
+                    cornerRadius = CornerRadius(halfMin),
+                ),
+            )
         } else {
-            path.addSquircleRect(width = size.width, height = size.height, cornerRadius = radius)
+            val path = Path()
+            if (radius >= halfMin - 0.5f) {
+                path.addSegmentCapsule(size.toRect())
+            } else {
+                path.addSquircleRect(width = size.width, height = size.height, cornerRadius = radius)
+            }
+            Outline.Generic(path)
         }
-        return Outline.Generic(path)
+        cachedEntry = CachedCapsuleOutline(size.width, size.height, radius, outline)
+        return outline
     }
+
+    private class CachedCapsuleOutline(
+        val width: Float,
+        val height: Float,
+        val radius: Float,
+        val outline: Outline,
+    )
 
     override fun equals(other: Any?): Boolean = other is CapsuleOutlineShape &&
         other.cornerRadius == cornerRadius &&

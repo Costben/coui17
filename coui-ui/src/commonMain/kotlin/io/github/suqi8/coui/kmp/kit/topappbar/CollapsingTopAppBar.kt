@@ -88,15 +88,13 @@ internal fun CollapsingTopAppBar(
         (if (hasSearchBar) CouiCollapsingAppBarDefaults.titleStart else CouiCollapsingAppBarDefaults.titleOnlyStart)
             .toPx().toInt().toFloat()
     }
-    val offset = state.offsetPx.coerceIn(0f, if (hasSearchBar) titleHeight else titleHeight - collapsedHeight)
-    val f = (offset / (titleHeight - collapsedHeight)).coerceIn(0f, 1f)
-    val titleFraction = if (hasSearchBar) f else CouiCollapsingAppBarDefaults.titleEasing.transform(f)
+    val maxOffset = if (hasSearchBar) titleHeight else titleHeight - collapsedHeight
+    val collapseRange = (titleHeight - collapsedHeight).coerceAtLeast(1f)
     val collapsedScale = if (hasSearchBar) {
         .7f
     } else {
         CouiCollapsingAppBarDefaults.collapsedTitleSize / CouiCollapsingAppBarDefaults.expandedTitleSize
     }
-    val p = if (hasSearchBar) searchState.pageProgress.coerceIn(0f, 1f) else 0f
     SideEffect {
         state.updateRange(
             density,
@@ -119,12 +117,17 @@ internal fun CollapsingTopAppBar(
         gradientColor = backgroundColor,
         dark = dark,
         // Content follows accepted scroll directly while the title keeps spring follow; blur must not lag behind the title.
-        backgroundAlpha = if (!hasSearchBar || searchActive) {
-            1f
-        } else {
-            (state.contentOffsetPx / (30 * density.density)).coerceIn(0f, 1f)
+        backgroundAlphaProvider = {
+            if (!hasSearchBar || searchActive) {
+                1f
+            } else {
+                (state.contentOffsetPx / (30 * density.density)).coerceIn(0f, 1f)
+            }
         },
-        topExtension = { with(density) { offset.toDp() } },
+        topExtension = {
+            val offset = state.offsetPx.coerceIn(0f, maxOffset)
+            with(density) { offset.toDp() }
+        },
     ) {
         Layout(
             modifier = Modifier.statusBarsPadding(),
@@ -132,6 +135,10 @@ internal fun CollapsingTopAppBar(
                 BasicText(
                     title,
                     Modifier.semantics { heading() }.graphicsLayer {
+                        val offset = state.offsetPx.coerceIn(0f, maxOffset)
+                        val f = (offset / collapseRange).coerceIn(0f, 1f)
+                        val titleFraction = if (hasSearchBar) f else CouiCollapsingAppBarDefaults.titleEasing.transform(f)
+                        val p = if (hasSearchBar) searchState.pageProgress.coerceIn(0f, 1f) else 0f
                         alpha = if (hasSearchBar) (1f - f) * searchState.contentAlpha else 1f
                         scaleX = (1f - (1f - collapsedScale) * titleFraction) *
                             (if (hasSearchBar) .8f + .2f * searchState.contentAlpha else 1f)
@@ -146,6 +153,9 @@ internal fun CollapsingTopAppBar(
                 if (searchBar != null) Box(propagateMinConstraints = true) { searchBar() }
             },
         ) { children, constraints ->
+            val offset = state.offsetPx.coerceIn(0f, maxOffset)
+            val f = (offset / collapseRange).coerceIn(0f, 1f)
+            val titleFraction = if (hasSearchBar) f else CouiCollapsingAppBarDefaults.titleEasing.transform(f)
             val titleNode = children[0].measure(
                 constraints.copy(
                     minWidth = 0,

@@ -5,7 +5,6 @@ package io.github.suqi8.coui.kmp.basic
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -334,21 +333,29 @@ private fun ScaffoldLayout(
         // Because bodyContent shrinks by remainingImeInsets via Modifier.imePadding(), deduct that
         // same height from bottom padding so fixed navigation bars / system bars are not double-padded
         // while lifting bars that consume IME keep their own height above the keyboard.
-        val insets = contentWindowInsets.asPaddingValues(this)
         val effectiveImeBottom = if (applyImePadding) remainingImeInsets.getBottom(this@SubcomposeLayout) else 0
         val rawBottomPaddingPx = if (isBottomBarEmpty) bottomInset else bottomBarPlaceable.height
-        contentPadding.paddingHolder =
-            PaddingValues(
-                top =
-                if (topBarPlaceable.width == 0 && topBarPlaceable.height == 0) {
-                    insets.calculateTopPadding()
-                } else {
-                    topBarPlaceable.height.toDp()
-                },
-                bottom = (rawBottomPaddingPx - effectiveImeBottom).coerceAtLeast(0).toDp(),
-                start = insets.calculateStartPadding(layoutDirection),
-                end = insets.calculateEndPadding(layoutDirection),
+        val newTop = if (topBarPlaceable.width == 0 && topBarPlaceable.height == 0) {
+            topInset.toDp()
+        } else {
+            topBarPlaceable.height.toDp()
+        }
+        val newBottom = (rawBottomPaddingPx - effectiveImeBottom).coerceAtLeast(0).toDp()
+        val newStart = (if (layoutDirection == LayoutDirection.Ltr) leftInset else rightInset).toDp()
+        val newEnd = (if (layoutDirection == LayoutDirection.Ltr) rightInset else leftInset).toDp()
+        val prevPadding = contentPadding.paddingHolder
+        if (prevPadding.calculateTopPadding() != newTop ||
+            prevPadding.calculateBottomPadding() != newBottom ||
+            prevPadding.calculateStartPadding(layoutDirection) != newStart ||
+            prevPadding.calculateEndPadding(layoutDirection) != newEnd
+        ) {
+            contentPadding.paddingHolder = PaddingValues(
+                top = newTop,
+                bottom = newBottom,
+                start = newStart,
+                end = newEnd,
             )
+        }
 
         // Measure Main Content
         val bodyContentPlaceable =

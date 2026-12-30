@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -429,18 +430,24 @@ internal fun SearchBar(
                     .couiMovingActionClick(cancelSource, enabled && state.expanded, state.running, cancelSearch),
                 contentAlignment = Alignment.Center,
             ) {
-                val textAlpha = (foreground.alpha * 255f * state.cancelProgress.coerceIn(0f, 1f)).roundToInt() / 255f
-                val blur = (1f - state.cancelProgress).coerceAtLeast(0f) * CouiSearchBarDefaults.cancelContentBlurRadius
+                val cancelBlurCache = remember { CancelBlurEffectCache() }
                 BasicText(
                     cancelText ?: "",
                     Modifier.graphicsLayer {
-                        renderEffect = if (isKitRenderEffectSupported() && blur > 0f) {
-                            createBlurRenderEffect(blur, blur, TileMode.Decal)
+                        val cp = state.cancelProgress.coerceIn(0f, 1f)
+                        val blur = (1f - cp).coerceAtLeast(0f) * CouiSearchBarDefaults.cancelContentBlurRadius
+                        renderEffect = if (isKitRenderEffectSupported()) {
+                            cancelBlurCache.get(blur)
                         } else {
                             null
                         }
                     },
-                    style = cancelStyle.copy(color = foreground.copy(alpha = textAlpha)),
+                    style = cancelStyle,
+                    color = {
+                        val cp = state.cancelProgress.coerceIn(0f, 1f)
+                        val textAlpha = (foreground.alpha * 255f * cp).roundToInt() / 255f
+                        foreground.copy(alpha = textAlpha)
+                    },
                     maxLines = 1,
                 )
             }
@@ -455,6 +462,21 @@ internal fun SearchBar(
                 button.placeRelative(constraints.maxWidth - cancelWidth, y, zIndex = 1f)
             }
             body.placeRelative(0, y)
+        }
+    }
+}
+
+private class CancelBlurEffectCache {
+    private var lastQuantizedBlur: Float = -1f
+    private var cached: RenderEffect? = null
+
+    fun get(rawBlur: Float): RenderEffect? {
+        val qBlur = (rawBlur * 4f).roundToInt() * 0.25f
+        if (qBlur <= 0f) return null
+        if (qBlur == lastQuantizedBlur && cached != null) return cached
+        return createBlurRenderEffect(qBlur, qBlur, TileMode.Decal).also {
+            lastQuantizedBlur = qBlur
+            cached = it
         }
     }
 }

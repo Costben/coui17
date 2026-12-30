@@ -6,12 +6,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.kit.effect.acquireCouiRuntimeShader
+import io.github.suqi8.coui.kmp.kit.effect.releaseCouiRuntimeShader
 import io.github.suqi8.coui.kmp.shader.RuntimeShader
-import io.github.suqi8.coui.kmp.shader.asBrush
+import io.github.suqi8.coui.kmp.shader.asComposeShader
 import io.github.suqi8.coui.kmp.shader.isRuntimeShaderSupported
 
 /**
@@ -674,18 +681,23 @@ fun Modifier.materialShadowEdge(
     val density = LocalDensity.current.density
     // A runtime shader is compiled by the driver on first use, so a source the platform rejects
     // would otherwise throw mid-composition; the fallback keeps the caller rendering.
-    val shader = rememberMaterialShadowEdgeShader(isRuntimeShaderSupported()) ?: return this.then(fallback)
+    if (!isRuntimeShaderSupported()) return this.then(fallback)
 
-    return drawMaterialShadowEdge(
-        shader = shader,
-        stroke = stroke,
-        cornerWeightFor = { _, _ -> cornerWeight },
-        cornerRadius = cornerRadius,
-        cornerRadiusFor = cornerRadiusFor,
-        edgeStyle = edgeStyle,
-        shadowStyle = shadowStyle,
-        antiAliasing = antiAliasing,
-        density = density,
+    return this.then(
+        MaterialShadowEdgeElement(
+            stroke = stroke,
+            cornerWeight = cornerWeight,
+            cornerWeightFor = null,
+            cornerRadius = cornerRadius,
+            cornerRadiusFor = cornerRadiusFor,
+            edgeStyle = edgeStyle,
+            shadowStyle = shadowStyle,
+            antiAliasing = antiAliasing,
+            fallbackDensity = density,
+            edgeEnabled = true,
+            shadowEnabled = true,
+            drawInFront = false,
+        ),
     )
 }
 
@@ -710,50 +722,24 @@ internal fun Modifier.materialShadowEdgeBySize(
     antiAliasing: Float = MaterialShadowEdgeDefaults.AntiAliasing,
 ): Modifier {
     val density = LocalDensity.current.density
-    val shader = rememberMaterialShadowEdgeShader(isRuntimeShaderSupported()) ?: return this.then(fallback)
+    if (!isRuntimeShaderSupported()) return this.then(fallback)
 
-    return drawMaterialShadowEdge(
-        shader = shader,
-        stroke = stroke,
-        cornerWeightFor = cornerWeightFor,
-        cornerRadius = cornerRadius,
-        cornerRadiusFor = cornerRadiusFor,
-        edgeStyle = edgeStyle,
-        shadowStyle = shadowStyle,
-        antiAliasing = antiAliasing,
-        density = density,
+    return this.then(
+        MaterialShadowEdgeElement(
+            stroke = stroke,
+            cornerWeight = MaterialShadowEdgeDefaults.CornerWeight,
+            cornerWeightFor = cornerWeightFor,
+            cornerRadius = cornerRadius,
+            cornerRadiusFor = cornerRadiusFor,
+            edgeStyle = edgeStyle,
+            shadowStyle = shadowStyle,
+            antiAliasing = antiAliasing,
+            fallbackDensity = density,
+            edgeEnabled = true,
+            shadowEnabled = true,
+            drawInFront = false,
+        ),
     )
-}
-
-/** Shared draw phase of [materialShadowEdge] and [materialShadowEdgeBySize]. */
-private fun Modifier.drawMaterialShadowEdge(
-    shader: RuntimeShader,
-    stroke: MaterialStrokeParams,
-    cornerWeightFor: (width: Float, height: Float) -> Float,
-    cornerRadius: Dp?,
-    cornerRadiusFor: ((width: Float, height: Float) -> Float)?,
-    edgeStyle: GradientStrokeStyle,
-    shadowStyle: InnerShadowStyle,
-    antiAliasing: Float,
-    density: Float,
-): Modifier = this.drawWithCache {
-    val width = size.width
-    val height = size.height
-    if (width <= 0f || height <= 0f) return@drawWithCache onDrawBehind {}
-    val radius = cornerRadiusFor?.invoke(width, height) ?: cornerRadius?.toPx() ?: (height / 2f)
-    setMaterialShadowEdgeUniforms(
-        shader = shader,
-        width = width,
-        height = height,
-        radius = radius,
-        stroke = stroke,
-        cornerWeight = cornerWeightFor(width, height),
-        antiAliasing = antiAliasing,
-        edgeStyle = edgeStyle,
-        shadowStyle = shadowStyle,
-        density = density,
-    )
-    onDrawBehind { drawRect(brush = shader.asBrush(), size = size) }
 }
 
 /**
@@ -778,28 +764,233 @@ fun Modifier.materialInnerGlow(
     shadowStyle: InnerShadowStyle = InnerShadowStyle.SHADOW_STYLE_2,
 ): Modifier {
     val density = LocalDensity.current.density
-    val shader = rememberMaterialShadowEdgeShader(isRuntimeShaderSupported()) ?: return this
+    if (!isRuntimeShaderSupported()) return this
 
-    return this.drawWithCache {
-        val width = size.width
-        val height = size.height
-        if (width <= 0f || height <= 0f) return@drawWithCache onDrawWithContent { drawContent() }
-        setMaterialShadowEdgeUniforms(
-            shader = shader,
-            width = width,
-            height = height,
-            radius = cornerRadius.toPx(),
+    return this.then(
+        MaterialShadowEdgeElement(
             stroke = fade,
             cornerWeight = cornerWeight,
-            antiAliasing = MaterialShadowEdgeDefaults.AntiAliasing,
+            cornerWeightFor = null,
+            cornerRadius = cornerRadius,
+            cornerRadiusFor = null,
             edgeStyle = GradientStrokeStyle.EDGE_STYLE_0,
             shadowStyle = shadowStyle,
-            density = density,
+            antiAliasing = MaterialShadowEdgeDefaults.AntiAliasing,
+            fallbackDensity = density,
             edgeEnabled = false,
+            shadowEnabled = true,
+            drawInFront = true,
+        ),
+    )
+}
+
+private data class MaterialShadowEdgeElement(
+    val stroke: MaterialStrokeParams,
+    val cornerWeight: Float,
+    val cornerWeightFor: ((width: Float, height: Float) -> Float)?,
+    val cornerRadius: Dp?,
+    val cornerRadiusFor: ((width: Float, height: Float) -> Float)?,
+    val edgeStyle: GradientStrokeStyle,
+    val shadowStyle: InnerShadowStyle,
+    val antiAliasing: Float,
+    val fallbackDensity: Float,
+    val edgeEnabled: Boolean,
+    val shadowEnabled: Boolean,
+    val drawInFront: Boolean,
+) : ModifierNodeElement<MaterialShadowEdgeNode>() {
+    override fun create(): MaterialShadowEdgeNode = MaterialShadowEdgeNode(
+        stroke = stroke,
+        cornerWeight = cornerWeight,
+        cornerWeightFor = cornerWeightFor,
+        cornerRadius = cornerRadius,
+        cornerRadiusFor = cornerRadiusFor,
+        edgeStyle = edgeStyle,
+        shadowStyle = shadowStyle,
+        antiAliasing = antiAliasing,
+        fallbackDensity = fallbackDensity,
+        edgeEnabled = edgeEnabled,
+        shadowEnabled = shadowEnabled,
+        drawInFront = drawInFront,
+    )
+
+    override fun update(node: MaterialShadowEdgeNode) {
+        node.update(
+            stroke = stroke,
+            cornerWeight = cornerWeight,
+            cornerWeightFor = cornerWeightFor,
+            cornerRadius = cornerRadius,
+            cornerRadiusFor = cornerRadiusFor,
+            edgeStyle = edgeStyle,
+            shadowStyle = shadowStyle,
+            antiAliasing = antiAliasing,
+            fallbackDensity = fallbackDensity,
+            edgeEnabled = edgeEnabled,
+            shadowEnabled = shadowEnabled,
+            drawInFront = drawInFront,
         )
-        onDrawWithContent {
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "materialShadowEdge"
+        properties["cornerWeight"] = cornerWeight
+        properties["cornerRadius"] = cornerRadius
+        properties["antiAliasing"] = antiAliasing
+        properties["edgeEnabled"] = edgeEnabled
+        properties["shadowEnabled"] = shadowEnabled
+        properties["drawInFront"] = drawInFront
+    }
+}
+
+private class MaterialShadowEdgeNode(
+    private var stroke: MaterialStrokeParams,
+    private var cornerWeight: Float,
+    private var cornerWeightFor: ((width: Float, height: Float) -> Float)?,
+    private var cornerRadius: Dp?,
+    private var cornerRadiusFor: ((width: Float, height: Float) -> Float)?,
+    private var edgeStyle: GradientStrokeStyle,
+    private var shadowStyle: InnerShadowStyle,
+    private var antiAliasing: Float,
+    private var fallbackDensity: Float,
+    private var edgeEnabled: Boolean,
+    private var shadowEnabled: Boolean,
+    private var drawInFront: Boolean,
+) : Modifier.Node(),
+    DrawModifierNode {
+    private var shader: RuntimeShader? = null
+    private val paint = Paint()
+    private val commonArray = FloatArray(12)
+    private val shadowArray = FloatArray(16)
+    private val edgeArray = FloatArray(16)
+    private var uniformsDirty = true
+    private var lastWidth = Float.NaN
+    private var lastHeight = Float.NaN
+    private var lastRadius = Float.NaN
+    private var lastCornerWeight = Float.NaN
+    private var lastDensity = Float.NaN
+
+    override fun onAttach() {
+        shader = acquireCouiRuntimeShader(MATERIAL_SHADOW_EDGE_SHADER)
+        uniformsDirty = true
+    }
+
+    override fun onDetach() {
+        shader?.let { releaseCouiRuntimeShader(MATERIAL_SHADOW_EDGE_SHADER, it) }
+        shader = null
+        paint.shader = null
+        uniformsDirty = true
+    }
+
+    fun update(
+        stroke: MaterialStrokeParams,
+        cornerWeight: Float,
+        cornerWeightFor: ((width: Float, height: Float) -> Float)?,
+        cornerRadius: Dp?,
+        cornerRadiusFor: ((width: Float, height: Float) -> Float)?,
+        edgeStyle: GradientStrokeStyle,
+        shadowStyle: InnerShadowStyle,
+        antiAliasing: Float,
+        fallbackDensity: Float,
+        edgeEnabled: Boolean,
+        shadowEnabled: Boolean,
+        drawInFront: Boolean,
+    ) {
+        val changed = this.stroke != stroke ||
+            this.cornerWeight != cornerWeight ||
+            this.cornerWeightFor !== cornerWeightFor ||
+            this.cornerRadius != cornerRadius ||
+            this.cornerRadiusFor !== cornerRadiusFor ||
+            this.edgeStyle != edgeStyle ||
+            this.shadowStyle != shadowStyle ||
+            this.antiAliasing != antiAliasing ||
+            this.fallbackDensity != fallbackDensity ||
+            this.edgeEnabled != edgeEnabled ||
+            this.shadowEnabled != shadowEnabled ||
+            this.drawInFront != drawInFront
+        if (!changed) return
+        this.stroke = stroke
+        this.cornerWeight = cornerWeight
+        this.cornerWeightFor = cornerWeightFor
+        this.cornerRadius = cornerRadius
+        this.cornerRadiusFor = cornerRadiusFor
+        this.edgeStyle = edgeStyle
+        this.shadowStyle = shadowStyle
+        this.antiAliasing = antiAliasing
+        this.fallbackDensity = fallbackDensity
+        this.edgeEnabled = edgeEnabled
+        this.shadowEnabled = shadowEnabled
+        this.drawInFront = drawInFront
+        uniformsDirty = true
+        invalidateDraw()
+    }
+
+    override fun ContentDrawScope.draw() {
+        val activeShader = shader
+        val width = size.width
+        val height = size.height
+        val valid = activeShader != null && width > 0f && height > 0f
+        if (valid) {
+            val currentDensity = if (fallbackDensity > 0f) fallbackDensity else density
+            val radius = cornerRadiusFor?.invoke(width, height) ?: cornerRadius?.toPx() ?: (height / 2f)
+            val resolvedWeight = cornerWeightFor?.invoke(width, height) ?: cornerWeight
+            if (uniformsDirty ||
+                width != lastWidth ||
+                height != lastHeight ||
+                radius != lastRadius ||
+                resolvedWeight != lastCornerWeight ||
+                currentDensity != lastDensity
+            ) {
+                commonArray[0] = width
+                commonArray[1] = height
+                commonArray[2] = 0f
+                commonArray[3] = 0f
+                commonArray[4] = width
+                commonArray[5] = height
+                commonArray[6] = radius
+                commonArray[7] = radius
+                commonArray[8] = radius
+                commonArray[9] = radius
+                commonArray[10] = resolvedWeight
+                commonArray[11] = antiAliasing
+                activeShader.setFloatUniform("u_commonArray", commonArray)
+                activeShader.setFloatUniform("u_shadow", if (shadowEnabled) 1f else 0f)
+                InnerShadowStyleMapper.toShadowArray16(
+                    style = shadowStyle,
+                    width = width,
+                    height = height,
+                    fadeWidthScale = stroke.shadowFadeScale,
+                    fadeAlphaInScale = stroke.shadowFadeIn,
+                    fadeAlphaOutScale = stroke.shadowFadeOut,
+                    density = currentDensity,
+                    outArray = shadowArray,
+                )
+                activeShader.setFloatUniform("u_shadowArray", shadowArray)
+                activeShader.setFloatUniform("u_edge", if (edgeEnabled) 1f else 0f)
+                GradientStrokeStyleMapper.toEdgeArray16(
+                    style = edgeStyle,
+                    width = width,
+                    height = height,
+                    lineWidth = stroke.edgeWidth.value * currentDensity,
+                    lineAlpha = stroke.edgeAlpha,
+                    lineAngle = stroke.edgeAngle,
+                    density = currentDensity,
+                    outArray = edgeArray,
+                )
+                activeShader.setFloatUniform("u_edgeArray", edgeArray)
+                paint.shader = activeShader.asComposeShader()
+                lastWidth = width
+                lastHeight = height
+                lastRadius = radius
+                lastCornerWeight = resolvedWeight
+                lastDensity = currentDensity
+                uniformsDirty = false
+            }
+        }
+        if (drawInFront) {
             drawContent()
-            drawRect(brush = shader.asBrush(), size = size)
+            if (valid) drawContext.canvas.drawRect(0f, 0f, width, height, paint)
+        } else {
+            if (valid) drawContext.canvas.drawRect(0f, 0f, width, height, paint)
+            drawContent()
         }
     }
 }
@@ -1360,6 +1551,25 @@ half4 main(float2 fragCoord) {
 
         rectData.weight = u_commonArray[10];
         rectData.preCalcMinC = min(rectData.halfSize.x, rectData.halfSize.y);
+
+        // Lossless interior early-out for superellipse panels where floor alpha is zero.
+        if (rectData.weight >= 2.0 && (u_shadow <= 0.5 || u_shadowArray[4] <= EFFECT_PARAM_THRESHOLD)) {
+            float edgeReach = (u_edge > 0.5) ? max(u_edgeArray[4], u_edgeArray[6]) : 0.0;
+            float shadowOutReach = (u_shadow > 0.5 && u_shadowArray[5] > EFFECT_PARAM_THRESHOLD) ? u_shadowArray[13] * 1.2 : 0.0;
+            float outerMargin = max(rectData.coner, max(edgeReach, shadowOutReach)) + 2.0;
+            float2 absPos = abs(rectData.pos);
+            if (absPos.x < rectData.halfSize.x - outerMargin && absPos.y < rectData.halfSize.y - outerMargin) {
+                if (u_shadow <= 0.5 || u_shadowArray[3] <= EFFECT_PARAM_THRESHOLD) {
+                    return half4(0.0);
+                }
+                float2 posFade = abs(rectData.pos - float2(u_shadowArray[7], u_shadowArray[8]));
+                float2 halfSizeFade = rectData.halfSize * float2(u_shadowArray[9], u_shadowArray[10]);
+                float fadeInMargin = max(rectData.coner, u_shadowArray[6] * 1.2) + 2.0;
+                if (posFade.x < halfSizeFade.x - fadeInMargin && posFade.y < halfSizeFade.y - fadeInMargin) {
+                    return half4(0.0);
+                }
+            }
+        }
 
         //形状计算
         float d = 0.0;

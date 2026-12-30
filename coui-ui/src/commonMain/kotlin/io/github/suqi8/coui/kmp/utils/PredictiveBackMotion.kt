@@ -9,6 +9,7 @@ import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -61,6 +62,7 @@ object PredictiveBackMotionDefaults {
  * the landing threshold. Both returned displacement and velocity are scaled by [followFactor] so
  * the caller's spring animation starts seamlessly from the tracked position and speed.
  */
+@Stable
 class PredictiveBackDragTracker internal constructor(
     private val followFactor: Float,
     private val pauseTimeoutMs: Long,

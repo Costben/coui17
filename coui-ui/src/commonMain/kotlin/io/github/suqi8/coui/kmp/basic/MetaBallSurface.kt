@@ -407,10 +407,11 @@ private fun MetaBallSurfaceImpl(
     content: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val runsShader = isRuntimeShaderSupported()
-    val shader = rememberMetaBallShader(runsShader)
-    val glass = backdrop != null && shader != null && isBlurEnabled()
     val drawRim = rimColor != null && rimColor.alpha > 0f
-    val useFastGlass = glass &&
+    val blurEnabled = isBlurEnabled()
+    val useFastGlass = runsShader &&
+        backdrop != null &&
+        blurEnabled &&
         supportsFastMetaBallGlass() &&
         blurColors != null &&
         drawRim &&
@@ -421,7 +422,8 @@ private fun MetaBallSurfaceImpl(
         squircleCornerWeight == 0f &&
         continuousCurve &&
         particleColors == null
-    val pathCaches = remember { List(META_BALL_MAX_PARTICLES) { SegmentCapsulePathCache() } }
+    val shader = if (!useFastGlass) rememberMetaBallShader(runsShader) else null
+    val glass = backdrop != null && shader != null && blurEnabled
 
     Box(modifier = modifier) {
         if (useFastGlass) {
@@ -462,6 +464,7 @@ private fun MetaBallSurfaceImpl(
             content?.invoke(this)
             return@Box
         }
+        val pathCaches = remember { List(META_BALL_MAX_PARTICLES) { SegmentCapsulePathCache() } }
         // Both the blur mask and the native material nodes need drawing room outside the resting
         // bar. Reserve paint space without changing the measured size or the caller's coordinates.
         MetaBallPaintArea(

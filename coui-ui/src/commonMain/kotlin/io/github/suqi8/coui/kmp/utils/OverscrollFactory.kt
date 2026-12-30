@@ -4,6 +4,7 @@ package io.github.suqi8.coui.kmp.utils
 
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.OverscrollFactory
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -59,6 +60,7 @@ object COUIOverscrollFactory : OverscrollFactory {
  * Uses the same damping formula, spring parameters, and PullToRefresh coordination as the
  * modifier-based implementation. Both X and Y axes are handled independently.
  */
+@Stable
 class COUIOverscrollEffect : OverscrollEffect {
     private val offsetThreshold = 1f
 
@@ -412,9 +414,9 @@ class COUIOverscrollEffect : OverscrollEffect {
         val consumed = performFling(performVelocity)
         val remaining = performVelocity - consumed
 
-        // Post-fling: a fling that runs into the boundary settles on `SPRING_BACK` like a finger-up
-        // release. The fling curve's tail grows with the leftover velocity, which made the same
-        // gesture come back in 0.2s or 2s depending on how hard it was thrown.
+        // Post-fling: a fling that runs into the boundary settles on `SPRING_BACK` starting from the
+        // actual impact instant (`postFlingMark`), never from the earlier finger-lift timestamp.
+        val postFlingMark = TimeSource.Monotonic.markNow()
         if (!bypassY && !springBackY) {
             val handledByNested = getOverScrollState?.invoke()?.let { it.boundaryHapticSeq != seqBefore } == true
             if (remaining.y > POST_FLING_AVAILABLE_VELOCITY_THRESHOLD) {
@@ -422,10 +424,18 @@ class COUIOverscrollEffect : OverscrollEffect {
             } else if (remaining.y < -POST_FLING_AVAILABLE_VELOCITY_THRESHOLD) {
                 triggerBoundaryHaptic(top = false, alreadyHandled = handledByNested)
             }
-            startSpringAnimationY(remaining.y / 1.53333f, startedAt = gestureEnd)
+            if (abs(remaining.y) > POST_FLING_AVAILABLE_VELOCITY_THRESHOLD || abs(offsetY) > offsetThreshold) {
+                startSpringAnimationY(remaining.y / 1.53333f, startedAt = postFlingMark)
+            } else {
+                resetStateY()
+            }
         }
         if (!springBackX) {
-            startSpringAnimationX(remaining.x / 1.53333f, startedAt = gestureEnd)
+            if (abs(remaining.x) > POST_FLING_AVAILABLE_VELOCITY_THRESHOLD || abs(offsetX) > offsetThreshold) {
+                startSpringAnimationX(remaining.x / 1.53333f, startedAt = postFlingMark)
+            } else {
+                resetStateX()
+            }
         }
 
         updateOverScrollState()

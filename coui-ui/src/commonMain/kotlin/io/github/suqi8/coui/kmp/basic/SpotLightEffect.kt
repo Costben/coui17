@@ -9,17 +9,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.anim.folmeSpring
+import io.github.suqi8.coui.kmp.kit.effect.acquireCouiRuntimeShader
+import io.github.suqi8.coui.kmp.kit.effect.releaseCouiRuntimeShader
 import io.github.suqi8.coui.kmp.shader.RuntimeShader
 import io.github.suqi8.coui.kmp.shader.asBrush
+import io.github.suqi8.coui.kmp.shader.asComposeShader
 import io.github.suqi8.coui.kmp.shader.isRuntimeShaderSupported
 
 /**
@@ -433,7 +444,6 @@ object SpotLightDefaults {
  * @param enabled Whether the light is painted at all; when false the modifier is a no-op and the
  *   native path's `setProgress(0)` behaviour of a zero radius is left to the caller.
  */
-@Composable
 internal fun Modifier.spotLightDeferred(
     positionProvider: () -> Offset,
     radiusProvider: () -> Dp,
@@ -448,47 +458,242 @@ internal fun Modifier.spotLightDeferred(
     blendMode: BlendMode = BlendMode.SrcOver,
     enabled: Boolean = true,
     clipShape: Shape? = null,
+    onNodeAttached: ((DrawModifierNode?) -> Unit)? = null,
 ): Modifier {
-    val shader = if (enabled) rememberSpotLightShader(isRuntimeShaderSupported()) else null
-    if (shader == null) return modifier.then(this)
+    if (!enabled || !isRuntimeShaderSupported()) return modifier.then(this)
 
-    return modifier.then(this).drawWithCache {
+    return modifier.then(this).then(
+        SpotLightDeferredElement(
+            positionProvider = positionProvider,
+            radiusProvider = radiusProvider,
+            intensityProvider = intensityProvider,
+            lightColor = lightColor,
+            lightHeight = lightHeight,
+            ambientStrength = ambientStrength,
+            diffuseStrength = diffuseStrength,
+            noise = noise,
+            dither = dither,
+            blendMode = blendMode,
+            clipShape = clipShape,
+            onNodeAttached = onNodeAttached,
+        ),
+    )
+}
+
+private data class SpotLightDeferredElement(
+    val positionProvider: () -> Offset,
+    val radiusProvider: () -> Dp,
+    val intensityProvider: () -> Float,
+    val lightColor: Color,
+    val lightHeight: Dp,
+    val ambientStrength: Float,
+    val diffuseStrength: Float,
+    val noise: Float,
+    val dither: Float,
+    val blendMode: BlendMode,
+    val clipShape: Shape?,
+    val onNodeAttached: ((DrawModifierNode?) -> Unit)?,
+) : ModifierNodeElement<SpotLightDeferredNode>() {
+    override fun create(): SpotLightDeferredNode = SpotLightDeferredNode(
+        positionProvider = positionProvider,
+        radiusProvider = radiusProvider,
+        intensityProvider = intensityProvider,
+        lightColor = lightColor,
+        lightHeight = lightHeight,
+        ambientStrength = ambientStrength,
+        diffuseStrength = diffuseStrength,
+        noise = noise,
+        dither = dither,
+        blendMode = blendMode,
+        clipShape = clipShape,
+        onNodeAttached = onNodeAttached,
+    )
+
+    override fun update(node: SpotLightDeferredNode) {
+        node.update(
+            positionProvider = positionProvider,
+            radiusProvider = radiusProvider,
+            intensityProvider = intensityProvider,
+            lightColor = lightColor,
+            lightHeight = lightHeight,
+            ambientStrength = ambientStrength,
+            diffuseStrength = diffuseStrength,
+            noise = noise,
+            dither = dither,
+            blendMode = blendMode,
+            clipShape = clipShape,
+            onNodeAttached = onNodeAttached,
+        )
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "spotLightDeferred"
+        properties["lightColor"] = lightColor
+        properties["lightHeight"] = lightHeight
+        properties["ambientStrength"] = ambientStrength
+        properties["diffuseStrength"] = diffuseStrength
+        properties["noise"] = noise
+        properties["dither"] = dither
+        properties["blendMode"] = blendMode
+    }
+}
+
+private class SpotLightDeferredNode(
+    private var positionProvider: () -> Offset,
+    private var radiusProvider: () -> Dp,
+    private var intensityProvider: () -> Float,
+    private var lightColor: Color,
+    private var lightHeight: Dp,
+    private var ambientStrength: Float,
+    private var diffuseStrength: Float,
+    private var noise: Float,
+    private var dither: Float,
+    private var blendMode: BlendMode,
+    private var clipShape: Shape?,
+    private var onNodeAttached: ((DrawModifierNode?) -> Unit)?,
+) : Modifier.Node(),
+    DrawModifierNode {
+    private var shader: RuntimeShader? = null
+    private val paint = Paint()
+    private var cachedShape: Shape? = null
+    private var cachedSize: Size = Size.Unspecified
+    private var cachedLayoutDirection: LayoutDirection? = null
+    private var cachedDensity: Float = Float.NaN
+    private var cachedPath: Path? = null
+
+    override fun onAttach() {
+        onNodeAttached?.invoke(this)
+    }
+
+    override fun onDetach() {
+        onNodeAttached?.invoke(null)
+        releaseShader()
+        cachedPath = null
+        cachedShape = null
+        cachedSize = Size.Unspecified
+        cachedLayoutDirection = null
+        cachedDensity = Float.NaN
+    }
+
+    fun update(
+        positionProvider: () -> Offset,
+        radiusProvider: () -> Dp,
+        intensityProvider: () -> Float,
+        lightColor: Color,
+        lightHeight: Dp,
+        ambientStrength: Float,
+        diffuseStrength: Float,
+        noise: Float,
+        dither: Float,
+        blendMode: BlendMode,
+        clipShape: Shape?,
+        onNodeAttached: ((DrawModifierNode?) -> Unit)?,
+    ) {
+        if (this.onNodeAttached !== onNodeAttached) {
+            this.onNodeAttached?.invoke(null)
+            this.onNodeAttached = onNodeAttached
+            if (isAttached) {
+                onNodeAttached?.invoke(this)
+            }
+        }
+        val changed = this.positionProvider !== positionProvider ||
+            this.radiusProvider !== radiusProvider ||
+            this.intensityProvider !== intensityProvider ||
+            this.lightColor != lightColor ||
+            this.lightHeight != lightHeight ||
+            this.ambientStrength != ambientStrength ||
+            this.diffuseStrength != diffuseStrength ||
+            this.noise != noise ||
+            this.dither != dither ||
+            this.blendMode != blendMode ||
+            this.clipShape != clipShape
+        this.positionProvider = positionProvider
+        this.radiusProvider = radiusProvider
+        this.intensityProvider = intensityProvider
+        this.lightColor = lightColor
+        this.lightHeight = lightHeight
+        this.ambientStrength = ambientStrength
+        this.diffuseStrength = diffuseStrength
+        this.noise = noise
+        this.dither = dither
+        this.blendMode = blendMode
+        if (this.clipShape != clipShape) {
+            this.clipShape = clipShape
+            cachedPath = null
+            cachedShape = null
+        }
+        if (changed) {
+            invalidateDraw()
+        }
+    }
+
+    private fun releaseShader() {
+        shader?.let {
+            releaseCouiRuntimeShader(SPOT_LIGHT_SHADER, it)
+            shader = null
+            paint.shader = null
+        }
+    }
+
+    override fun ContentDrawScope.draw() {
         val width = size.width
         val height = size.height
-        val lightHeightPx = lightHeight.toPx()
-        val lightPath = clipShape?.createOutline(size, layoutDirection, this)?.toPath()
-        onDrawBehind {
-            if (width <= 0f || height <= 0f) return@onDrawBehind
+        if (width > 0f && height > 0f) {
             val safeIntensity = intensityProvider().coerceAtLeast(0f)
             val radiusPx = radiusProvider().toPx()
             if (!safeIntensity.isFinite() || !radiusPx.isFinite() || safeIntensity <= 0.001f || radiusPx <= 0.001f) {
-                return@onDrawBehind
-            }
-            val pos = positionProvider()
-            val px = if (pos.x.isFinite()) pos.x * width else width * 0.5f
-            val py = if (pos.y.isFinite()) pos.y * height else height * 0.5f
-            shader.setSpotLightUniforms(
-                width = width,
-                height = height,
-                lightPx = Offset(px, py),
-                radiusPx = radiusPx,
-                intensity = safeIntensity,
-                lightColor = lightColor,
-                lightHeightPx = lightHeightPx,
-                ambientStrength = ambientStrength,
-                diffuseStrength = diffuseStrength,
-                noise = noise,
-                dither = dither,
-            )
-            val lightBrush = shader.asBrush()
-            if (lightPath == null) {
-                drawRect(brush = lightBrush, size = size, blendMode = blendMode)
+                releaseShader()
             } else {
-                clipPath(lightPath) {
-                    drawRect(brush = lightBrush, size = size, blendMode = blendMode)
+                val activeShader = shader ?: acquireCouiRuntimeShader(SPOT_LIGHT_SHADER)?.also { shader = it }
+                if (activeShader != null) {
+                    val shape = clipShape
+                    val currentDensity = density
+                    if (shape == null) {
+                        cachedPath = null
+                        cachedShape = null
+                    } else if (shape != cachedShape ||
+                        size != cachedSize ||
+                        layoutDirection != cachedLayoutDirection ||
+                        currentDensity != cachedDensity
+                    ) {
+                        cachedPath = shape.createOutline(size, layoutDirection, this).toPath()
+                        cachedShape = shape
+                        cachedSize = size
+                        cachedLayoutDirection = layoutDirection
+                        cachedDensity = currentDensity
+                    }
+                    val pos = positionProvider()
+                    val px = if (pos.x.isFinite()) pos.x * width else width * 0.5f
+                    val py = if (pos.y.isFinite()) pos.y * height else height * 0.5f
+                    activeShader.setSpotLightUniforms(
+                        width = width,
+                        height = height,
+                        lightPx = Offset(px, py),
+                        radiusPx = radiusPx,
+                        intensity = safeIntensity,
+                        lightColor = lightColor,
+                        lightHeightPx = lightHeight.toPx(),
+                        ambientStrength = ambientStrength,
+                        diffuseStrength = diffuseStrength,
+                        noise = noise,
+                        dither = dither,
+                    )
+                    paint.blendMode = blendMode
+                    paint.shader = activeShader.asComposeShader()
+                    val canvas = drawContext.canvas
+                    val path = cachedPath
+                    if (path == null) {
+                        canvas.drawRect(0f, 0f, width, height, paint)
+                    } else {
+                        canvas.save()
+                        canvas.clipPath(path)
+                        canvas.drawRect(0f, 0f, width, height, paint)
+                        canvas.restore()
+                    }
                 }
             }
         }
+        drawContent()
     }
 }
 

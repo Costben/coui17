@@ -89,6 +89,7 @@ internal fun TopAppBarSurface(
     gradientColor: Color = Color.Unspecified,
     dark: Boolean = CouiTheme.isDark,
     topExtension: () -> Dp = { 0.dp },
+    backgroundAlphaProvider: (() -> Float)? = null,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current.density
@@ -131,7 +132,11 @@ internal fun TopAppBarSurface(
             modifier = modifier.then(overlayModifier),
             content = {
                 Box(Modifier.couiBackdrop(destination)) {
-                    Box(Modifier.matchParentSize().graphicsLayer { alpha = backgroundAlpha.coerceIn(0f, 1f) }) {
+                    Box(
+                        Modifier.matchParentSize().graphicsLayer {
+                            alpha = (backgroundAlphaProvider?.invoke() ?: backgroundAlpha).coerceIn(0f, 1f)
+                        },
+                    ) {
                         Spacer(Modifier.matchParentSize().then(backgroundModifier))
                         if (resolvedGradientColor.alpha > 0f) Spacer(Modifier.matchParentSize().background(gradient))
                     }

@@ -547,7 +547,13 @@ private suspend fun ScrollState.scrollTabIntoView(bounds: Rect, fadePx: Float) {
  * the side the row can still scroll to.
  */
 private fun Modifier.edgeFade(scrollState: ScrollState): Modifier = this
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .graphicsLayer {
+        compositingStrategy = if (scrollState.maxValue > 0) {
+            CompositingStrategy.Offscreen
+        } else {
+            CompositingStrategy.Auto
+        }
+    }
     .drawWithContent {
         drawContent()
         if (scrollState.maxValue <= 0) return@drawWithContent

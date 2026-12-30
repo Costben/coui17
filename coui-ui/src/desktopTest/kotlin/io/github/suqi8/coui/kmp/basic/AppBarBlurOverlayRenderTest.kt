@@ -13,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -266,6 +267,71 @@ class AppBarBlurOverlayRenderTest {
             }
         }
         assertTrue(sampled > 100, "the sampled grid must cover the material, sampled=$sampled")
+    }
+
+    @Test
+    fun zeroScrollReleasesLayerBackdropConsumerAndReacquiresOnScroll() = runSkikoComposeUiTest(
+        size = Size(SURFACE_WIDTH_DP, SURFACE_HEIGHT_DP),
+        density = TestDensity,
+    ) {
+        var frac by mutableFloatStateOf(0f)
+        var redrawTick by mutableIntStateOf(0)
+        var recordCount = 0
+        setContent {
+            val backdrop = rememberLayerBackdrop {
+                recordCount++
+                if (redrawTick >= 0) {
+                    drawContent()
+                }
+            }
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawRect(BackdropColor)
+                    }
+                }
+                CompositionLocalProvider(
+                    LocalBackdrop provides backdrop,
+                    LocalEdgeToEdge provides true,
+                ) {
+                    AppBarBlurOverlay(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(BarHeight)
+                            .testTag(OVERLAY_TAG),
+                        containerColor = Color.White,
+                        scrollFraction = { frac },
+                        platformRenderer = false,
+                    )
+                }
+            }
+        }
+        waitForIdle()
+        assertEquals(0, recordCount, "idle zero-scroll overlay must not record backdrop layer")
+
+        redrawTick++
+        waitForIdle()
+        assertEquals(0, recordCount, "backdrop redraw at zero scroll must still skip recording")
+
+        frac = 0.5f
+        waitForIdle()
+        val activeRecords = recordCount
+        assertTrue(activeRecords > 0, "scrolling overlay must acquire backdrop consumer and record layer")
+        val overlay = overlayBounds()
+        val half = redChannel(
+            onRoot().captureToImage().toPixelMap()[
+                overlay.center.x.roundToInt(),
+                overlay.top.roundToInt() + 2,
+            ],
+        )
+        assertTrue(half > 60, "scrolled overlay must paint blurred material, got red=$half")
+
+        frac = 0f
+        waitForIdle()
+        val recordsAtRelease = recordCount
+        redrawTick++
+        waitForIdle()
+        assertEquals(recordsAtRelease, recordCount, "returning to zero scroll must release backdrop consumer")
     }
 
     /**

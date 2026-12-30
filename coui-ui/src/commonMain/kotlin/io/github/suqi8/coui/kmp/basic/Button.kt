@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -113,8 +114,6 @@ fun Button(
     touchMotionEnabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
-    @Suppress("NAME_SHADOWING")
-    val interactionSource = interactionSource ?: remember { MutableInteractionSource() }
     val tierDimens = COUITheme.dimens.button.tier(size)
     val resolvedCornerRadius = cornerRadius ?: tierDimens.cornerRadius
     val resolvedMinWidth = minWidth ?: tierDimens.minWidth
@@ -143,54 +142,86 @@ fun Button(
     val buttonShape = remember(capsuleCornerRadius, squircleEnabled) {
         CapsuleOutlineShape(cornerRadius = capsuleCornerRadius, squircleEnabled = squircleEnabled)
     }
-    val touchMotionState = rememberCOUITouchMotionState()
+    val pressTintEnabled = LocalButtonPressTintEnabled.current
+    val needsScaleAnimation = pressScaleEnabled && !touchMotionEnabled
+    val effectiveInteractionSource = if (interactionSource != null || pressTintEnabled || needsScaleAnimation) {
+        interactionSource ?: remember { MutableInteractionSource() }
+    } else {
+        null
+    }
+    val touchMotionState = if (touchMotionEnabled && pressTintEnabled) {
+        rememberCOUITouchMotionState()
+    } else {
+        null
+    }
 
     // COUI press feedback: scale/deformation (COUITouchMotion) + press tint (COUIMaskEffectDrawable).
-    val isPressedFromInteraction by interactionSource.collectIsPressedAsState()
-    val isPressed = isPressedFromInteraction || (touchMotionEnabled && touchMotionState.values.value.pressed)
-    val pressingDown = enabled && isPressed && pressScaleEnabled && !touchMotionEnabled
-    val scaleProgress by animateFloatAsState(
-        targetValue = if (pressingDown) 1f else 0f,
-        animationSpec = if (pressingDown) PressDownSpring else PressReleaseSpring,
-        label = "buttonPressScale",
-    )
-    val tintProgress = remember { Animatable(0f) }
-    LaunchedEffect(enabled, isPressed) {
-        if (enabled && isPressed) {
-            tintProgress.animateTo(1f, PressDownSpring)
-        } else if (!enabled) {
-            tintProgress.snapTo(0f)
-        } else if (tintProgress.value > 0f) {
-            if (tintProgress.value < PressedTintMinVisibleProgress) {
-                // Keep the press-in animation running until the tint is clearly visible.
-                try {
-                    tintProgress.animateTo(1f, PressDownSpring) {
-                        if (value >= PressedTintMinVisibleProgress) throw PressTintThresholdReached()
+    val isPressed = if (pressTintEnabled || needsScaleAnimation) {
+        val isPressedFromInteraction by requireNotNull(effectiveInteractionSource).collectIsPressedAsState()
+        isPressedFromInteraction || (touchMotionEnabled && touchMotionState?.isPressed == true)
+    } else {
+        false
+    }
+    val pressingDown = enabled && isPressed && needsScaleAnimation
+    val scaleProgressState = if (needsScaleAnimation) {
+        animateFloatAsState(
+            targetValue = if (pressingDown) 1f else 0f,
+            animationSpec = if (pressingDown) PressDownSpring else PressReleaseSpring,
+            label = "buttonPressScale",
+        )
+    } else {
+        null
+    }
+    val tintProgress = if (pressTintEnabled) remember { Animatable(0f) } else null
+    if (pressTintEnabled && tintProgress != null) {
+        LaunchedEffect(enabled, isPressed) {
+            if (enabled && isPressed) {
+                tintProgress.animateTo(1f, PressDownSpring)
+            } else if (!enabled) {
+                tintProgress.snapTo(0f)
+            } else if (tintProgress.value > 0f) {
+                if (tintProgress.value < PressedTintMinVisibleProgress) {
+                    // Keep the press-in animation running until the tint is clearly visible.
+                    try {
+                        tintProgress.animateTo(1f, PressDownSpring) {
+                            if (value >= PressedTintMinVisibleProgress) throw PressTintThresholdReached()
+                        }
+                    } catch (_: PressTintThresholdReached) {
+                        // Minimum visible progress reached; fall through to the fade-out.
                     }
-                } catch (_: PressTintThresholdReached) {
-                    // Minimum visible progress reached; fall through to the fade-out.
                 }
+                tintProgress.animateTo(0f, PressReleaseSpring)
             }
-            tintProgress.animateTo(0f, PressReleaseSpring)
         }
     }
     val pressTint = if (isDark) PressedTintDark else PressedTintLight
-    val pressTintEnabled = LocalButtonPressTintEnabled.current
-    val fillColor = if (pressTintEnabled && tintProgress.value > 0f && containerColor.alpha > 0f) {
-        pressTint.copy(alpha = pressTint.alpha * tintProgress.value).compositeOver(containerColor)
-    } else {
-        containerColor
-    }
+    val containerColorState = rememberUpdatedState(containerColor)
+    val pressTintState = rememberUpdatedState(pressTint)
+    val hasFill = containerColor.alpha > 0f
     // With a backdrop COUIButton swaps its flat fill for the TYPE_CONTENT_*_BUTTON material. The
     // flat fill resolves its outline once per size; the colour is read in the draw phase so the
     // press tint does not rebuild the path every frame.
-    val fillColorState = rememberUpdatedState(fillColor)
-    val fillModifier = remember(buttonShape, fillColorState) {
-        Modifier.shapeFill(shape = buttonShape) { fillColorState.value }
+    val fillModifier = remember(buttonShape, containerColorState, pressTintState, tintProgress) {
+        Modifier.shapeFill(shape = buttonShape) {
+            val base = containerColorState.value
+            val progress = tintProgress?.value ?: 0f
+            if (progress > 0f && base.alpha > 0f) {
+                val tint = pressTintState.value
+                tint.copy(alpha = tint.alpha * progress).compositeOver(base)
+            } else {
+                base
+            }
+        }
     }
     val scheme = COUITheme.colorScheme
     val isPrimary = ButtonDefaults.isPrimaryFill(colors.color, scheme)
-    val surfaceModifier = if (backdrop != null && fillColor.alpha > 0f) {
+    val surfaceModifier = if (backdrop != null && hasFill) {
+        val tintAlpha = tintProgress?.value ?: 0f
+        val fillColor = if (tintAlpha > 0f) {
+            pressTint.copy(alpha = pressTint.alpha * tintAlpha).compositeOver(containerColor)
+        } else {
+            containerColor
+        }
         val isAccent = isPrimary
         val isDefaultSecondary = ButtonDefaults.isDefaultSecondaryFill(
             fill = colors.color,
@@ -232,7 +263,7 @@ fun Button(
     } else {
         edgeStroke
     }
-    val rimModifier = if (blurEnabled && resolvedEdgeStroke != null && fillColor.alpha > 0f) {
+    val rimModifier = if (blurEnabled && resolvedEdgeStroke != null && hasFill) {
         Modifier.materialShadowEdgeBySize(
             stroke = resolvedEdgeStroke,
             cornerWeightFor = rimCornerWeightFor,
@@ -245,7 +276,7 @@ fun Button(
     }
     // When touchMotionEnabled is active, couiTouchMotion drives both the rubber-band deformation and
     // the clipped spotlight; when disabled, fall back to pressSpotLight so explicit spotLight still works.
-    val standaloneLightModifier = if (!touchMotionEnabled && spotLight != null && fillColor.alpha > 0f) {
+    val standaloneLightModifier = if (!touchMotionEnabled && spotLight != null && hasFill) {
         Modifier.pressSpotLight(
             params = spotLight,
             shape = buttonShape,
@@ -268,13 +299,13 @@ fun Button(
                 motionState = touchMotionState,
                 pressScaleEnabled = pressScaleEnabled,
                 consumeDrag = false,
-                lightEnabled = spotLight != null && fillColor.alpha > 0f,
+                lightEnabled = spotLight != null && hasFill,
             )
         } else {
             Modifier
                 .graphicsLayer {
-                    if (pressScaleEnabled) {
-                        val scale = 1f - (1f - pressedScaleEndRatio(this.size)) * scaleProgress
+                    if (scaleProgressState != null) {
+                        val scale = 1f - (1f - pressedScaleEndRatio(this.size)) * scaleProgressState.value
                         scaleX = scale
                         scaleY = scale
                     }
@@ -286,7 +317,7 @@ fun Button(
                 .semantics { role = Role.Button }
                 .then(motionWrapper)
                 .clickable(
-                    interactionSource = interactionSource,
+                    interactionSource = effectiveInteractionSource,
                     indication = indication,
                     enabled = enabled,
                     onClick = onClick,
@@ -1095,7 +1126,7 @@ private const val NEAR_WHITE_HOST_LUMINANCE_THRESHOLD = 0.96f
  * The background color of the nearest enclosing host surface ([Scaffold], [Surface], [Card],
  * dialog, or bottom sheet) used to keep default secondary capsules legible on white cards.
  */
-internal val LocalButtonHostColor = staticCompositionLocalOf { Color.Unspecified }
+internal val LocalButtonHostColor = compositionLocalOf { Color.Unspecified }
 
 /**
  * Whether a [Button] washes its fill with `couiColorPress` while pressed.

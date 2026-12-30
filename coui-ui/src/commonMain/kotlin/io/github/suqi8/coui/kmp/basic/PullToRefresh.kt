@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -33,6 +34,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -47,6 +49,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -166,19 +169,25 @@ fun PullToRefresh(
                 .then(pointerModifier)
         }
 
-        Box(modifier = boxModifier) {
-            Column {
-                RefreshHeader(
-                    pullToRefreshState = pullToRefreshState,
-                    circleSize = circleSize,
-                    color = indicatorColor,
-                    refreshTexts = refreshTexts,
-                    refreshTextStyle = refreshTextStyle,
-                    bottomGap = headerBottomGap,
-                    modifier = Modifier.offset(y = contentPadding.calculateTopPadding()),
-                )
+        Box(modifier = boxModifier.clipToBounds()) {
+            Box(
+                modifier = Modifier.graphicsLayer {
+                    translationY = pullToRefreshState.dragOffset.roundToInt().coerceAtLeast(0).toFloat()
+                },
+            ) {
                 content()
             }
+            RefreshHeader(
+                pullToRefreshState = pullToRefreshState,
+                circleSize = circleSize,
+                color = indicatorColor,
+                refreshTexts = refreshTexts,
+                refreshTextStyle = refreshTextStyle,
+                bottomGap = headerBottomGap,
+                modifier = Modifier.offset {
+                    IntOffset(0, contentPadding.calculateTopPadding().roundToPx())
+                },
+            )
         }
     }
 }
@@ -220,6 +229,7 @@ sealed interface RefreshState {
  *
  * @param coroutineScope A [CoroutineScope] used to launch animations and state updates.
  */
+@Stable
 class PullToRefreshState(
     internal var coroutineScope: CoroutineScope,
 ) {

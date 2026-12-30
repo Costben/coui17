@@ -108,13 +108,11 @@ import io.github.suqi8.coui.kmp.blur.drawBackdrop
 import io.github.suqi8.coui.kmp.blur.isBlurEnabled
 import io.github.suqi8.coui.kmp.blur.isReadyForSampling
 import io.github.suqi8.coui.kmp.blur.releaseBackdropSampling
-import io.github.suqi8.coui.kmp.blur.textureBlur
 import io.github.suqi8.coui.kmp.blur.textureBlurEffect
 import io.github.suqi8.coui.kmp.kit.effect.createBlendModeColorFilterRenderEffect
 import io.github.suqi8.coui.kmp.kit.effect.createBlurRenderEffect
 import io.github.suqi8.coui.kmp.kit.effect.createOffsetRenderEffect
 import io.github.suqi8.coui.kmp.kit.effect.isKitRenderEffectSupported
-import io.github.suqi8.coui.kmp.kit.effect.preferFastAnimatingFloatingSurfaces
 import io.github.suqi8.coui.kmp.kit.effect.useSharedTopStripBackdropLayer
 import io.github.suqi8.coui.kmp.shader.isRuntimeShaderSupported
 import io.github.suqi8.coui.kmp.squircle.isSquircleEnabled
@@ -837,6 +835,38 @@ private fun ChipTabElevationLayer(
 ) {
     val outset = ChipTabDefaults.ElevationOutset
     val layoutDirection = LocalLayoutDirection.current
+    val elevationAlphas = Array(tabCount) { index ->
+        key(index) {
+            animateFloatAsState(
+                targetValue = if (index == selectedIndex) 1f else 0f,
+                animationSpec = ChipTabDefaults.LayerSpring,
+                visibilityThreshold = ChipTabDefaults.MinVisibleChange,
+                label = "chipTabElevationAlpha",
+            )
+        }
+    }
+    fun hasShadowInFadeZone(
+        viewportWidth: Float,
+        outsetPx: Float,
+        fadePx: Float,
+        fadeLeft: Boolean,
+        fadeRight: Boolean,
+    ): Boolean {
+        if (!fadeLeft && !fadeRight) return false
+        val scrollValue = scrollState.value
+        val maxValue = scrollState.maxValue
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        for (index in 0 until tabCount) {
+            if (elevationAlphas[index].value <= 0f) continue
+            val bounds = tabBounds[index] ?: continue
+            val left = if (rtl) bounds.left + scrollValue - maxValue else bounds.left - scrollValue
+            val shadowLeft = left - outsetPx
+            val shadowRight = left + bounds.width + outsetPx
+            if (fadeLeft && shadowLeft < fadePx && shadowRight > 0f) return true
+            if (fadeRight && shadowRight > viewportWidth - fadePx && shadowLeft < viewportWidth) return true
+        }
+        return false
+    }
     Box(
         modifier = modifier
             .layout { measurable, constraints ->
@@ -847,7 +877,17 @@ private fun ChipTabElevationLayer(
                 layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-outsetPx, -outsetPx) }
             }
             .graphicsLayer {
-                compositingStrategy = if (scrollState.maxValue > 0) {
+                val outsetPx = outset.toPx()
+                val viewportWidth = (size.width - 2 * outsetPx).coerceAtLeast(0f)
+                val fadePx = ChipTabDefaults.FadeWidth.toPx().coerceAtMost(viewportWidth / 2f)
+                val rtl = layoutDirection == LayoutDirection.Rtl
+                val fadeLeft = if (rtl) scrollState.canScrollForward else scrollState.canScrollBackward
+                val fadeRight = if (rtl) scrollState.canScrollBackward else scrollState.canScrollForward
+                compositingStrategy = if (
+                    scrollState.maxValue > 0 &&
+                    fadePx > 0f &&
+                    hasShadowInFadeZone(viewportWidth, outsetPx, fadePx, fadeLeft, fadeRight)
+                ) {
                     CompositingStrategy.Offscreen
                 } else {
                     CompositingStrategy.Auto
@@ -856,12 +896,13 @@ private fun ChipTabElevationLayer(
             .drawWithContent {
                 drawContent()
                 val outsetPx = outset.toPx()
-                val viewportWidth = size.width - 2 * outsetPx
+                val viewportWidth = (size.width - 2 * outsetPx).coerceAtLeast(0f)
                 val fadePx = ChipTabDefaults.FadeWidth.toPx().coerceAtMost(viewportWidth / 2f)
                 if (scrollState.maxValue <= 0 || fadePx <= 0f) return@drawWithContent
                 val rtl = layoutDirection == LayoutDirection.Rtl
                 val fadeLeft = if (rtl) scrollState.canScrollForward else scrollState.canScrollBackward
                 val fadeRight = if (rtl) scrollState.canScrollBackward else scrollState.canScrollForward
+                if (!hasShadowInFadeZone(viewportWidth, outsetPx, fadePx, fadeLeft, fadeRight)) return@drawWithContent
                 if (fadeLeft) {
                     drawRect(Color.White, size = Size(outsetPx, size.height), blendMode = BlendMode.DstOut)
                     drawRect(
@@ -886,12 +927,7 @@ private fun ChipTabElevationLayer(
         val density = LocalDensity.current
         for (index in 0 until tabCount) {
             key(index) {
-                val elevationAlpha by animateFloatAsState(
-                    targetValue = if (index == selectedIndex) 1f else 0f,
-                    animationSpec = ChipTabDefaults.LayerSpring,
-                    visibilityThreshold = ChipTabDefaults.MinVisibleChange,
-                    label = "chipTabElevationAlpha",
-                )
+                val elevationAlpha = elevationAlphas[index].value
                 val bounds = tabBounds[index]
                 if (bounds != null && elevationAlpha > 0f) {
                     Box(
@@ -1065,7 +1101,6 @@ private fun ChipTabSurface(
         visibilityThreshold = ChipTabDefaults.MinVisibleChange,
         label = "chipTabCheckedLayerAlpha",
     )
-    val checkedLayerAlpha = checkedLayerAlphaState.value
     val colorScheme = COUITheme.colorScheme
     val isDark = colorScheme.background.luminance() < 0.5f
     val surfaceStops = if (isDark) ChipTabSurfaceStopsDark else ChipTabSurfaceStopsLight
@@ -1163,15 +1198,6 @@ private fun ChipTabSurface(
         }
     }
 
-    val lightRadius = with(density) {
-        couiSpotlightRadius(
-            start = spotLightParams.startRadius,
-            end = spotLightParams.endRadius,
-            extinguishExtra = SpotLightDefaults.ExtinguishExtraRadius,
-            progress = lightProgress.value,
-            extinguishing = extinguishing,
-        ).toDp()
-    }
     val lightHeight = with(density) { spotLightParams.lightHeight.toDp() }
 
     val sizeModifier = if (iconOnly) {
@@ -1313,33 +1339,24 @@ private fun ChipTabSurface(
             }
             .then(
                 if (drawElevation) {
-                    Modifier.chipTabElevation(alpha = { checkedLayerAlpha }, cornerRadius = ChipTabDefaults.CornerRadius)
+                    Modifier.chipTabElevation(alpha = { checkedLayerAlphaState.value }, cornerRadius = ChipTabDefaults.CornerRadius)
                 } else {
                     Modifier
                 },
             )
             .then(
                 if (needsOwnBlur) {
-                    if (preferFastAnimatingFloatingSurfaces) {
-                        Modifier.drawBackdrop(
-                            backdrop = backdrop,
-                            shape = { pillShape },
-                            effects = {
-                                textureBlurEffect(
-                                    blurRadiusX = blurRadius.value,
-                                    blurRadiusY = blurRadius.value,
-                                    colors = resolveChipBlurColors(isDark, checkedLayerAlphaState.value, chipVeil?.invoke()),
-                                )
-                            },
-                        )
-                    } else {
-                        Modifier.textureBlur(
-                            backdrop = backdrop,
-                            shape = pillShape,
-                            blurRadius = blurRadius.value,
-                            colors = resolveChipBlurColors(isDark, checkedLayerAlpha, chipVeil?.invoke()),
-                        )
-                    }
+                    Modifier.drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { pillShape },
+                        effects = {
+                            textureBlurEffect(
+                                blurRadiusX = blurRadius.value,
+                                blurRadiusY = blurRadius.value,
+                                colors = resolveChipBlurColors(isDark, checkedLayerAlphaState.value, chipVeil?.invoke()),
+                            )
+                        },
+                    )
                 } else {
                     Modifier
                 },
@@ -1352,6 +1369,7 @@ private fun ChipTabSurface(
                 val silhouette = Path().apply { addOutline(outline) }
                 val surfaceBrush = Brush.verticalGradient(colorStops = surfaceStops, startY = 0f, endY = size.height)
                 onDrawWithContent {
+                    val checkedLayerAlpha = checkedLayerAlphaState.value
                     if (!hasBackdropBlur) {
                         if (checkedLayerAlpha > 0f) {
                             drawPath(path = silhouette, brush = surfaceBrush, alpha = checkedLayerAlpha)
@@ -1388,17 +1406,27 @@ private fun ChipTabSurface(
             }
             .then(
                 if (spotLightSupported) {
-                    Modifier.spotLight(
-                        position = Offset(lightX.value, lightY.value),
-                        radius = lightRadius,
-                        intensity = spotLightParams.endIntensity * lightProgress.value,
+                    Modifier.spotLightDeferred(
+                        positionProvider = { Offset(lightX.value, lightY.value) },
+                        radiusProvider = {
+                            with(density) {
+                                couiSpotlightRadius(
+                                    start = spotLightParams.startRadius,
+                                    end = spotLightParams.endRadius,
+                                    extinguishExtra = SpotLightDefaults.ExtinguishExtraRadius,
+                                    progress = lightProgress.value,
+                                    extinguishing = extinguishing,
+                                ).toDp()
+                            }
+                        },
+                        intensityProvider = { spotLightParams.endIntensity * lightProgress.value },
                         lightHeight = lightHeight,
                         ambientStrength = spotLightParams.ambientStrength,
                         diffuseStrength = spotLightParams.diffuseStrength,
                         noise = spotLightParams.noise,
                         dither = spotLightParams.ditherN,
                         blendMode = spotLightParams.blendMode,
-                        enabled = enabled && lightProgress.value > 0f,
+                        enabled = enabled,
                         clipShape = pillShape,
                     )
                 } else {

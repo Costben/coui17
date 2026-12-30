@@ -35,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -235,7 +234,6 @@ fun Chip(
                 }
                 .widthIn(min = minWidth, max = maxWidth)
                 .defaultMinSize(minWidth = minWidth, minHeight = minHeight)
-                .clip(shape)
                 .then(fillModifier)
                 .selectable(
                     selected = selected,

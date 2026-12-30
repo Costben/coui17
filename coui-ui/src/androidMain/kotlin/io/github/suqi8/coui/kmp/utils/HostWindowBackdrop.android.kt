@@ -31,6 +31,7 @@ import io.github.suqi8.coui.kmp.blur.isBlurEnabled
  * resolution still resolves, and a quarter keeps a 1240 x 2772 page under 1 MB.
  */
 private const val CAPTURE_DOWNSCALE = 4
+private val MainLooperHandler = Handler(Looper.getMainLooper())
 
 @Composable
 internal actual fun rememberHostWindowBackdrop(active: Boolean): State<Backdrop?> {
@@ -43,7 +44,7 @@ internal actual fun rememberHostWindowBackdrop(active: Boolean): State<Backdrop?
         var disposed = false
         val window = if (capture) view.context.findActivity()?.window else null
         val decor = window?.peekDecorView()
-        if (window != null && decor != null && decor.width > 0 && decor.height > 0) {
+        if (window != null && view.isAttachedToWindow && decor != null && decor.width > 0 && decor.height > 0) {
             val sourceSize = IntSize(decor.width, decor.height)
             val origin = IntArray(2).also(decor::getLocationOnScreen)
             val bitmap = Bitmap.createBitmap(
@@ -64,7 +65,7 @@ internal actual fun rememberHostWindowBackdrop(active: Boolean): State<Backdrop?
                             )
                         }
                     },
-                    Handler(Looper.getMainLooper()),
+                    MainLooperHandler,
                 )
             } catch (_: IllegalArgumentException) {
                 // The window has no surface yet; the panel keeps the inherited backdrop.

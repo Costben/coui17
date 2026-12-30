@@ -6,8 +6,8 @@ package io.github.suqi8.coui.kmp.kit.effect
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -49,6 +49,8 @@ import kotlin.math.min
 
 internal const val FloatingShadowOutsetPx = 150f
 private const val ShadowOutsetPx = FloatingShadowOutsetPx
+private const val ViewportClipGuardPx = 256f
+private val UnclippedViewportSentinel = Rect(-1e6f, -1e6f, 1e6f, 1e6f)
 
 internal data class CouiFloatingMaterial(
     val firstColor: Color,
@@ -252,6 +254,7 @@ private fun Modifier.floatingSurfaces(
     val shadowRecordKeys = remember(renderer) { arrayOfNulls<ShadowRecordKey>(renderer.surfaceCount) }
     val causticLayers = List(renderer.surfaceCount) { rememberGraphicsLayer() }
     val materialLayers = List(renderer.surfaceCount) { rememberGraphicsLayer() }
+    val materialHalfLayers = List(renderer.surfaceCount) { rememberGraphicsLayer() }
     val materialBlurLayers = List(renderer.surfaceCount) { rememberGraphicsLayer() }
     val resolvedForegroundComposition = foregroundComposition || backdrop == null || !backdrop.hasContent
     // Capsule outline depends only on pixel size; retain only the active outline per slot without accumulating animation history.
@@ -315,17 +318,47 @@ private fun Modifier.floatingSurfaces(
             }
         }
     }
-    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null, neverEqualPolicy()) }
-    return onGloballyPositioned { coordinates = it }.drawWithCache {
-        val target = coordinates
+    val coordinatesRef = remember {
+        object {
+            var value: LayoutCoordinates? = null
+        }
+    }
+    var placementTick by remember { mutableIntStateOf(0) }
+    var viewportClip by remember { mutableStateOf<Rect?>(null) }
+    return onGloballyPositioned { coords ->
+        coordinatesRef.value = coords
+        placementTick++
+        if (coords.isAttached) {
+            val vp = coords.localBoundingBoxOf(coords.findRootCoordinates(), false)
+            val clipLeft = if (vp.left <= -ViewportClipGuardPx) -1e6f else vp.left
+            val clipTop = if (vp.top <= -ViewportClipGuardPx) -1e6f else vp.top
+            val clipRight = if (vp.right >= coords.size.width + ViewportClipGuardPx) 1e6f else vp.right
+            val clipBottom = if (vp.bottom >= coords.size.height + ViewportClipGuardPx) 1e6f else vp.bottom
+            val nextClip = if (
+                clipLeft == -1e6f &&
+                clipTop == -1e6f &&
+                clipRight == 1e6f &&
+                clipBottom == 1e6f
+            ) {
+                UnclippedViewportSentinel
+            } else {
+                Rect(clipLeft, clipTop, clipRight, clipBottom)
+            }
+            if (viewportClip != nextClip) {
+                viewportClip = nextClip
+            }
+        } else if (viewportClip != null) {
+            viewportClip = null
+        }
+    }.drawWithCache {
+        val activeViewport = viewportClip
         val nodes = surfaces()
         require(nodes.size == renderer.surfaceCount)
         if (renderEffectSupported &&
-            target?.isAttached == true && size.width > 0f && size.height > 0f &&
+            activeViewport != null && size.width > 0f && size.height > 0f &&
             nodes.any { it.visible && it.bounds.width > 0f && it.bounds.height > 0f } &&
             nodes.all { !it.visible || (it.bounds.width > 0f && it.bounds.height > 0f) }
         ) {
-            val viewport = target.localBoundingBoxOf(target.findRootCoordinates(), false)
             val commands = mutableListOf<GraphicsLayer>()
             val patches = mutableListOf<FloatingPatch>()
             val directCaustics = mutableListOf<DirectCausticPatch>()
@@ -335,10 +368,11 @@ private fun Modifier.floatingSurfaces(
                 blendMode: BlendMode = BlendMode.Src,
                 includePrefix: Boolean = true,
                 downscaledBlurLayer: GraphicsLayer? = null,
+                downscaledHalfLayer: GraphicsLayer? = null,
                 downscaledBlurScale: Float = 1f,
                 effect: (Rect) -> RenderEffect,
             ) {
-                val clipped = crop.intersect(viewport)
+                val clipped = if (activeViewport === UnclippedViewportSentinel) crop else crop.intersect(activeViewport)
                 if (clipped.width <= 0f || clipped.height <= 0f) return
                 val bounds = Rect(floor(clipped.left), floor(clipped.top), ceil(clipped.right), ceil(clipped.bottom))
                 layer.topLeft = IntOffset(bounds.left.toInt(), bounds.top.toInt())
@@ -355,6 +389,7 @@ private fun Modifier.floatingSurfaces(
                         bounds = bounds,
                         prefix = if (includePrefix) commands.toList() else emptyList(),
                         downscaledBlurLayer = downscaledBlurLayer,
+                        downscaledHalfLayer = downscaledHalfLayer,
                         downscaledBlurScale = downscaledBlurScale,
                     ),
                 )
@@ -394,7 +429,6 @@ private fun Modifier.floatingSurfaces(
                 2f + min(windowSize.width, windowSize.height) /
                     (450f * density)
                 ) / 3f
-            val windowOrigin = target.localToWindow(Offset.Zero)
             nodes.forEachIndexed { index, node ->
                 if (!node.visible) return@forEachIndexed
                 contentLayers[index].apply {
@@ -442,7 +476,8 @@ private fun Modifier.floatingSurfaces(
                                 node.bounds.height + shadow.layout.bottom,
                             )
                             if (resolvedForegroundComposition) {
-                                val clipped = node.mapRect(optical).intersect(viewport)
+                                val mapped = node.mapRect(optical)
+                                val clipped = if (activeViewport === UnclippedViewportSentinel) mapped else mapped.intersect(activeViewport)
                                 if (clipped.width > 0f && clipped.height > 0f) {
                                     val bounds = Rect(floor(clipped.left), floor(clipped.top), ceil(clipped.right), ceil(clipped.bottom))
                                     val layer = causticLayers[index]
@@ -523,12 +558,20 @@ private fun Modifier.floatingSurfaces(
                     } else {
                         null
                     }
+                    val halfLayerForPatch = if (downscaledInput != null && downscaledInput.scale <= 0.25f) {
+                        materialHalfLayers[index].apply {
+                            compositingStrategy = CompositingStrategy.Offscreen
+                        }
+                    } else {
+                        null
+                    }
                     appendPatch(
                         materialLayers[index],
                         node.materialRect(material.extension),
                         blendMode = if (resolvedForegroundComposition) BlendMode.SrcOver else BlendMode.Src,
                         includePrefix = !resolvedForegroundComposition || sampleDrawnSurfaces,
                         downscaledBlurLayer = blurLayerForPatch,
+                        downscaledHalfLayer = halfLayerForPatch,
                         downscaledBlurScale = downscaledInput?.scale ?: 1f,
                     ) { bounds ->
                         val height = bounds.height
@@ -626,9 +669,13 @@ private fun Modifier.floatingSurfaces(
             val drawCommands = commands.toList()
             val directCausticRecorded = BooleanArray(directCaustics.size)
             onDrawWithContent {
+                placementTick.let {}
+                val currentTarget = coordinatesRef.value
                 // Children only record transparent foreground; final output follows shadow/caustic -> material/content Z grouping.
                 drawContent()
+                if (currentTarget == null || !currentTarget.isAttached) return@onDrawWithContent
                 if (!skipHeavyEffectsDuringMotion) {
+                    val windowOrigin = currentTarget.localToWindow(Offset.Zero)
                     shadowLayers.forEachIndexed { index, layer ->
                         if (!nodes[index].visible) return@forEachIndexed
                         val shadow = shadows[index]
@@ -699,25 +746,77 @@ private fun Modifier.floatingSurfaces(
                 }
                 patches.forEach { patch ->
                     val downscaledBlur = patch.downscaledBlurLayer
-                    if (downscaledBlur != null && patch.downscaledBlurScale < 1f) {
-                        val blurW = ceil(patch.bounds.width * patch.downscaledBlurScale).toInt().coerceAtLeast(1)
-                        val blurH = ceil(patch.bounds.height * patch.downscaledBlurScale).toInt().coerceAtLeast(1)
-                        val sx = blurW / patch.bounds.width
-                        val sy = blurH / patch.bounds.height
+                    val halfLayer = patch.downscaledHalfLayer
+                    if (downscaledBlur != null && patch.downscaledBlurScale <= 0.25f) {
+                        val halfW = ceil(patch.bounds.width * 0.5f).toInt().coerceAtLeast(1)
+                        val halfH = ceil(patch.bounds.height * 0.5f).toInt().coerceAtLeast(1)
+                        val blurW = ceil(halfW * 0.5f).toInt().coerceAtLeast(1)
+                        val blurH = ceil(halfH * 0.5f).toInt().coerceAtLeast(1)
+                        val useDirectHalfResSource = patch.prefix.isEmpty() &&
+                            backdrop != null &&
+                            backdrop.isPreDownscaledHalfRes(currentTarget, patch.bounds.bottom)
+                        if (useDirectHalfResSource) {
+                            downscaledBlur.setRectOutline(Offset.Zero, Size(blurW.toFloat(), blurH.toFloat()))
+                            downscaledBlur.clip = true
+                            downscaledBlur.record(size = IntSize(blurW, blurH)) {
+                                scale(0.25f, 0.25f, Offset.Zero) {
+                                    translate(-patch.bounds.left, -patch.bounds.top) {
+                                        if (backdrop.hasContent) {
+                                            backdrop.draw(this, currentTarget)
+                                        }
+                                    }
+                                }
+                            }
+                            patch.layer.record(size = IntSize(patch.bounds.width.toInt(), patch.bounds.height.toInt())) {
+                                scale(4f, 4f, Offset.Zero) {
+                                    drawLayer(downscaledBlur)
+                                }
+                            }
+                        } else if (halfLayer != null) {
+                            // Two-step 0.5x -> 0.25x cascade so hardware GL_LINEAR covers 100% of every
+                            // 4x4 source block instead of skipping 75% of texels on fine scrolling text.
+                            halfLayer.setRectOutline(Offset.Zero, Size(halfW.toFloat(), halfH.toFloat()))
+                            halfLayer.clip = true
+                            halfLayer.record(size = IntSize(halfW, halfH)) {
+                                scale(0.5f, 0.5f, Offset.Zero) {
+                                    translate(-patch.bounds.left, -patch.bounds.top) {
+                                        if (backdrop != null && backdrop.hasContent) {
+                                            backdrop.draw(this, currentTarget)
+                                        }
+                                        patch.prefix.forEach { drawLayer(it) }
+                                    }
+                                }
+                            }
+                            downscaledBlur.setRectOutline(Offset.Zero, Size(blurW.toFloat(), blurH.toFloat()))
+                            downscaledBlur.clip = true
+                            downscaledBlur.record(size = IntSize(blurW, blurH)) {
+                                scale(0.5f, 0.5f, Offset.Zero) {
+                                    drawLayer(halfLayer)
+                                }
+                            }
+                            patch.layer.record(size = IntSize(patch.bounds.width.toInt(), patch.bounds.height.toInt())) {
+                                scale(4f, 4f, Offset.Zero) {
+                                    drawLayer(downscaledBlur)
+                                }
+                            }
+                        }
+                    } else if (downscaledBlur != null && patch.downscaledBlurScale < 1f) {
+                        val blurW = ceil(patch.bounds.width * 0.5f).toInt().coerceAtLeast(1)
+                        val blurH = ceil(patch.bounds.height * 0.5f).toInt().coerceAtLeast(1)
                         downscaledBlur.setRectOutline(Offset.Zero, Size(blurW.toFloat(), blurH.toFloat()))
                         downscaledBlur.clip = true
                         downscaledBlur.record(size = IntSize(blurW, blurH)) {
-                            scale(sx, sy, Offset.Zero) {
+                            scale(0.5f, 0.5f, Offset.Zero) {
                                 translate(-patch.bounds.left, -patch.bounds.top) {
                                     if (backdrop != null && backdrop.hasContent) {
-                                        backdrop.draw(this, target)
+                                        backdrop.draw(this, currentTarget)
                                     }
                                     patch.prefix.forEach { drawLayer(it) }
                                 }
                             }
                         }
                         patch.layer.record(size = IntSize(patch.bounds.width.toInt(), patch.bounds.height.toInt())) {
-                            scale(1f / sx, 1f / sy, Offset.Zero) {
+                            scale(2f, 2f, Offset.Zero) {
                                 drawLayer(downscaledBlur)
                             }
                         }
@@ -725,7 +824,7 @@ private fun Modifier.floatingSurfaces(
                         patch.layer.record(size = IntSize(patch.bounds.width.toInt(), patch.bounds.height.toInt())) {
                             translate(-patch.bounds.left, -patch.bounds.top) {
                                 if (backdrop != null && backdrop.hasContent) {
-                                    backdrop.draw(this, target)
+                                    backdrop.draw(this, currentTarget)
                                 }
                                 patch.prefix.forEach { drawLayer(it) }
                             }
@@ -765,6 +864,7 @@ private data class FloatingPatch(
     val bounds: Rect,
     val prefix: List<GraphicsLayer>,
     val downscaledBlurLayer: GraphicsLayer? = null,
+    val downscaledHalfLayer: GraphicsLayer? = null,
     val downscaledBlurScale: Float = 1f,
 )
 

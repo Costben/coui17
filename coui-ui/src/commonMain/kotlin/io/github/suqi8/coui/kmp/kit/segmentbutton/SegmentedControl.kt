@@ -571,112 +571,172 @@ internal fun SegmentedControl(
                         },
                 ) {
                     labels.forEachIndexed { index, label ->
-                        val itemInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
-                        val isActive = session.preview == index
-                        val targetTextColor = if (isActive) selectedLabelColor else unselectedLabelColor
-                        val animatedTextColor by animateColorAsState(
-                            targetValue = if (enabled) targetTextColor else targetTextColor.copy(alpha = targetTextColor.alpha * .38f),
-                            animationSpec = tween(durationMillis = 300, easing = TextColorEasing),
-                            label = "segmentedTextColor",
-                        )
-                        Box(
-                            Modifier.width(with(density) { geometry.widths[index].toDp() }).fillMaxHeight()
-                                .then(tabModifier?.invoke(index) ?: Modifier)
-                                .graphicsLayer {
-                                    scaleX = labelPresses[index].scale.value
-                                    scaleY = labelPresses[index].scale.value
-                                }
-                                .clip(segmentClipShape)
-                                .couiButtonFeedback(dark, itemInteractionSource, enabled, pressFeedback = false)
-                                .semantics(mergeDescendants = true) {
-                                    role = Role.Tab
-                                    selected = safeSelected == index
-                                    if (!enabled) {
-                                        disabled()
-                                    } else {
-                                        onClick {
-                                            if (index != current.value) submit.value(index) else reselect.value?.invoke(index)
-                                            tap.value?.invoke(index)
-                                            true
-                                        }
-                                    }
-                                }
-                                .onKeyEvent {
-                                    if (enabled && it.type == KeyEventType.KeyUp &&
-                                        (it.key == Key.Enter || it.key == Key.Spacebar || it.key == Key.DirectionCenter)
-                                    ) {
-                                        if (index != current.value) submit.value(index) else reselect.value?.invoke(index)
-                                        tap.value?.invoke(index)
-                                        true
-                                    } else {
-                                        false
-                                    }
-                                }
-                                .focusable(enabled, itemInteractionSource)
-                                .then(if (tabContent == null) Modifier.padding(horizontal = segmentPadding) else Modifier),
-                            contentAlignment = contentAlignment,
-                        ) {
-                            if (tabContent != null) {
-                                tabContent(index, label, isActive)
-                            } else if (preferFastAnimatingFloatingSurfaces) {
-                                val rasterCache = remember(label, whiteLabelStyle, measurer, density, layoutDirection) {
-                                    SegmentLabelRasterCache()
-                                }
-                                Layout(
-                                    modifier = Modifier
-                                        .semantics { text = AnnotatedString(label) }
-                                        .drawWithContent {
-                                            val fallbackMaxW = size.width.roundToInt().coerceAtLeast(1)
-                                            val bitmap = rasterCache.bitmap ?: rasterCache.getOrRasterize(
-                                                maxWidth = fallbackMaxW,
-                                                label = label,
-                                                style = whiteLabelStyle,
-                                                textMeasurer = measurer,
-                                                density = density,
-                                                layoutDirection = layoutDirection,
-                                            ) ?: return@drawWithContent
-                                            val x = ((size.width - bitmap.width) * 0.5f).roundToInt()
-                                            val y = ((size.height - bitmap.height) * 0.5f).roundToInt()
-                                            drawImage(
-                                                image = bitmap,
-                                                dstOffset = IntOffset(x, y),
-                                                dstSize = IntSize(bitmap.width, bitmap.height),
-                                                colorFilter = ColorFilter.tint(animatedTextColor),
-                                            )
-                                        },
-                                ) { _, constraints ->
-                                    val maxW = if (constraints.hasBoundedWidth) {
-                                        constraints.maxWidth.coerceAtLeast(1)
-                                    } else {
-                                        Constraints.Infinity
-                                    }
-                                    val bitmap = rasterCache.getOrRasterize(
-                                        maxWidth = maxW,
-                                        label = label,
-                                        style = whiteLabelStyle,
-                                        textMeasurer = measurer,
-                                        density = density,
-                                        layoutDirection = layoutDirection,
-                                    )
-                                    val w = (bitmap?.width ?: 0).coerceIn(constraints.minWidth, constraints.maxWidth)
-                                    val h = (bitmap?.height ?: 0).coerceIn(constraints.minHeight, constraints.maxHeight)
-                                    layout(w, h) {}
-                                }
-                            } else {
-                                BasicText(
-                                    label,
-                                    style = adjustedTextStyle.copy(
-                                        textAlign = TextAlign.Center,
-                                        color = animatedTextColor,
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                        key(index) {
+                            SegmentTabCell(
+                                index = index,
+                                label = label,
+                                widthPx = geometry.widths[index],
+                                density = density,
+                                layoutDirection = layoutDirection,
+                                dark = dark,
+                                enabled = enabled,
+                                isActive = session.preview == index,
+                                isSelected = safeSelected == index,
+                                selectedLabelColor = selectedLabelColor,
+                                unselectedLabelColor = unselectedLabelColor,
+                                adjustedTextStyle = adjustedTextStyle,
+                                whiteLabelStyle = whiteLabelStyle,
+                                measurer = measurer,
+                                segmentClipShape = segmentClipShape,
+                                segmentPadding = segmentPadding,
+                                contentAlignment = contentAlignment,
+                                interactionSource = interactionSource,
+                                labelPress = labelPresses[index],
+                                tabModifier = tabModifier,
+                                tabContent = tabContent,
+                                current = current,
+                                submit = submit,
+                                reselect = reselect,
+                                tap = tap,
+                            )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SegmentTabCell(
+    index: Int,
+    label: String,
+    widthPx: Int,
+    density: Density,
+    layoutDirection: LayoutDirection,
+    dark: Boolean,
+    enabled: Boolean,
+    isActive: Boolean,
+    isSelected: Boolean,
+    selectedLabelColor: Color,
+    unselectedLabelColor: Color,
+    adjustedTextStyle: TextStyle,
+    whiteLabelStyle: TextStyle,
+    measurer: TextMeasurer,
+    segmentClipShape: Shape,
+    segmentPadding: Dp,
+    contentAlignment: Alignment,
+    interactionSource: MutableInteractionSource?,
+    labelPress: CouiPressMotion,
+    tabModifier: ((Int) -> Modifier)?,
+    tabContent: (@Composable (Int, String, Boolean) -> Unit)?,
+    current: androidx.compose.runtime.State<Int>,
+    submit: androidx.compose.runtime.State<(Int) -> Unit>,
+    reselect: androidx.compose.runtime.State<((Int) -> Unit)?>,
+    tap: androidx.compose.runtime.State<((Int) -> Unit)?>,
+) {
+    val itemInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
+    val targetTextColor = if (isActive) selectedLabelColor else unselectedLabelColor
+    val animatedTextColorState = if (tabContent == null) {
+        animateColorAsState(
+            targetValue = if (enabled) targetTextColor else targetTextColor.copy(alpha = targetTextColor.alpha * .38f),
+            animationSpec = tween(durationMillis = 300, easing = TextColorEasing),
+            label = "segmentedTextColor",
+        )
+    } else {
+        null
+    }
+    Box(
+        Modifier.width(with(density) { widthPx.toDp() }).fillMaxHeight()
+            .then(tabModifier?.invoke(index) ?: Modifier)
+            .graphicsLayer {
+                scaleX = labelPress.scale.value
+                scaleY = labelPress.scale.value
+            }
+            .clip(segmentClipShape)
+            .couiButtonFeedback(dark, itemInteractionSource, enabled, pressFeedback = false)
+            .semantics(mergeDescendants = true) {
+                role = Role.Tab
+                selected = isSelected
+                if (!enabled) {
+                    disabled()
+                } else {
+                    onClick {
+                        if (index != current.value) submit.value(index) else reselect.value?.invoke(index)
+                        tap.value?.invoke(index)
+                        true
+                    }
+                }
+            }
+            .onKeyEvent {
+                if (enabled && it.type == KeyEventType.KeyUp &&
+                    (it.key == Key.Enter || it.key == Key.Spacebar || it.key == Key.DirectionCenter)
+                ) {
+                    if (index != current.value) submit.value(index) else reselect.value?.invoke(index)
+                    tap.value?.invoke(index)
+                    true
+                } else {
+                    false
+                }
+            }
+            .focusable(enabled, itemInteractionSource)
+            .then(if (tabContent == null) Modifier.padding(horizontal = segmentPadding) else Modifier),
+        contentAlignment = contentAlignment,
+    ) {
+        if (tabContent != null) {
+            tabContent(index, label, isActive)
+        } else if (preferFastAnimatingFloatingSurfaces) {
+            val rasterCache = remember(label, whiteLabelStyle, measurer, density, layoutDirection) {
+                SegmentLabelRasterCache()
+            }
+            Layout(
+                modifier = Modifier
+                    .semantics { text = AnnotatedString(label) }
+                    .drawWithContent {
+                        val fallbackMaxW = size.width.roundToInt().coerceAtLeast(1)
+                        val bitmap = rasterCache.bitmap ?: rasterCache.getOrRasterize(
+                            maxWidth = fallbackMaxW,
+                            label = label,
+                            style = whiteLabelStyle,
+                            textMeasurer = measurer,
+                            density = density,
+                            layoutDirection = layoutDirection,
+                        ) ?: return@drawWithContent
+                        val x = ((size.width - bitmap.width) * 0.5f).roundToInt()
+                        val y = ((size.height - bitmap.height) * 0.5f).roundToInt()
+                        drawImage(
+                            image = bitmap,
+                            dstOffset = IntOffset(x, y),
+                            dstSize = IntSize(bitmap.width, bitmap.height),
+                            colorFilter = ColorFilter.tint(animatedTextColorState!!.value),
+                        )
+                    },
+            ) { _, constraints ->
+                val maxW = if (constraints.hasBoundedWidth) {
+                    constraints.maxWidth.coerceAtLeast(1)
+                } else {
+                    Constraints.Infinity
+                }
+                val bitmap = rasterCache.getOrRasterize(
+                    maxWidth = maxW,
+                    label = label,
+                    style = whiteLabelStyle,
+                    textMeasurer = measurer,
+                    density = density,
+                    layoutDirection = layoutDirection,
+                )
+                val w = (bitmap?.width ?: 0).coerceIn(constraints.minWidth, constraints.maxWidth)
+                val h = (bitmap?.height ?: 0).coerceIn(constraints.minHeight, constraints.maxHeight)
+                layout(w, h) {}
+            }
+        } else {
+            BasicText(
+                label,
+                style = adjustedTextStyle.copy(textAlign = TextAlign.Center),
+                color = { animatedTextColorState!!.value },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
