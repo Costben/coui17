@@ -155,6 +155,12 @@ internal class NavPresentation(initialTopIndex: Float) : NavSettleSink {
     val gestureActive: Boolean by derivedStateOf { gesture != null }
 
     /**
+     * Threshold-level flag for "a programmatic or gesture-release settle is currently running".
+     * Derived so composition readers recompose only when a settle starts or finishes.
+     */
+    val settleActive: Boolean by derivedStateOf { settle != null }
+
+    /**
      * Published settle context (see [NavSettle]); written by [trackSettle] around every
      * renderer/gesture-release settle, surfaced to transitions via the scope. Snapshot state:
      * phase/velocity change per settle, elapsed per frame (deferred reads only).

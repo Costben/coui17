@@ -1,6 +1,8 @@
 HSPLio/github/suqi8/coui/kmp/nav/core/ComposableSingletons;->**(**)**
 HSPLio/github/suqi8/coui/kmp/nav/core/LiveNavTransitionScope;->**(**)**
 HSPLio/github/suqi8/coui/kmp/nav/core/NavBackStackKt**->**(**)**
+HSPLio/github/suqi8/coui/kmp/nav/core/NavController;->**(**)**
+HSPLio/github/suqi8/coui/kmp/nav/core/NavControllerKt**->**(**)**
 HSPLio/github/suqi8/coui/kmp/nav/core/NavCornerClipMode;->**(**)**
 HSPLio/github/suqi8/coui/kmp/nav/core/NavDisplayEffects;->**(**)**
 HSPLio/github/suqi8/coui/kmp/nav/core/NavDisplayKt**->**(**)**

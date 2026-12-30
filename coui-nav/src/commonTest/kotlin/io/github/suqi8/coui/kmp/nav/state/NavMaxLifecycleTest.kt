@@ -67,4 +67,24 @@ class NavMaxLifecycleTest {
         assertEquals(Lifecycle.State.CREATED, navMaxLifecycleFor(presentation(isRemoving = true), d = 0f, gestureActive = true))
         assertEquals(Lifecycle.State.DESTROYED, navMaxLifecycleFor(presentation(isRemoving = false), d = -1.5f, gestureActive = true))
     }
+
+    @Test
+    fun settleCapsNonSettledTopWindowAtStarted() {
+        assertEquals(
+            Lifecycle.State.STARTED,
+            navMaxLifecycleFor(presentation(isRemoving = false), d = -0.2f, gestureActive = false, settleActive = true),
+        )
+        assertEquals(
+            Lifecycle.State.STARTED,
+            navMaxLifecycleFor(presentation(isRemoving = false), d = 0.4f, gestureActive = false, settleActive = true),
+        )
+        assertEquals(
+            Lifecycle.State.RESUMED,
+            navMaxLifecycleFor(presentation(isRemoving = false), d = 0f, gestureActive = false, settleActive = true),
+        )
+        assertEquals(
+            Lifecycle.State.RESUMED,
+            navMaxLifecycleFor(presentation(isRemoving = false), d = -0.2f, gestureActive = false, settleActive = false),
+        )
+    }
 }

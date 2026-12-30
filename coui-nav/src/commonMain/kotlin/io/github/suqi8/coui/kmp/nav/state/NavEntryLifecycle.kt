@@ -38,11 +38,16 @@ import io.github.suqi8.coui.kmp.nav.core.NavPresentationState
  * @param gestureActive whether an interactive gesture currently owns the driving float.
  * @return the lifecycle ceiling for this entry.
  */
-internal fun navMaxLifecycleFor(presentation: NavPresentationState, d: Float, gestureActive: Boolean): Lifecycle.State = when {
+internal fun navMaxLifecycleFor(
+    presentation: NavPresentationState,
+    d: Float,
+    gestureActive: Boolean,
+    settleActive: Boolean = false,
+): Lifecycle.State = when {
     d <= -1f -> Lifecycle.State.DESTROYED
     presentation.isRemoving -> Lifecycle.State.CREATED
     d < -0.5f -> Lifecycle.State.STARTED
-    d < 0.5f -> if (gestureActive) Lifecycle.State.STARTED else Lifecycle.State.RESUMED
+    d < 0.5f -> if (gestureActive || (settleActive && kotlin.math.abs(d) > 0.001f)) Lifecycle.State.STARTED else Lifecycle.State.RESUMED
     else -> Lifecycle.State.STARTED
 }
 
