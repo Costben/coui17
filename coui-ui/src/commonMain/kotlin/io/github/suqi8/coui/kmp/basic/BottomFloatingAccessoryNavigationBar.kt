@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -133,13 +132,8 @@ fun BottomFloatingAccessoryNavigationBar(
     val sideSpacing = BottomFloatingAccessoryNavigationBarDefaults.SideSpacing
     val cornerRadius = BottomFloatingNavigationBarDefaults.CornerRadius
     val squircleEnabled = isSquircleEnabled()
-    val useFastCapsuleShape = supportsFastMetaBallGlass()
-    val shape = remember(cornerRadius, squircleEnabled, useFastCapsuleShape) {
-        if (useFastCapsuleShape) {
-            RoundedCornerShape(cornerRadius)
-        } else {
-            CapsuleOutlineShape(cornerRadius = cornerRadius, squircleEnabled = squircleEnabled)
-        }
+    val shape = remember(cornerRadius, squircleEnabled) {
+        CapsuleOutlineShape(cornerRadius = cornerRadius, squircleEnabled = squircleEnabled)
     }
     // The rim's weight is a property of the theme, the way `rememberGlassHighlight` picks its
     // stroke: a white bloom reads much stronger over the dark bar colour than over the light one.
@@ -601,13 +595,8 @@ private fun BottomFloatingAccessoryNavigationBarCapsule(
 ) {
     val cornerRadius = BottomFloatingNavigationBarDefaults.CornerRadius
     val squircleEnabled = isSquircleEnabled()
-    val useFastCapsuleShape = supportsFastMetaBallGlass()
-    val shape = remember(cornerRadius, squircleEnabled, useFastCapsuleShape) {
-        if (useFastCapsuleShape) {
-            RoundedCornerShape(cornerRadius)
-        } else {
-            CapsuleOutlineShape(cornerRadius = cornerRadius, squircleEnabled = squircleEnabled)
-        }
+    val shape = remember(cornerRadius, squircleEnabled) {
+        CapsuleOutlineShape(cornerRadius = cornerRadius, squircleEnabled = squircleEnabled)
     }
     val touchState = rememberCOUITouchMotionState()
     val isDark = COUITheme.colorScheme.background.luminance() < 0.5f

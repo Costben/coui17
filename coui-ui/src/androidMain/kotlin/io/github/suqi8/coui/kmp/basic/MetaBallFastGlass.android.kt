@@ -240,10 +240,13 @@ private fun FastMetaBallGlassApi33(
                             val sy = (hPx / restingSingle.h).coerceAtLeast(0.001f)
                             val tx = -pL - resX
                             val ty = -pT - resY
+                            val rect = Rect(cx - hw, cy - hh, cx + hw, cy + hh)
                             singleClipPath.rewind()
-                            singleClipPath.addRoundRect(
-                                RoundRect(Rect(cx - hw, cy - hh, cx + hw, cy + hh), CornerRadius(cr, cr)),
-                            )
+                            if (hw > hh && cr >= hh - 0.001f) {
+                                singleClipPath.addSegmentCapsule(rect)
+                            } else {
+                                singleClipPath.addRoundRect(RoundRect(rect, CornerRadius(cr, cr)))
+                            }
                             clipPath(singleClipPath) {
                                 translate(tx, ty) {
                                     scale(4f, 4f, Offset.Zero) {
@@ -538,7 +541,15 @@ private class StaticRimBitmapCache {
             val hh = p.h2 * 0.25f
             val cr = min(p.cr2 * 0.5f, min(hw, hh))
             val rect = Rect(cx - hw, cy - hh, cx + hw, cy + hh)
-            paths.add(Path().apply { addRoundRect(RoundRect(rect, CornerRadius(cr, cr))) })
+            paths.add(
+                Path().apply {
+                    if (hw > hh && cr >= hh - 0.001f) {
+                        addSegmentCapsule(rect)
+                    } else {
+                        addRoundRect(RoundRect(rect, CornerRadius(cr, cr)))
+                    }
+                },
+            )
         }
         cachedPathKey = key
         cachedPaths = paths
