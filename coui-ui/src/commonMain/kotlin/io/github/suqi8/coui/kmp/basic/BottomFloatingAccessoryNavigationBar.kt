@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -191,14 +192,18 @@ fun BottomFloatingAccessoryNavigationBar(
             }
             val startAlpha = accessoryAlpha(accessorySize / 2 + startTuck, startExpansion, startTouchState)
             val endAlpha = accessoryAlpha(barWidth - accessorySize / 2 - endTuck, endExpansion, endTouchState)
-            val startSettled = if (startAccessory == null) {
+            // The spring crosses its endpoint several times. A fully covered ball must
+            // not reappear as a separate rim or shadow on the rebound.
+            val drawStart = barWidthPx > 0 && startAccessory != null && startAlpha > 0.001f
+            val drawEnd = barWidthPx > 0 && endAccessory != null && endAlpha > 0.001f
+            val startSettled = if (!drawStart) {
                 true
             } else if (startAccessoryActive) {
                 abs(startExpansion.tuck) < 0.002f && abs(startExpansion.scale - 1f) < 0.002f
             } else {
                 abs(startExpansion.tuck - 1f) < 0.002f
             }
-            val endSettled = if (endAccessory == null) {
+            val endSettled = if (!drawEnd) {
                 true
             } else if (endAccessoryActive) {
                 abs(endExpansion.tuck) < 0.002f && abs(endExpansion.scale - 1f) < 0.002f
@@ -216,8 +221,7 @@ fun BottomFloatingAccessoryNavigationBar(
             // The blob and the row share this box, so the particles below are expressed in the
             // capsule's own coordinates, and the whole group is centred in the bar's box, as
             // `COUIBottomFloatingAccessoryNavigationBar.onLayout` centres its children.
-            // The overlap alpha fades only the accessory's content. Its body and shadow stay whole
-            // while it slides under the capsule, so the merged material never thins out mid-tuck.
+            // Fade the accessory and its shadows together as the capsule covers it.
             Box(
                 modifier = Modifier.onSizeChanged { barWidthPx = it.width },
             ) {
@@ -247,7 +251,7 @@ fun BottomFloatingAccessoryNavigationBar(
                                     ),
                             )
                         }
-                        if (barWidthPx > 0 && startAccessory != null) {
+                        if (drawStart) {
                             val diameter = accessorySize * startExpansion.scale
                             Box(
                                 modifier = Modifier
@@ -260,6 +264,8 @@ fun BottomFloatingAccessoryNavigationBar(
                                     // draws, so a dragged ball keeps its shadow under it instead of
                                     // leaving it behind on the resting position.
                                     .graphicsLayer {
+                                        alpha = startAlpha
+                                        compositingStrategy = CompositingStrategy.ModulateAlpha
                                         translationX = startTouchState?.translation?.x ?: 0f
                                         translationY = startTouchState?.translation?.y ?: 0f
                                         scaleX = startTouchState?.scaleX ?: 1f
@@ -268,7 +274,7 @@ fun BottomFloatingAccessoryNavigationBar(
                                     .dropShadow(shape = CircleShape, shadow = barShadow),
                             )
                         }
-                        if (barWidthPx > 0 && endAccessory != null) {
+                        if (drawEnd) {
                             val diameter = accessorySize * endExpansion.scale
                             Box(
                                 modifier = Modifier
@@ -278,6 +284,8 @@ fun BottomFloatingAccessoryNavigationBar(
                                     )
                                     .size(diameter)
                                     .graphicsLayer {
+                                        alpha = endAlpha
+                                        compositingStrategy = CompositingStrategy.ModulateAlpha
                                         translationX = endTouchState?.translation?.x ?: 0f
                                         translationY = endTouchState?.translation?.y ?: 0f
                                         scaleX = endTouchState?.scaleX ?: 1f
@@ -418,7 +426,7 @@ fun BottomFloatingAccessoryNavigationBar(
                                     ),
                                 )
                             }
-                            if (barWidthPx > 0 && startAccessory != null && startExpansion.tuck < 0.999f) {
+                            if (drawStart) {
                                 add(
                                     MetaBallParticle(
                                         centerX = accessorySize / 2 + startTuck + with(density) { startTouchState?.translation?.x?.toDp() ?: 0.dp },
@@ -428,10 +436,11 @@ fun BottomFloatingAccessoryNavigationBar(
                                         scaleX = startTouchState?.scaleX ?: 1f,
                                         scaleY = startTouchState?.scaleY ?: 1f,
                                         cornerRadius = accessorySize * startExpansion.scale / 2,
+                                        alpha = startAlpha,
                                     ),
                                 )
                             }
-                            if (barWidthPx > 0 && endAccessory != null && endExpansion.tuck < 0.999f) {
+                            if (drawEnd) {
                                 add(
                                     MetaBallParticle(
                                         centerX = barWidth - accessorySize / 2 - endTuck + with(density) { endTouchState?.translation?.x?.toDp() ?: 0.dp },
@@ -441,6 +450,7 @@ fun BottomFloatingAccessoryNavigationBar(
                                         scaleX = endTouchState?.scaleX ?: 1f,
                                         scaleY = endTouchState?.scaleY ?: 1f,
                                         cornerRadius = accessorySize * endExpansion.scale / 2,
+                                        alpha = endAlpha,
                                     ),
                                 )
                             }

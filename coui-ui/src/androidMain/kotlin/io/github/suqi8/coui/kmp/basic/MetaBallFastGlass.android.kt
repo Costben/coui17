@@ -227,6 +227,24 @@ private fun FastMetaBallGlassApi33(
                         isAnimating || hasCloseParticlePair(particles, this, extension, factorX, factorY)
                         )
 
+                    // Equal bounds can hold a capsule alone or a capsule with two buttons.
+                    // Keep drawing the live contour until the exact resting shape is ready.
+                    val key = if (restingSingle == null && !needsLiveBridge) {
+                        rimCache.buildKey(
+                            width = w,
+                            height = h,
+                            density = this,
+                            isDark = isDark,
+                            particles = particles,
+                            rimAlpha = rimColor.alpha,
+                            rimLineWidth = rimLineWidth,
+                            rimBottomScale = rimBottomScale,
+                        )
+                    } else {
+                        null
+                    }
+                    val rimImage = key?.let { rimCache.obtainRimImage(it, this, rimColor.alpha, rimLineWidth, rimBottomScale) }
+
                     if (restingSingle != null && singleParticle != null) {
                         if (singleParticle.alpha > 0.001f && singleParticle.width > 0.dp && singleParticle.height > 0.dp) {
                             val cx = with(this) { singleParticle.centerX.toPx() }
@@ -264,19 +282,8 @@ private fun FastMetaBallGlassApi33(
                                 )
                             }
                         }
-                    } else if (!needsLiveBridge) {
-                        val key = rimCache.buildKey(
-                            width = w,
-                            height = h,
-                            density = this,
-                            isDark = isDark,
-                            particles = particles,
-                            rimAlpha = rimColor.alpha,
-                            rimLineWidth = rimLineWidth,
-                            rimBottomScale = rimBottomScale,
-                        )
+                    } else if (key != null && rimImage != null) {
                         val clipPaths = rimCache.obtainClipPaths(key)
-                        val rimImage = rimCache.obtainRimImage(key, this, rimColor.alpha, rimLineWidth, rimBottomScale)
                         val tx = -pL - resX
                         val ty = -pT - resY
                         for (path in clipPaths) {
@@ -288,17 +295,16 @@ private fun FastMetaBallGlassApi33(
                                 }
                             }
                         }
-                        if (rimImage != null) {
-                            drawImage(
-                                image = rimImage,
-                                blendMode = if (isDark) BlendMode.Plus else BlendMode.SrcOver,
-                            )
-                        }
+                        drawImage(
+                            image = rimImage,
+                            blendMode = if (isDark) BlendMode.Plus else BlendMode.SrcOver,
+                        )
                     } else {
                         val liveShader = liveState.obtainShader()
                         applyFastLiveMetaBallUniforms(
                             shader = liveShader,
                             scratch = liveState,
+                            isDark = isDark,
                             density = this,
                             particles = particles,
                             rimColor = rimColor,
@@ -400,9 +406,7 @@ private class FastLiveMetaBallState {
 }
 
 private class StaticRimBitmapCache {
-    private val bitmapLru = LinkedHashMap<RimBitmapCacheKey, Pair<Bitmap, ImageBitmap>>(6, 0.75f, true)
-    private var lastKey: RimBitmapCacheKey? = null
-    private var lastImage: ImageBitmap? = null
+    private val bitmapLru = LinkedHashMap<RimBitmapCacheKey, ImageBitmap>(6, 0.75f, true)
     private var cachedPathKey: RimBitmapCacheKey? = null
     private var cachedPaths: List<Path>? = null
     private var lastRawWidth = -1
@@ -422,14 +426,7 @@ private class StaticRimBitmapCache {
     var version by mutableIntStateOf(0)
         private set
 
-    @Volatile
     private var pendingKey: RimBitmapCacheKey? = null
-
-    @Volatile
-    private var readyKey: RimBitmapCacheKey? = null
-
-    @Volatile
-    private var readyBitmap: Bitmap? = null
 
     fun buildKey(
         width: Int,
@@ -521,9 +518,8 @@ private class StaticRimBitmapCache {
             return null
         }
         val entry = bitmapLru[key] ?: return null
-        if (entry.first.isRecycled) return null
         return RestingSingleRim(
-            image = entry.second,
+            image = entry,
             cx = restingSingleCx,
             cy = restingSingleCy,
             w = restingSingleW,
@@ -565,36 +561,7 @@ private class StaticRimBitmapCache {
     ): ImageBitmap? {
         @Suppress("UNUSED_VARIABLE")
         val tick = version
-        val newlyReady = readyBitmap
-        val newlyReadyKey = readyKey
-        if (newlyReady != null && newlyReadyKey != null) {
-            readyBitmap = null
-            readyKey = null
-            val img = newlyReady.asImageBitmap()
-            val prev = bitmapLru.put(newlyReadyKey, newlyReady to img)
-            if (prev != null && prev.first !== newlyReady && !prev.first.isRecycled) prev.first.recycle()
-            while (bitmapLru.size > 4) {
-                val eldest = bitmapLru.entries.iterator().next()
-                bitmapLru.remove(eldest.key)
-                if (eldest.key == restingSingleKey) {
-                    restingSingleKey = null
-                }
-                if (!eldest.value.first.isRecycled) eldest.value.first.recycle()
-            }
-            if (newlyReadyKey.particles.size == 1) {
-                val p = newlyReadyKey.particles[0]
-                restingSingleKey = newlyReadyKey
-                restingSingleCx = p.cx2 * 0.5f
-                restingSingleCy = p.cy2 * 0.5f
-                restingSingleW = p.w2 * 0.5f
-                restingSingleH = p.h2 * 0.5f
-            }
-            lastKey = newlyReadyKey
-            lastImage = img
-        }
         bitmapLru[key]?.let {
-            lastKey = key
-            lastImage = it.second
             if (key.particles.size == 1) {
                 val p = key.particles[0]
                 restingSingleKey = key
@@ -603,7 +570,7 @@ private class StaticRimBitmapCache {
                 restingSingleW = p.w2 * 0.5f
                 restingSingleH = p.h2 * 0.5f
             }
-            return it.second
+            return it
         }
         if (pendingKey != key && key.width > 0 && key.height > 0 && key.particles.isNotEmpty()) {
             pendingKey = key
@@ -632,34 +599,36 @@ private class StaticRimBitmapCache {
             }
             FastRimBakeExecutor.execute {
                 val bmp = bakeStaticRimBitmap(key.width, key.height, key.isDark, rimBottomScale, snapshot)
-                if (pendingKey == key) {
-                    val oldReady = readyBitmap
-                    readyBitmap = bmp
-                    readyKey = key
-                    if (oldReady != null && !oldReady.isRecycled) oldReady.recycle()
-                    FastRimMainHandler.post { version++ }
-                } else {
-                    bmp.recycle()
+                // Publish the key and its image together on the drawing thread. A replaced
+                // request or a disposed surface must never install its result.
+                FastRimMainHandler.post {
+                    if (pendingKey !== key) {
+                        bmp.recycle()
+                        return@post
+                    }
+                    pendingKey = null
+                    bitmapLru[key] = bmp.asImageBitmap()
+                    if (bitmapLru.size > 4) {
+                        val eldest = bitmapLru.keys.first()
+                        if (eldest == restingSingleKey) restingSingleKey = null
+                        bitmapLru.remove(eldest)
+                    }
+                    version++
                 }
             }
         }
-        return lastImage?.takeIf { lastKey?.width == key.width && lastKey?.height == key.height }
+        return null
     }
 
     fun release() {
-        lastImage = null
-        lastKey = null
         lastRawParticles = null
         lastBuiltKey = null
         restingSingleKey = null
         cachedPaths = null
         cachedPathKey = null
         pendingKey = null
-        bitmapLru.values.forEach { if (!it.first.isRecycled) it.first.recycle() }
+        // Recorded display lists can still reference images removed from the cache.
         bitmapLru.clear()
-        readyBitmap?.let { if (!it.isRecycled) it.recycle() }
-        readyBitmap = null
-        readyKey = null
     }
 }
 
@@ -793,6 +762,7 @@ private fun bakeStaticRimBitmap(
 private fun applyFastLiveMetaBallUniforms(
     shader: AndroidRuntimeShader,
     scratch: FastLiveMetaBallState,
+    isDark: Boolean,
     density: Density,
     particles: List<MetaBallParticle>,
     rimColor: Color,
@@ -853,7 +823,7 @@ private fun applyFastLiveMetaBallUniforms(
     shader.setFloatUniform("in_count", count.toFloat())
     shader.setFloatUniform("in_extension", with(density) { extension.toPx() })
     shader.setFloatUniform("in_factor", factorX, factorY)
-    shader.setFloatUniform("in_rim", rimColor.red, rimColor.green, rimColor.blue, rimColor.alpha)
+    shader.setFloatUniform("in_rim", rimColor.red, rimColor.green, rimColor.blue, if (isDark) 1f else 0f)
     shader.setFloatUniform("in_rimBottom", rimBottomScale)
 }
 
@@ -959,8 +929,6 @@ float couiEdgeAlpha(float2 pos, float2 halfSize, float d, float2 uRectLineNear,
 
 $FAST_EDGE_OWNER_DISPATCH
 
-$NATIVE_MATERIAL_EDGE_BLEND
-
 half4 main(float2 xy) {
     float d = 1e6;
     float2 nearest = float2(0.0, 0.0);
@@ -1003,7 +971,10 @@ half4 main(float2 xy) {
     float lineAlpha = clamp(couiOwnerEdgeAlpha(float2(localPos.x, -localPos.y), nearestHalf, d, owner) * bottomWeight, 0.0, 1.0);
     if (lineAlpha <= 0.0005) return half4(inputColor.rgb * half(cover), maskA);
     half3 rawColor = inputColor.rgb / inputColor.a;
-    half3 result = couiNativeEdgeBlend(rawColor, rawColor, half3(in_rim.rgb), lineAlpha);
+    // Match the resting bitmap's light SrcOver and dark Plus passes.
+    half3 result = in_rim.a > 0.5
+        ? min(half3(1.0), rawColor + half3(in_rim.rgb) * half(lineAlpha * 0.26))
+        : mix(rawColor, half3(in_rim.rgb), half(lineAlpha));
     return half4(result * maskA, maskA);
 }
 """

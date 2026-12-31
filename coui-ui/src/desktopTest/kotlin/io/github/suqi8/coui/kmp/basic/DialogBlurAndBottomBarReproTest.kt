@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,6 +47,55 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class DialogBlurAndBottomBarReproTest {
+
+    @Test
+    fun hiddenAccessoryShadowsStayGoneThroughSpringRebound() = runSkikoComposeUiTest(
+        size = Size(390f, 120f),
+        density = Density(1f),
+    ) {
+        var expanded by mutableStateOf(true)
+        setContent {
+            COUITheme(controller = ThemeController(ColorSchemeMode.Light)) {
+                val page = rememberLayerBackdrop()
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().layerBackdrop(page).background(Color.Gray))
+                    BottomFloatingAccessoryNavigationBar(
+                        modifier = Modifier.padding(top = 20.dp),
+                        backdrop = page,
+                        startAccessoryVisible = expanded,
+                        endAccessoryVisible = expanded,
+                        startAccessory = {},
+                        endAccessory = {},
+                    ) {
+                        Box(Modifier.width(180.dp).height(56.dp))
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        val initial = onRoot().captureToImage().toPixelMap()
+        mainClock.autoAdvance = false
+        expanded = false
+        mainClock.advanceTimeBy(368)
+        waitForIdle()
+        val tucked = onRoot().captureToImage().toPixelMap()
+        fun changedPixels(frame: androidx.compose.ui.graphics.PixelMap): Int {
+            var changed = 0
+            for (y in 8 until 112) {
+                for (x in 0 until 390) {
+                    if (kotlin.math.abs(tucked[x, y].red - frame[x, y].red) > 0.01f) changed++
+                }
+            }
+            return changed
+        }
+        assertTrue(changedPixels(initial) > 100)
+        repeat(6) {
+            mainClock.advanceTimeBy(80)
+            waitForIdle()
+            val changed = changedPixels(onRoot().captureToImage().toPixelMap())
+            assertTrue(changed < 10, "Accessory shadow returned after tuck at sample $it: $changed changed pixels")
+        }
+    }
 
     @Test
     fun overlayDialogSlideInSamplesGreenMiddleNotYellowBottomEdge() = runSkikoComposeUiTest(
