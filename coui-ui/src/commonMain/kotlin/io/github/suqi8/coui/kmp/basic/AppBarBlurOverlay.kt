@@ -480,26 +480,45 @@ internal class AppBarVeiledBackdrop(
         val inv = if (downscaleFactor > 1) 1f / downscaleFactor else 1f
         val barCoords = barCoordinates
         val matHeight = materialHeightPx
-        val offsetInBarY = if (
+        val consumerInBar = if (
             barCoords != null && barCoords.isAttached &&
             coordinates != null && coordinates.isAttached &&
             matHeight > 0
         ) {
             try {
-                barCoords.localPositionOf(coordinates, Offset.Zero).y
+                barCoords.localPositionOf(coordinates, Offset.Zero).takeIf { it.x.isFinite() && it.y.isFinite() }
             } catch (_: Exception) {
                 null
             }
         } else {
             null
         }
+        val offsetInBarY = consumerInBar?.y
 
-        // The backdrop node already allocates the blur kernel's padding. Keep only a small guard
-        // for the translated patch origin. Scaling this with the downsampled pass avoids painting
-        // a multi-screen rectangle for a bar that is only a few dozen pixels tall.
-        val margin = 16f * downscaleFactor + 8f
-        val coverTopLeft = Offset(-margin, -margin)
-        val coverSize = Size(size.width + margin * 2f, size.height + margin * 2f)
+        // Callers such as CouiFloatingSurfaces record into a 0.25x/0.5x layer while scaling the
+        // Canvas and passing downscaleFactor = 1, so DrawScope.size is the backing layer size rather
+        // than the 1x consumer space. Cover the full consumer and bar bounds; hardware layer clip
+        // trims any excess at zero fill cost.
+        val coordSize = coordinates?.takeIf { it.isAttached }?.size
+        val coordW = (coordSize?.width?.toFloat() ?: 0f) * inv
+        val coordH = (coordSize?.height?.toFloat() ?: 0f) * inv
+        val margin = 32f * inv + 16f * downscaleFactor + 8f
+        var left = -margin
+        var top = -margin
+        var right = maxOf(size.width * 4f, coordW) + margin
+        var bottom = maxOf(size.height * 4f, coordH) + margin
+        if (consumerInBar != null && barCoords != null && barCoords.isAttached) {
+            val barLeft = -consumerInBar.x * inv - margin
+            val barTop = -consumerInBar.y * inv - margin
+            val barRight = (barCoords.size.width.toFloat() - consumerInBar.x) * inv + margin
+            val barBottom = (matHeight.toFloat() - consumerInBar.y) * inv + margin
+            if (barLeft < left) left = barLeft
+            if (barTop < top) top = barTop
+            if (barRight > right) right = barRight
+            if (barBottom > bottom) bottom = barBottom
+        }
+        val coverTopLeft = Offset(left, top)
+        val coverSize = Size((right - left).coerceAtLeast(0f), (bottom - top).coerceAtLeast(0f))
 
         val brush = if (offsetInBarY != null) {
             val startY = -offsetInBarY * inv
@@ -515,7 +534,11 @@ internal class AppBarVeiledBackdrop(
                 null
             }
         } else {
-            val consumerHeight = ((density as? BackdropEffectScope)?.size?.height ?: size.height) * inv
+            val consumerHeight = (
+                (density as? BackdropEffectScope)?.size?.height
+                    ?: coordSize?.height?.toFloat()
+                    ?: size.height
+                ) * inv
             Brush.verticalGradient(
                 colors = listOf(
                     veilColor.copy(alpha = veilColor.alpha * fallbackTopAlpha),

@@ -205,9 +205,13 @@ private class ChipTabRowBlurHost(
         var pressScaleState: State<Float>? = null
     }
 
-    var rowCoordinates: LayoutCoordinates? = null
+    var rowCoordinates by mutableStateOf<LayoutCoordinates?>(null)
     var scrolledRowCoordinates: LayoutCoordinates? = null
-    private var hasValidFrame: Boolean = false
+
+    // The individual pills can live in separate display lists. Invalidate their first
+    // fallback draw when the row receives its first usable backdrop.
+    var hasValidFrame by mutableStateOf(false)
+        private set
     private var residualX: Float = 0f
     private var residualY: Float = 0f
 
@@ -1370,7 +1374,7 @@ private fun ChipTabSurface(
                 val surfaceBrush = Brush.verticalGradient(colorStops = surfaceStops, startY = 0f, endY = size.height)
                 onDrawWithContent {
                     val checkedLayerAlpha = checkedLayerAlphaState.value
-                    if (!hasBackdropBlur) {
+                    if (!hasBackdropBlur || (sharedBlurHost != null && !sharedBlurHost.hasValidFrame)) {
                         if (checkedLayerAlpha > 0f) {
                             drawPath(path = silhouette, brush = surfaceBrush, alpha = checkedLayerAlpha)
                         }

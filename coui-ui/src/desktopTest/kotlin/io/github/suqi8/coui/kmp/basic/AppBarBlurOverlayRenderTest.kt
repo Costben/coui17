@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -15,16 +16,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
@@ -33,6 +41,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.blur.InternalCouiBlurApi
 import io.github.suqi8.coui.kmp.blur.LocalBackdrop
@@ -42,6 +51,8 @@ import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.blur.releaseBackdropSampling
 import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
 import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
+import io.github.suqi8.coui.kmp.theme.ThemeController
 import io.github.suqi8.coui.kmp.theme.darkColorScheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -830,6 +841,118 @@ class AppBarBlurOverlayRenderTest {
                 "got ${veiledOverRed.argbHex()}",
         )
     }
+
+    @Test
+    @OptIn(InternalCouiBlurApi::class)
+    fun veiledBackdropCoversFullConsumerWhenRecordedThroughQuarterScaleLayer() = runSkikoComposeUiTest(
+        size = Size(240f, 160f),
+        density = TestDensity,
+    ) {
+        var useStandalone by mutableStateOf(false)
+        setContent {
+            COUITheme(controller = ThemeController(ColorSchemeMode.Light)) {
+                val pageBackdrop = rememberLayerBackdrop()
+                Box(Modifier.fillMaxSize()) {
+                    Canvas(Modifier.fillMaxSize().layerBackdrop(pageBackdrop)) {
+                        drawRect(Color.Black)
+                    }
+                    if (!useStandalone) {
+                        CompositionLocalProvider(LocalEdgeToEdge provides true) {
+                            TwoRowTopAppBar(
+                                backdrop = pageBackdrop,
+                                containerColor = Color.White,
+                                platformRenderer = false,
+                                secondRow = { Box(Modifier.fillMaxWidth().height(32.dp)) },
+                            ) {
+                                QuarterScaleBackdropSampleBox(Modifier.testTag("quarter-bar-child"))
+                            }
+                        }
+                    } else {
+                        val veiled = rememberAppBarVeiledBackdrop(
+                            scrollFraction = { 1f },
+                            containerColor = Color.White,
+                            backdrop = pageBackdrop,
+                        )
+                        if (veiled != null) {
+                            DisposableEffect(veiled) {
+                                veiled.acquireBackdropSampling()
+                                onDispose { veiled.releaseBackdropSampling() }
+                            }
+                        }
+                        CompositionLocalProvider(LocalBackdrop provides veiled) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                                QuarterScaleBackdropSampleBox(Modifier.padding(top = 6.dp).testTag("quarter-standalone-child"))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+
+        fun assertAllQuadrantsVeiled(tag: String, minRed: Float) {
+            val bounds = onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val pixels = onRoot().captureToImage().toPixelMap()
+            val xs = listOf(
+                (bounds.left + bounds.width * 0.2f).roundToInt(),
+                (bounds.left + bounds.width * 0.8f).roundToInt(),
+            )
+            val ys = listOf(
+                (bounds.top + bounds.height * 0.2f).roundToInt(),
+                (bounds.top + bounds.height * 0.8f).roundToInt(),
+            )
+            for (y in ys) {
+                for (x in xs) {
+                    val pixel = pixels[x, y]
+                    assertTrue(
+                        pixel.red > minRed,
+                        "$tag quadrant ($x, $y) must remain veiled under 0.25x recording: got ${pixel.argbHex()} (minRed=$minRed)",
+                    )
+                }
+            }
+        }
+
+        assertAllQuadrantsVeiled("quarter-bar-child", minRed = 0.7f)
+
+        useStandalone = true
+        waitForIdle()
+
+        assertAllQuadrantsVeiled("quarter-standalone-child", minRed = 0.5f)
+    }
+}
+
+@Composable
+private fun QuarterScaleBackdropSampleBox(modifier: Modifier = Modifier) {
+    val backdrop = LocalBackdrop.current
+    val quarterLayer = rememberGraphicsLayer()
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    Box(
+        modifier = modifier
+            .width(160.dp)
+            .height(40.dp)
+            .onGloballyPositioned { coords = it }
+            .drawWithContent {
+                val activeBackdrop = backdrop ?: return@drawWithContent
+                val targetCoords = coords ?: return@drawWithContent
+                quarterLayer.setRectOutline(Offset.Zero, Size(40f, 10f))
+                quarterLayer.clip = true
+                quarterLayer.record(size = IntSize(40, 10)) {
+                    scale(0.25f, 0.25f, Offset.Zero) {
+                        with(activeBackdrop) {
+                            drawBackdrop(
+                                density = this@drawWithContent,
+                                coordinates = targetCoords,
+                                layerBlock = null,
+                                downscaleFactor = 1,
+                            )
+                        }
+                    }
+                }
+                scale(4f, 4f, Offset.Zero) {
+                    drawLayer(quarterLayer)
+                }
+            },
+    )
 }
 
 /**

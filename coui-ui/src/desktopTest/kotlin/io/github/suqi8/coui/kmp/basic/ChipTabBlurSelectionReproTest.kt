@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -23,6 +26,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.blur.LocalBackdrop
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
 import io.github.suqi8.coui.kmp.theme.COUITheme
@@ -36,6 +40,105 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class ChipTabBlurSelectionReproTest {
+
+    @Test
+    fun secondRowChipsRetainTheBarVeilAndBlurFineStripes() = runSkikoComposeUiTest(
+        size = Size(360f, 160f),
+        density = Density(1f),
+    ) {
+        var stripes by mutableStateOf(false)
+        setContent {
+            COUITheme(controller = ThemeController(ColorSchemeMode.Light)) {
+                val page = rememberLayerBackdrop()
+                Box(Modifier.fillMaxSize()) {
+                    Canvas(Modifier.fillMaxSize().layerBackdrop(page)) {
+                        drawRect(Color.Black)
+                        if (stripes) {
+                            for (x in 0 until size.width.toInt() step 8) {
+                                drawRect(Color.White, Offset(x.toFloat(), 0f), Size(4f, size.height))
+                            }
+                        }
+                    }
+                    CompositionLocalProvider(LocalEdgeToEdge provides true) {
+                        TwoRowTopAppBar(
+                            backdrop = page,
+                            containerColor = Color.White,
+                            platformRenderer = false,
+                            secondRow = {
+                                ChipTabGroup(
+                                    tabs = listOf(ChipTabData("Posts"), ChipTabData("Recent")),
+                                    selectedIndex = 0,
+                                    onSelectedChange = {},
+                                    backdrop = LocalBackdrop.current,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            },
+                        ) {}
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        val tab = onNodeWithText("Recent").getBoundsInRoot()
+        val x = ((tab.left.value + tab.right.value) / 2f).roundToInt()
+        val y = ((tab.top.value + tab.bottom.value) / 2f).roundToInt() - 10
+        fun sample(): List<Float> {
+            val image = onRoot().captureToImage().toPixelMap()
+            return (x - 8 until x + 8).map { image[it, y].red }
+        }
+        val black = sample().average()
+        assertTrue(black > 0.4, "Missing bar veil over black: $black")
+        runOnIdle { stripes = true }
+        waitForIdle()
+        val pattern = sample()
+        assertTrue(pattern.average() > black + 0.05, "Chip did not pick up the new background")
+        assertTrue(pattern.max() - pattern.min() < 0.1f, "Sharp stripes leaked through the chip: $pattern")
+    }
+
+    @Test
+    fun standaloneChipRowPicksUpVeilWhenBlackBackdropBecomesReady() = runSkikoComposeUiTest(
+        size = Size(360f, 96f),
+        density = Density(1f),
+    ) {
+        var attached by mutableStateOf(false)
+        var scrolled by mutableStateOf(false)
+        setContent {
+            COUITheme(controller = ThemeController(ColorSchemeMode.Light)) {
+                val page = rememberLayerBackdrop()
+                val chips = rememberAppBarVeiledBackdrop(
+                    scrollFraction = { if (scrolled) 1f else 0f },
+                    containerColor = Color.White,
+                    backdrop = page,
+                )
+                Box(Modifier.fillMaxSize()) {
+                    Canvas(Modifier.fillMaxSize().then(if (attached) Modifier.layerBackdrop(page) else Modifier)) {
+                        drawRect(Color.Black)
+                    }
+                    ChipTabGroup(
+                        tabs = listOf(ChipTabData("Posts"), ChipTabData("Recent")),
+                        selectedIndex = 0,
+                        onSelectedChange = {},
+                        backdrop = chips,
+                        modifier = Modifier.align(Alignment.CenterStart).fillMaxWidth(),
+                    )
+                }
+            }
+        }
+        waitForIdle()
+        val tab = onNodeWithText("Recent").getBoundsInRoot()
+        val x = ((tab.left.value + tab.right.value) / 2f).roundToInt()
+        fun fill() = onRoot().captureToImage().toPixelMap()[x, 38].red
+        runOnIdle { attached = true }
+        waitForIdle()
+        val unscrolled = fill()
+        runOnIdle { scrolled = true }
+        waitForIdle()
+        val lifted = fill()
+        assertTrue(lifted > 0.4f && lifted > unscrolled + 0.25f, "Expected a visible veil over black: $unscrolled -> $lifted")
+        runOnIdle { scrolled = false }
+        waitForIdle()
+        assertTrue(abs(fill() - unscrolled) < 0.05f)
+    }
 
     @Test
     fun switchingChipTabSelectionBrightensNewlySelectedPillFillOverBackdrop() = runSkikoComposeUiTest(
