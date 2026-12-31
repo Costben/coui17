@@ -62,6 +62,7 @@ import io.github.suqi8.coui.kmp.blur.internal.progressiveSharpBandBounds
 import io.github.suqi8.coui.kmp.blur.internal.progressiveSharpLoopRadius
 import io.github.suqi8.coui.kmp.blur.internal.recordLayer
 import io.github.suqi8.coui.kmp.blur.internal.runtimeShaderEffect
+import io.github.suqi8.coui.kmp.blur.internal.useUnifiedBlurShader
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -1349,9 +1350,11 @@ private class DrawBackdropNode(
     /**
      * Chains anti-banding noise into [BackdropEffectScopeImpl.renderEffect] when possible:
      * - Full-res path (`downscaleFactor <= 1`): chains directly at full strength.
-     * - Downscaled path with sub-grain anti-banding (`<= NOISE_GRAIN_THRESHOLD`): folds capped
-     *   pre-quantization dither directly into the downscaled layer and returns `true`, avoiding a
-     *   full-resolution `noiseLayer` round-trip per frame (matching progressive composite).
+     * - Downscaled path with sub-grain anti-banding (`<= NOISE_GRAIN_THRESHOLD`): on Skiko, where
+     *   the unified blur keeps the stack at screen resolution, folds capped pre-quantization dither
+     *   directly into the downscaled layer and returns `true`. On Android the stack dither would be
+     *   generated in downscaled layer coordinates and bilinear-upscaled into coarse mottling, so it
+     *   keeps the full-resolution `noiseLayer` pass below (returns `false`).
      * - Downscaled path with deliberate visible grain (`> NOISE_GRAIN_THRESHOLD`): returns `false`
      *   so [drawUpscaledLayer] runs the full-resolution grain pass per screen pixel.
      */
@@ -1379,7 +1382,7 @@ private class DrawBackdropNode(
             effectScope.cachedNoiseChainResult = effectScope.renderEffect
             return false
         }
-        if (noiseCoeff <= NOISE_GRAIN_THRESHOLD) {
+        if (useUnifiedBlurShader && noiseCoeff <= NOISE_GRAIN_THRESHOLD) {
             val ditherCoeff = minOf(noiseCoeff * 2f, STACK_DITHER_MAX)
             effectScope.renderEffect = effectScope.renderEffect.chain(obtainStackDitherEffect(ditherCoeff))
             return true
