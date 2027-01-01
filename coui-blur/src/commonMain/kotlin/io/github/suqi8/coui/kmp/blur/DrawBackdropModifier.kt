@@ -62,6 +62,7 @@ import io.github.suqi8.coui.kmp.blur.internal.progressiveSharpBandBounds
 import io.github.suqi8.coui.kmp.blur.internal.progressiveSharpLoopRadius
 import io.github.suqi8.coui.kmp.blur.internal.recordLayer
 import io.github.suqi8.coui.kmp.blur.internal.runtimeShaderEffect
+import io.github.suqi8.coui.kmp.blur.internal.useUnifiedBlurShader
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -312,6 +313,7 @@ private class DrawBackdropNode(
         var mainLayer: GraphicsLayer? = null
         val cascadeLayers: MutableList<GraphicsLayer> = mutableListOf()
         var noiseLayer: GraphicsLayer? = null
+        var tileNoise = false
         var downscaleFactor: Int = 1
         var padding: Float by mutableFloatStateOf(0f)
 
@@ -944,6 +946,11 @@ private class DrawBackdropNode(
             drawSharpOverlay()
         }
 
+        // Only the downscaled levels need grain. The full-size level already carries its own.
+        val weight = if (blending) blendFactor else 0f
+        val tileWeight = (if (primary.tileNoise) 1f - weight else 0f) +
+            (if (blending && secondary.tileNoise) weight else 0f)
+        if (tileWeight > 0f) drawBlueNoise(effectScope.noiseCoefficient * tileWeight)
         onDrawSurface?.invoke(this)
 
         if (contentBlendMode == BlendMode.SrcOver) {
@@ -1139,9 +1146,10 @@ private class DrawBackdropNode(
             // Noise is finalize's duty here — chained after the assembled stack, not into the
             // post chain (which the composite ramp-weights).
             finalizeProgressiveComposite()
+            primary.tileNoise = false
             primary.ditherChained = stackDitherChained
         } else {
-            primary.ditherChained = chainNoiseIfNeeded()
+            primary.ditherChained = chainNoiseIfNeeded(primary)
             sharpOverlayActive = false
             stackDitherChained = false
         }
@@ -1165,7 +1173,7 @@ private class DrawBackdropNode(
         secondary.ensureMain()
         effectScope.forcedDownscaleExp = expHi
         effectScope.apply(effects)
-        secondary.ditherChained = chainNoiseIfNeeded()
+        secondary.ditherChained = chainNoiseIfNeeded(secondary)
         secondary.mainLayer?.renderEffect = effectScope.renderEffect
         secondary.padding = effectScope.padding
         secondary.downscaleFactor = effectScope.downscaleFactor.coerceAtLeast(1)
@@ -1349,13 +1357,15 @@ private class DrawBackdropNode(
     /**
      * Chains anti-banding noise into [BackdropEffectScopeImpl.renderEffect] when possible:
      * - Full-res path (`downscaleFactor <= 1`): chains directly at full strength.
-     * - Downscaled path with sub-grain anti-banding (`<= NOISE_GRAIN_THRESHOLD`): folds capped
+     * - Downscaled path with sub-grain anti-banding (`<= NOISE_GRAIN_THRESHOLD`): on Android defers
+     *   to a single tiled overlay after level blending. Other paths fold capped
      *   pre-quantization dither directly into the downscaled layer and returns `true`, avoiding a
      *   full-resolution `noiseLayer` round-trip per frame (matching progressive composite).
      * - Downscaled path with deliberate visible grain (`> NOISE_GRAIN_THRESHOLD`): returns `false`
      *   so [drawUpscaledLayer] runs the full-resolution grain pass per screen pixel.
      */
-    private fun chainNoiseIfNeeded(): Boolean {
+    private fun chainNoiseIfNeeded(target: LevelTarget? = null): Boolean {
+        target?.tileNoise = false
         val noiseCoeff = effectScope.noiseCoefficient
         if (noiseCoeff <= 0f) return false
         if (effectScope.downscaleFactor <= 1) {
@@ -1380,6 +1390,10 @@ private class DrawBackdropNode(
             return false
         }
         if (noiseCoeff <= NOISE_GRAIN_THRESHOLD) {
+            if (!useUnifiedBlurShader && target != null) {
+                target.tileNoise = true
+                return true
+            }
             val ditherCoeff = minOf(noiseCoeff * 2f, STACK_DITHER_MAX)
             effectScope.renderEffect = effectScope.renderEffect.chain(obtainStackDitherEffect(ditherCoeff))
             return true
@@ -1534,3 +1548,5 @@ private class DrawBackdropNode(
         resetRelativePositionCache()
     }
 }
+
+internal expect fun DrawScope.drawBlueNoise(coefficient: Float)
