@@ -160,7 +160,7 @@ All notable user-visible changes are documented here. The format follows
 
 ### Fixed
 
-- Android glass sheets, dialogs, and popup menus now show fine grain instead of enlarged, blotchy noise on blurred backgrounds (#9).
+- Android and iOS glass sheets, dialogs, and popup menus now show fine grain instead of enlarged, blotchy noise on blurred backgrounds (#9).
 - `ChipTabGroup` keeps its tabs at `ChipTabDefaults.Height` (32dp) when the caller pins the group to that height. The scroller is laid out `PressOutset` (2dp) taller on each side so a pressed tab can overshoot without its edges being cut, but under an exact-height parent that outset came out of the tabs: a filter row in a fixed 32dp slot drew 28dp pills, 4dp shorter than the 32dp icon-only chip beside them. The scroller is now measured without the height cap and still reports the capped height, so the outset overflows and is clipped instead.
 - `TopAppBarSearchBar` embedded in a host bar (`gradientColor = Color.Transparent`) now blurs what its search button and capsules sample. It used to read the host's raw page content with the toolbar recipe's zero blur radius, so the button was see-through but sharp; it now blurs at the toolbar surface's 10.8dp reference radius. The same applies to `HighlightedIconButton`s passed as `extraActions`, which switch to the toolbar button material inside the toolbar.
 - A row whose title and summary wrap to three or more lines keeps its leading icon on the centre of the first two lines, inside the text block. The anchored position is measured from the top of the text block, but it was applied from the row's top edge, so the icon rose by the block's top inset and could sit above the first line.

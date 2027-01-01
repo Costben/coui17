@@ -11,3 +11,5 @@ package io.github.suqi8.coui.kmp.blur.internal
  * exist and recording a Skia display list once halves per-frame draw overhead for blurred screens.
  */
 internal expect val singlePassLayerBackdrop: Boolean
+
+internal expect val useTiledBlueNoise: Boolean

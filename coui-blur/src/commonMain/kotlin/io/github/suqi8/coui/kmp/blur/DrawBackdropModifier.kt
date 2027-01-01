@@ -62,7 +62,7 @@ import io.github.suqi8.coui.kmp.blur.internal.progressiveSharpBandBounds
 import io.github.suqi8.coui.kmp.blur.internal.progressiveSharpLoopRadius
 import io.github.suqi8.coui.kmp.blur.internal.recordLayer
 import io.github.suqi8.coui.kmp.blur.internal.runtimeShaderEffect
-import io.github.suqi8.coui.kmp.blur.internal.useUnifiedBlurShader
+import io.github.suqi8.coui.kmp.blur.internal.useTiledBlueNoise
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -1357,7 +1357,7 @@ private class DrawBackdropNode(
     /**
      * Chains anti-banding noise into [BackdropEffectScopeImpl.renderEffect] when possible:
      * - Full-res path (`downscaleFactor <= 1`): chains directly at full strength.
-     * - Downscaled path with sub-grain anti-banding (`<= NOISE_GRAIN_THRESHOLD`): on Android defers
+     * - Downscaled path with sub-grain anti-banding (`<= NOISE_GRAIN_THRESHOLD`): on Android and iOS defers
      *   to a single tiled overlay after level blending. Other paths fold capped
      *   pre-quantization dither directly into the downscaled layer and returns `true`, avoiding a
      *   full-resolution `noiseLayer` round-trip per frame (matching progressive composite).
@@ -1390,7 +1390,7 @@ private class DrawBackdropNode(
             return false
         }
         if (noiseCoeff <= NOISE_GRAIN_THRESHOLD) {
-            if (!useUnifiedBlurShader && target != null) {
+            if (useTiledBlueNoise && target != null) {
                 target.tileNoise = true
                 return true
             }

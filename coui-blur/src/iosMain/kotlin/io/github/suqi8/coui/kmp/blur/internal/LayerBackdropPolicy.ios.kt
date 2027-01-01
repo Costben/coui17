@@ -3,3 +3,5 @@
 package io.github.suqi8.coui.kmp.blur.internal
 
 internal actual val singlePassLayerBackdrop: Boolean = true
+
+internal actual val useTiledBlueNoise: Boolean = true
