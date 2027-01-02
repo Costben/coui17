@@ -214,6 +214,33 @@ private class PopupContentBounds {
 }
 
 /**
+ * Stable coordinate of a primary-menu row inside [CascadingListPopupLayout]'s `entries`.
+ *
+ * Keying submenu state and anchor bounds by path rather than by [DropdownItem] value allows live
+ * updates to item text/summary/hint/children while the submenu is open without freezing content,
+ * losing anchor geometry, or replaying the expand animation.
+ */
+internal data class CascadingTriggerPath(
+    val entryIndex: Int,
+    val itemIndex: Int,
+)
+
+/**
+ * Fallback snapshot of the last resolved trigger item for [path], kept as a plain holder so an
+ * in-flight collapse animation still finishes smoothly if `entries` shrinks before the spring
+ * settles.
+ */
+private class LastDisplayedTrigger {
+    var path: CascadingTriggerPath? = null
+    var item: DropdownItem? = null
+
+    fun clear() {
+        path = null
+        item = null
+    }
+}
+
+/**
  * Upward shift the primary menu takes when the secondary would otherwise leave less than
  * [SubMenuMinGapToTop] above itself (COUI `SmallScreenAnimationController.startSubMenuEnter`).
  * Written from the measure pass, read by the primary's `graphicsLayer`, hence not a state.
@@ -252,6 +279,8 @@ internal fun CascadingListPopupLayout(
     minWidth: Dp = ListPopupDefaults.MinWidth,
     collapseOnSelection: Boolean = true,
     enableGlass: Boolean = false,
+    secondaryMinWidth: ((DropdownItem) -> Dp?)? = null,
+    secondaryHeaderTrailing: ((DropdownItem) -> (@Composable () -> Unit)?)? = null,
 ) {
     val popupDensity = rememberPopupDensity()
     CompositionLocalProvider(LocalDensity provides popupDensity) {
@@ -270,6 +299,8 @@ internal fun CascadingListPopupLayout(
             minWidth = minWidth,
             collapseOnSelection = collapseOnSelection,
             enableGlass = enableGlass,
+            secondaryMinWidth = secondaryMinWidth,
+            secondaryHeaderTrailing = secondaryHeaderTrailing,
         )
     }
 }
@@ -290,6 +321,8 @@ private fun CascadingListPopupLayoutImpl(
     minWidth: Dp = ListPopupDefaults.MinWidth,
     collapseOnSelection: Boolean = true,
     enableGlass: Boolean = false,
+    secondaryMinWidth: ((DropdownItem) -> Dp?)? = null,
+    secondaryHeaderTrailing: ((DropdownItem) -> (@Composable () -> Unit)?)? = null,
 ) {
     val internalVisible = remember { mutableStateOf(false) }
     val enterFraction = remember { Animatable(0f) }
@@ -300,9 +333,10 @@ private fun CascadingListPopupLayoutImpl(
     val backEnterProgress = remember { Animatable(0f) }
     val backExpandProgress = remember { Animatable(0f) }
 
-    var expandedItem by remember { mutableStateOf<DropdownItem?>(null) }
-    // Outlives [expandedItem] until the collapse spring settles so the secondary stays subcomposed.
-    var displayedItem by remember { mutableStateOf<DropdownItem?>(null) }
+    var expandedPath by remember { mutableStateOf<CascadingTriggerPath?>(null) }
+    // Outlives [expandedPath] until the collapse spring settles so the secondary stays subcomposed.
+    var displayedPath by remember { mutableStateOf<CascadingTriggerPath?>(null) }
+    val lastDisplayedTrigger = remember { LastDisplayedTrigger() }
     val popupContentBounds = remember { PopupContentBounds() }
     // One spring drives the whole sub-menu transition. COUI's `SubMenuTransitionUnit` and
     // `MenuTransitionUnit` are both a `SpringProgressUnit` whose `onProgressUpdate` lerps every
@@ -339,9 +373,10 @@ private fun CascadingListPopupLayoutImpl(
             // A freshly opened popup has no sub menu, so the transition starts from rest even if the
             // previous one was dismissed while its collapse was still settling.
             subMenuSpring.snapTo(0f)
-            displayedItem = null
+            displayedPath = null
+            lastDisplayedTrigger.clear()
             // Reopened before the previous close finished: that close kept its submenu open.
-            expandedItem = null
+            expandedPath = null
             if (enableWindowDim) {
                 launch { dimProgress.animateTo(1f, ListPopupDefaults.DimEnterAnimationSpec) }
             }
@@ -371,8 +406,9 @@ private fun CascadingListPopupLayoutImpl(
             internalVisible.value = false
             // The sub menu is reset only once nothing is on screen (COUI: forceDismiss / detach).
             subMenuSpring.snapTo(0f)
-            displayedItem = null
-            expandedItem = null
+            displayedPath = null
+            lastDisplayedTrigger.clear()
+            expandedPath = null
             currentOnDismissFinished?.invoke()
         }
     }
@@ -382,20 +418,21 @@ private fun CascadingListPopupLayoutImpl(
     val compactWindow = LocalWindowInfo.current.containerDpSize.width < 600.dp
     val shrunkAlpha = if (compactWindow) PRIMARY_SHRUNK_ALPHA else PRIMARY_SHRUNK_ALPHA_LARGE
 
-    LaunchedEffect(expandedItem, shrunkAlpha) {
-        val item = expandedItem
-        if (item != null) {
-            displayedItem = item
+    LaunchedEffect(expandedPath, shrunkAlpha) {
+        val path = expandedPath
+        if (path != null) {
+            displayedPath = path
             backExpandProgress.snapTo(0f)
         }
-        val target = if (item != null) 1f else 0f
+        val target = if (path != null) 1f else 0f
         // COUI SmallScreenAnimationController: `startSubMenuEnter` / `startSubMenuExit` both call
         // `startAnimation(bounce = 0, response = 0.35)` on the two units, so the enter and the exit
         // are the same spring run in opposite directions from wherever it currently is.
         val spec = folmeSpring<Float>(SUBMENU_SPRING_DAMPING, SUBMENU_SPRING_RESPONSE)
         subMenuSpring.animateTo(target, spec)
         if (target == 0f) {
-            displayedItem = null
+            displayedPath = null
+            lastDisplayedTrigger.clear()
             // Only after the collapse settles — clearing earlier jumps the effective values.
             backExpandProgress.snapTo(0f)
         }
@@ -409,15 +446,15 @@ private fun CascadingListPopupLayoutImpl(
     // whole popup — once the grace period passes. Re-checked on fire because the submenu may have
     // been collapsed by something else in the meantime; `mSubMenuEntered` gates the native runnable
     // the same way.
-    LaunchedEffect(mainAreaDismissPending, expandedItem) {
+    LaunchedEffect(mainAreaDismissPending, expandedPath) {
         if (!mainAreaDismissPending) return@LaunchedEffect
-        if (expandedItem == null) {
+        if (expandedPath == null) {
             mainAreaDismissPending = false
             return@LaunchedEffect
         }
         delay(MAIN_AREA_DISMISS_DELAY_MS)
         mainAreaDismissPending = false
-        if (expandedItem != null) expandedItem = null
+        if (expandedPath != null) expandedPath = null
     }
 
     val panelDensity = LocalDensity.current
@@ -455,7 +492,7 @@ private fun CascadingListPopupLayoutImpl(
 
     val primaryShift = remember { PopupShift() }
 
-    val anchorBoundsByItem = remember { mutableStateMapOf<DropdownItem, IntRect>() }
+    val anchorBoundsByPath = remember { mutableStateMapOf<CascadingTriggerPath, IntRect>() }
 
     // COUI `getMainMenuMinWidth`: a menu whose rows own submenus floors at
     // `coui_popup_list_window_width_with_icon` (196dp) instead of the plain 168dp.
@@ -470,7 +507,7 @@ private fun CascadingListPopupLayoutImpl(
             onBackCancelled = {
                 // Reset whichever track the gesture drove; depth cannot change mid-gesture.
                 coroutineScope.launch {
-                    if (expandedItem != null) {
+                    if (expandedPath != null) {
                         backExpandProgress.animateTo(
                             0f,
                             folmeSpring(SUBMENU_SPRING_DAMPING, SUBMENU_SPRING_RESPONSE),
@@ -482,8 +519,8 @@ private fun CascadingListPopupLayoutImpl(
             },
             // Mirror outside-tap: depth > 0 collapses the secondary, depth 0 dismisses the popup.
             onBackCompleted = {
-                if (expandedItem != null) {
-                    expandedItem = null
+                if (expandedPath != null) {
+                    expandedPath = null
                 } else {
                     currentOnDismiss()
                 }
@@ -499,7 +536,7 @@ private fun CascadingListPopupLayoutImpl(
                         transitionState.direction == NavigationEventTransitionState.TRANSITIONING_BACK
                     ) {
                         val progress = transitionState.latestEvent.progress
-                        if (expandedItem != null) {
+                        if (expandedPath != null) {
                             // Preview secondary → primary collapse along the expand-tree.
                             backExpandProgress.snapTo(progress)
                         } else {
@@ -551,8 +588,8 @@ private fun CascadingListPopupLayoutImpl(
                                             position.x >= bounds.left && position.x <= bounds.right &&
                                             position.y >= bounds.top && position.y <= bounds.bottom
                                         if (inside) return@detectTapGestures
-                                        if (expandedItem != null) {
-                                            expandedItem = null
+                                        if (expandedPath != null) {
+                                            expandedPath = null
                                         } else {
                                             currentOnDismiss()
                                         }
@@ -564,7 +601,7 @@ private fun CascadingListPopupLayoutImpl(
                         // before its children see the event; this layer observes the same pass.
                         .mainAreaDelayedDismiss(
                             bounds = popupContentBounds,
-                            enabled = expandedItem != null && !passTouches,
+                            enabled = expandedPath != null && !passTouches,
                             subMenuEntered = { subMenuSpring.value >= 1f },
                             onPost = { mainAreaDismissPending = true },
                             onCancel = { mainAreaDismissPending = false },
@@ -583,10 +620,11 @@ private fun CascadingListPopupLayoutImpl(
                     ) {
                         CascadingMorphSubLayout(
                             entries = entries,
-                            expandedItem = expandedItem,
-                            displayedItem = displayedItem,
-                            onExpand = { expandedItem = it },
-                            onCollapseSecondary = { expandedItem = null },
+                            expandedPath = expandedPath,
+                            displayedPath = displayedPath,
+                            lastDisplayedTrigger = lastDisplayedTrigger,
+                            onExpand = { expandedPath = it },
+                            onCollapseSecondary = { expandedPath = null },
                             onLeafSelected = { item ->
                                 item.onClick?.invoke()
                                 if (collapseOnSelection) {
@@ -595,12 +633,12 @@ private fun CascadingListPopupLayoutImpl(
                                     currentOnDismiss()
                                 }
                             },
-                            getAnchorBounds = { anchorBoundsByItem[it] },
-                            setAnchorBounds = { item, bounds ->
+                            getAnchorBounds = { anchorBoundsByPath[it] },
+                            setAnchorBounds = { path, bounds ->
                                 // Freeze the anchor once secondary is shown so primary's scale
                                 // animation can't drift it via onGloballyPositioned.
-                                if (displayedItem == null) {
-                                    anchorBoundsByItem[item] = bounds
+                                if (displayedPath == null) {
+                                    anchorBoundsByPath[path] = bounds
                                 }
                             },
                             onPrimarySizeChange = { primarySize = it },
@@ -629,6 +667,8 @@ private fun CascadingListPopupLayoutImpl(
                             layoutDirection = layoutDirection,
                             surfaceColor = surfaceColor,
                             enableGlass = enableGlass,
+                            secondaryMinWidth = secondaryMinWidth,
+                            secondaryHeaderTrailing = secondaryHeaderTrailing,
                         )
                     }
                 }
@@ -644,18 +684,20 @@ private const val SLOT_SECONDARY_PROBE = "secondary_probe"
 // Hoisted so each measure pass reuses the same instances.
 private val ProbeOnHeaderClick: () -> Unit = {}
 private val ProbeOnLeafSelected: (DropdownItem) -> Unit = {}
+private val ProbeHeaderTrailing: @Composable () -> Unit = {}
 
 @Suppress("LongParameterList")
 @Composable
 private fun CascadingMorphSubLayout(
     entries: List<DropdownEntry>,
-    expandedItem: DropdownItem?,
-    displayedItem: DropdownItem?,
-    onExpand: (DropdownItem) -> Unit,
+    expandedPath: CascadingTriggerPath?,
+    displayedPath: CascadingTriggerPath?,
+    lastDisplayedTrigger: LastDisplayedTrigger,
+    onExpand: (CascadingTriggerPath) -> Unit,
     onCollapseSecondary: () -> Unit,
     onLeafSelected: (DropdownItem) -> Unit,
-    getAnchorBounds: (DropdownItem) -> IntRect?,
-    setAnchorBounds: (DropdownItem, IntRect) -> Unit,
+    getAnchorBounds: (CascadingTriggerPath) -> IntRect?,
+    setAnchorBounds: (CascadingTriggerPath, IntRect) -> Unit,
     onPrimarySizeChange: (IntSize) -> Unit,
     contentBounds: PopupContentBounds,
     windowBounds: IntRect,
@@ -679,8 +721,26 @@ private fun CascadingMorphSubLayout(
     layoutDirection: LayoutDirection,
     surfaceColor: Color,
     enableGlass: Boolean,
+    secondaryMinWidth: ((DropdownItem) -> Dp?)?,
+    secondaryHeaderTrailing: ((DropdownItem) -> (@Composable () -> Unit)?)?,
     modifier: Modifier = Modifier,
 ) {
+    // Resolve the expanded trigger from the latest [entries] so live updates to summary/hint/text
+    // refresh the open submenu in place; fall back to [lastDisplayedTrigger] only if [entries]
+    // shrinks while a collapse animation is still settling.
+    val activeExpanded = displayedPath?.let { path ->
+        val resolved = entries.getOrNull(path.entryIndex)?.items?.getOrNull(path.itemIndex)
+        if (resolved != null) {
+            lastDisplayedTrigger.path = path
+            lastDisplayedTrigger.item = resolved
+            resolved
+        } else {
+            lastDisplayedTrigger.item.takeIf { lastDisplayedTrigger.path == path }
+        }
+    }
+    val secondaryMinWidthOverride = activeExpanded?.let { secondaryMinWidth?.invoke(it) }
+    val headerTrailing = activeExpanded?.let { secondaryHeaderTrailing?.invoke(it) }
+
     SubcomposeLayout(modifier = modifier.fillMaxSize()) { constraints ->
         val resolvedMaxHeightPx = maxHeight?.roundToPx()?.coerceAtLeast(50.dp.roundToPx())
             ?: (windowBounds.height - popupMargin.top - popupMargin.bottom)
@@ -693,10 +753,9 @@ private fun CascadingMorphSubLayout(
             maxHeight = resolvedMaxHeightPx.coerceAtMost(constraints.maxHeight),
         )
 
-        // Secondary subcomposition tracks [displayedItem] so the clip animation survives the
-        // collapse spring; primary's mask/indicator use [expandedItem] for instant input feedback.
-        val activeExpanded = displayedItem
-        val anchorRect = activeExpanded?.let { getAnchorBounds(it) }
+        // Secondary subcomposition tracks [displayedPath] so the clip animation survives the
+        // collapse spring; primary's mask/indicator use [expandedPath] for instant input feedback.
+        val anchorRect = displayedPath?.let { getAnchorBounds(it) }
 
         // COUI's small-screen shrink pivots on the menu's trailing edge and its top edge; with the
         // primary right-aligned that is exactly the right edge of the card. `Align.End` is logical,
@@ -719,7 +778,7 @@ private fun CascadingMorphSubLayout(
         val primaryPlaceables = subcompose(SLOT_PRIMARY) {
             CascadingPrimaryContent(
                 entries = entries,
-                expandedItem = expandedItem,
+                expandedPath = expandedPath,
                 onExpand = onExpand,
                 onLeafSelected = onLeafSelected,
                 onAnchorBounds = setAnchorBounds,
@@ -764,7 +823,12 @@ private fun CascadingMorphSubLayout(
 
         // Probe the secondary's natural size first. COUI measures the sub menu from its own list
         // (the trigger row is part of that list), not from the main menu's width.
+        val secondaryProbeMinWidthPx = secondaryMinWidthOverride
+            ?.roundToPx()
+            ?.coerceIn(0, constraints.maxWidth)
+            ?: primaryConstraints.minWidth
         val probeConstraints = primaryConstraints.copy(
+            minWidth = secondaryProbeMinWidthPx,
             maxHeight = secondaryMaxHeightPx.coerceAtMost(constraints.maxHeight),
         )
 
@@ -775,6 +839,7 @@ private fun CascadingMorphSubLayout(
 
         val secondaryLayout: SecondaryLayout? =
             if (activeExpanded != null && anchorRect != null) {
+                val probeHeaderTrailing = if (headerTrailing != null) ProbeHeaderTrailing else null
                 val measured = subcompose(SLOT_SECONDARY_PROBE) {
                     Box(propagateMinConstraints = true) {
                         CascadingSecondaryColumn(
@@ -782,6 +847,8 @@ private fun CascadingMorphSubLayout(
                             dropdownColors = dropdownColors,
                             onHeaderClick = ProbeOnHeaderClick,
                             onLeafSelected = ProbeOnLeafSelected,
+                            minWidth = secondaryMinWidthOverride,
+                            headerTrailing = probeHeaderTrailing,
                         )
                     }
                 }.firstOrNull()?.measure(probeConstraints)
@@ -862,6 +929,8 @@ private fun CascadingMorphSubLayout(
                             dropdownColors = dropdownColors,
                             surfaceColor = surfaceColor,
                             enableGlass = enableGlass,
+                            minWidth = secondaryMinWidthOverride,
+                            headerTrailing = headerTrailing,
                         )
                     }.map { it.measure(secondaryConstraints) }
                     SecondaryLayout(placeables, secondaryRect)

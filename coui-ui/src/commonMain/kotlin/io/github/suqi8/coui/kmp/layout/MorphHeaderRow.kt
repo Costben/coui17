@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import io.github.suqi8.coui.kmp.basic.DropdownColors
 import io.github.suqi8.coui.kmp.basic.DropdownDefaults
 import io.github.suqi8.coui.kmp.basic.DropdownItem
@@ -52,6 +54,7 @@ internal fun MorphHeaderRow(
     triggerItem: DropdownItem,
     dropdownColors: DropdownColors,
     onClick: () -> Unit,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     // COUI: title/summary keep the regular palette; only the indicator is theme-tinted while expanded.
     val backgroundColor = dropdownColors.containerColor
@@ -76,7 +79,9 @@ internal fun MorphHeaderRow(
                     .padding(horizontal = DropdownDefaults.InsideHorizontalPadding),
             ) {
                 Row(
-                    modifier = Modifier.widthIn(max = DropdownDefaults.MaxItemTextWidth),
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .widthIn(max = DropdownDefaults.MaxItemTextWidth),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Start,
                 ) {
@@ -97,27 +102,42 @@ internal fun MorphHeaderRow(
                             // COUI applies a medium typeface to the expanded submenu header row.
                             fontWeight = FontWeight.Medium,
                             color = titleColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         triggerItem.summary?.let {
                             Text(
                                 text = it,
                                 fontSize = COUITheme.textStyles.body2.fontSize,
                                 color = summaryColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
                 }
-                Image(
-                    modifier = Modifier
-                        .padding(start = DropdownDefaults.CheckIconStartPadding)
-                        .size(
-                            width = DropdownDefaults.ChevronSize.width,
-                            height = DropdownDefaults.ChevronSize.height,
-                        ),
-                    imageVector = COUIIcons.Basic.ExpandableIndicator,
-                    colorFilter = chevronColorFilter,
-                    contentDescription = null,
-                )
+                if (trailing != null) {
+                    Box(
+                        modifier = Modifier
+                            .padding(start = DropdownDefaults.CheckIconStartPadding)
+                            .size(DropdownDefaults.CheckIconSize),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        trailing()
+                    }
+                } else {
+                    Image(
+                        modifier = Modifier
+                            .padding(start = DropdownDefaults.CheckIconStartPadding)
+                            .size(
+                                width = DropdownDefaults.ChevronSize.width,
+                                height = DropdownDefaults.ChevronSize.height,
+                            ),
+                        imageVector = COUIIcons.Basic.ExpandableIndicator,
+                        colorFilter = chevronColorFilter,
+                        contentDescription = null,
+                    )
+                }
             }
         },
         // selectable + background on the outer Layout so the click target spans the full row

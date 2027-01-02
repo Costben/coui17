@@ -68,7 +68,7 @@ class CascadingPopupShadowFadeTest {
                                             ),
                                         ),
                                     ),
-                                    expandedItem = null,
+                                    expandedPath = null,
                                     onExpand = {},
                                     onLeafSelected = {},
                                     onAnchorBounds = { _, _ -> },

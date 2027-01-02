@@ -4,9 +4,14 @@ package io.github.suqi8.coui.kmp.layout
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
@@ -46,6 +51,7 @@ import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.GlassContainer
 import io.github.suqi8.coui.kmp.basic.ListPopupColumn
 import io.github.suqi8.coui.kmp.basic.ListPopupContent
+import io.github.suqi8.coui.kmp.basic.ListPopupDefaults
 import io.github.suqi8.coui.kmp.basic.LocalPopupInteractionEnabled
 import io.github.suqi8.coui.kmp.basic.PopupLayoutPosition
 import io.github.suqi8.coui.kmp.basic.PopupListDivider
@@ -75,10 +81,10 @@ import io.github.suqi8.coui.kmp.theme.COUITheme
 @Composable
 internal fun CascadingPrimaryContent(
     entries: List<DropdownEntry>,
-    expandedItem: DropdownItem?,
-    onExpand: (DropdownItem) -> Unit,
+    expandedPath: CascadingTriggerPath?,
+    onExpand: (CascadingTriggerPath) -> Unit,
     onLeafSelected: (DropdownItem) -> Unit,
-    onAnchorBounds: (DropdownItem, IntRect) -> Unit,
+    onAnchorBounds: (CascadingTriggerPath, IntRect) -> Unit,
     enterFraction: () -> Float,
     enterAlpha: () -> Float,
     pathProgress: () -> Float,
@@ -116,7 +122,7 @@ internal fun CascadingPrimaryContent(
     ) {
         CascadingPrimaryColumn(
             entries = entries,
-            isExpanded = expandedItem != null,
+            isExpanded = expandedPath != null,
             onExpand = onExpand,
             onLeafSelected = onLeafSelected,
             onAnchorBounds = onAnchorBounds,
@@ -134,9 +140,9 @@ private val NoPopupContentSizeChange: (IntSize) -> Unit = {}
 private fun CascadingPrimaryColumn(
     entries: List<DropdownEntry>,
     isExpanded: Boolean,
-    onExpand: (DropdownItem) -> Unit,
+    onExpand: (CascadingTriggerPath) -> Unit,
     onLeafSelected: (DropdownItem) -> Unit,
-    onAnchorBounds: (DropdownItem, IntRect) -> Unit,
+    onAnchorBounds: (CascadingTriggerPath, IntRect) -> Unit,
     minWidth: Dp,
     dropdownColors: DropdownColors,
     primaryAlpha: () -> Float,
@@ -174,9 +180,11 @@ private fun CascadingPrimaryColumn(
                         }
                     }
                     entry.items.forEachIndexed { itemIndex, item ->
-                        key(entry, item) {
+                        val triggerPath = CascadingTriggerPath(entryIndex, itemIndex)
+                        key(entryIndex, itemIndex) {
                             CascadingPrimaryRow(
                                 item = item,
+                                path = triggerPath,
                                 optionSize = entry.items.size,
                                 index = itemIndex,
                                 entryEnabled = entry.enabled,
@@ -187,21 +195,21 @@ private fun CascadingPrimaryColumn(
                                 onClick = {
                                     // The cascading layer is two levels deep: a trigger expands its
                                     // children, and those children are leaves whatever they carry.
-                                    if (item.children.isNullOrEmpty()) onLeafSelected(item) else onExpand(item)
+                                    if (item.children.isNullOrEmpty()) onLeafSelected(item) else onExpand(triggerPath)
                                 },
                                 // COUIPopupListWindow.dispatchMainMenuMixedItemLongClick runs the
                                 // item's long-click listener first, then opens the submenu of a row
                                 // that has one.
                                 onLongClick = {
                                     item.onLongClick?.invoke()
-                                    if (!item.children.isNullOrEmpty()) onExpand(item)
+                                    if (!item.children.isNullOrEmpty()) onExpand(triggerPath)
                                 },
                                 onAnchorBounds = onAnchorBounds,
                             )
                         }
                     }
                     if (entryIndex != lastEntryIdx) {
-                        key("divider", entry) {
+                        key("divider", entryIndex) {
                             // COUI renders every popup separator — group boundaries included — as
                             // the same 12dp band with a centred hairline.
                             PopupListDivider()
@@ -228,6 +236,7 @@ private fun CascadingPrimaryColumn(
 @Composable
 private fun CascadingPrimaryRow(
     item: DropdownItem,
+    path: CascadingTriggerPath,
     optionSize: Int,
     index: Int,
     entryEnabled: Boolean,
@@ -236,7 +245,7 @@ private fun CascadingPrimaryRow(
     dropdownColors: DropdownColors,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    onAnchorBounds: (DropdownItem, IntRect) -> Unit,
+    onAnchorBounds: (CascadingTriggerPath, IntRect) -> Unit,
     groupKey: Any? = null,
 ) {
     val rowEnabled = entryEnabled && item.enabled
@@ -263,7 +272,7 @@ private fun CascadingPrimaryRow(
             .onGloballyPositioned { coords ->
                 val pos = coords.positionInWindow()
                 onAnchorBounds(
-                    item,
+                    path,
                     IntRect(
                         left = pos.x.toInt(),
                         top = pos.y.toInt(),
@@ -295,6 +304,8 @@ internal fun CascadingSecondaryContent(
     dropdownColors: DropdownColors,
     surfaceColor: Color,
     enableGlass: Boolean,
+    minWidth: Dp? = null,
+    headerTrailing: (@Composable () -> Unit)? = null,
     groupScale: () -> Float = { 1f },
     groupTranslation: () -> Offset = { Offset.Zero },
     groupAlpha: () -> Float = { 1f },
@@ -408,6 +419,8 @@ internal fun CascadingSecondaryContent(
             dropdownColors = dropdownColors,
             onHeaderClick = onCollapseSecondary,
             onLeafSelected = onLeafSelected,
+            minWidth = minWidth,
+            headerTrailing = headerTrailing,
         )
     }
 }
@@ -420,39 +433,115 @@ internal fun CascadingSecondaryColumn(
     dropdownColors: DropdownColors,
     onHeaderClick: () -> Unit,
     onLeafSelected: (DropdownItem) -> Unit,
+    minWidth: Dp? = null,
+    headerTrailing: (@Composable () -> Unit)? = null,
 ) {
     val children = triggerItem.children.orEmpty()
-    ListPopupColumn {
-        // COUI's compact path prepends the trigger item itself to the sub menu list
-        // (`showSub`: `arrayList.add(popupListItem)`), rendered as an expanded group header.
-        MorphHeaderRow(
-            triggerItem = triggerItem,
-            dropdownColors = dropdownColors,
-            onClick = onHeaderClick,
-        )
-        val lastChildIdx = children.lastIndex
-        children.forEachIndexed { index, child ->
-            key(child) {
-                // No wrapper: the row must stay ListPopupColumn's direct child, or the column cannot
-                // register it and the submenu's leaves stop responding to taps.
-                DropdownImpl(
-                    item = child,
-                    optionSize = children.size,
-                    isSelected = child.selected,
-                    index = index,
+    if (headerTrailing != null) {
+        val maxWidth = maxOf(ListPopupDefaults.MaxWidth, minWidth ?: ListPopupDefaults.MaxWidth)
+        val columnModifier = if (minWidth != null) {
+            Modifier.widthIn(min = minWidth, max = maxWidth)
+        } else {
+            Modifier.widthIn(max = maxWidth)
+        }.let { base ->
+            if (minWidth != null && minWidth >= ListPopupDefaults.MaxWidth) {
+                base
+            } else {
+                base.width(IntrinsicSize.Max)
+            }
+        }
+        Column(modifier = columnModifier) {
+            // Preserve the top inner inset so the sticky header aligns with SecondaryBandShape's
+            // reveal origin, matching the non-sticky ListPopupColumn path.
+            Spacer(Modifier.height(SubMenuInnerPadding))
+            MorphHeaderRow(
+                triggerItem = triggerItem,
+                dropdownColors = dropdownColors,
+                onClick = onHeaderClick,
+                trailing = headerTrailing,
+            )
+            PopupListDivider()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false),
+                propagateMinConstraints = true,
+            ) {
+                ListPopupColumn {
+                    CascadingSecondaryChildren(
+                        children = children,
+                        dropdownColors = dropdownColors,
+                        onLeafSelected = onLeafSelected,
+                    )
+                }
+            }
+        }
+    } else if (minWidth != null) {
+        Box(
+            propagateMinConstraints = true,
+            modifier = Modifier.widthIn(min = minWidth),
+        ) {
+            ListPopupColumn {
+                // COUI's compact path prepends the trigger item itself to the sub menu list
+                // (`showSub`: `arrayList.add(popupListItem)`), rendered as an expanded group header.
+                MorphHeaderRow(
+                    triggerItem = triggerItem,
                     dropdownColors = dropdownColors,
-                    enabled = child.enabled,
-                    hasSubmenu = false,
-                    // Header owns popup-global "first"; only the trailing child owns "last".
-                    isFirst = false,
-                    isLast = index == lastChildIdx,
-                    onSelectedIndexChange = { onLeafSelected(child) },
-                    // Every leaf of one submenu belongs to the same COUI group, so the column keeps
-                    // them contiguous; the header joins the same group in the native list.
-                    groupKey = Unit,
-                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onHeaderClick,
+                )
+                CascadingSecondaryChildren(
+                    children = children,
+                    dropdownColors = dropdownColors,
+                    onLeafSelected = onLeafSelected,
                 )
             }
+        }
+    } else {
+        ListPopupColumn {
+            // COUI's compact path prepends the trigger item itself to the sub menu list
+            // (`showSub`: `arrayList.add(popupListItem)`), rendered as an expanded group header.
+            MorphHeaderRow(
+                triggerItem = triggerItem,
+                dropdownColors = dropdownColors,
+                onClick = onHeaderClick,
+            )
+            CascadingSecondaryChildren(
+                children = children,
+                dropdownColors = dropdownColors,
+                onLeafSelected = onLeafSelected,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CascadingSecondaryChildren(
+    children: List<DropdownItem>,
+    dropdownColors: DropdownColors,
+    onLeafSelected: (DropdownItem) -> Unit,
+) {
+    val lastChildIdx = children.lastIndex
+    children.forEachIndexed { index, child ->
+        key(index) {
+            // No wrapper: the row must stay ListPopupColumn's direct child, or the column cannot
+            // register it and the submenu's leaves stop responding to taps.
+            DropdownImpl(
+                item = child,
+                optionSize = children.size,
+                isSelected = child.selected,
+                index = index,
+                dropdownColors = dropdownColors,
+                enabled = child.enabled,
+                hasSubmenu = false,
+                // Header owns popup-global "first"; only the trailing child owns "last".
+                isFirst = false,
+                isLast = index == lastChildIdx,
+                onSelectedIndexChange = { onLeafSelected(child) },
+                // Every leaf of one submenu belongs to the same COUI group, so the column keeps
+                // them contiguous; the header joins the same group in the native list.
+                groupKey = Unit,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

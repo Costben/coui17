@@ -41,6 +41,12 @@ import io.github.suqi8.coui.kmp.utils.COUIPopupUtils.Companion.PopupLayout
  * @param enableGlass Whether to draw the ColorOS 17 popup glass behind the content. Only the
  *   in-window overlay host enables it; the `Dialog` host has no coordinates in the host window for
  *   a backdrop to sample.
+ * @param secondaryMinWidth Optional per-submenu minimum width override resolved from the expanded
+ *   trigger [DropdownItem]. Returning `null` keeps the default adaptive secondary width.
+ * @param secondaryHeaderTrailing Optional trailing action slot rendered inside the submenu header
+ *   row in place of the default chevron, aligned with the check indicator column of child rows.
+ *   When non-null for the expanded trigger item, the header stays pinned above the scrollable child
+ *   list with a divider below it.
  */
 @Composable
 fun OverlayCascadingListPopup(
@@ -58,6 +64,8 @@ fun OverlayCascadingListPopup(
     dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     collapseOnSelection: Boolean = true,
     enableGlass: Boolean = true,
+    secondaryMinWidth: ((DropdownItem) -> Dp?)? = null,
+    secondaryHeaderTrailing: ((DropdownItem) -> (@Composable () -> Unit)?)? = null,
 ) {
     // Fallback only; see [PopupBackdrop]. An enclosing overlay layer wins over the host screen backdrop.
     val overlayPopupBackdrop = LocalOverlayPopupBackdrop.current
@@ -96,6 +104,50 @@ fun OverlayCascadingListPopup(
         dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
         enableGlass = enableGlass,
+        secondaryMinWidth = secondaryMinWidth,
+        secondaryHeaderTrailing = secondaryHeaderTrailing,
+    )
+}
+
+@Suppress("DEPRECATION")
+@Deprecated(
+    message = "Migrated to the overload that adds secondaryMinWidth and secondaryHeaderTrailing parameters.",
+    level = DeprecationLevel.HIDDEN,
+)
+@Composable
+fun OverlayCascadingListPopup(
+    show: Boolean,
+    entries: List<DropdownEntry>,
+    onDismissRequest: () -> Unit,
+    popupModifier: Modifier = Modifier,
+    onDismissFinished: (() -> Unit)? = null,
+    popupPositionProvider: PopupPositionProvider = ListPopupDefaults.DropdownPositionProvider,
+    alignment: PopupPositionProvider.Align = PopupPositionProvider.Align.End,
+    enableWindowDim: Boolean = false,
+    maxHeight: Dp? = null,
+    minWidth: Dp = ListPopupDefaults.MinWidth,
+    renderInRootScaffold: Boolean = true,
+    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
+    collapseOnSelection: Boolean = true,
+    enableGlass: Boolean = true,
+) {
+    OverlayCascadingListPopup(
+        show = show,
+        entries = entries,
+        onDismissRequest = onDismissRequest,
+        popupModifier = popupModifier,
+        onDismissFinished = onDismissFinished,
+        popupPositionProvider = popupPositionProvider,
+        alignment = alignment,
+        enableWindowDim = enableWindowDim,
+        maxHeight = maxHeight,
+        minWidth = minWidth,
+        renderInRootScaffold = renderInRootScaffold,
+        dropdownColors = dropdownColors,
+        collapseOnSelection = collapseOnSelection,
+        enableGlass = enableGlass,
+        secondaryMinWidth = null,
+        secondaryHeaderTrailing = null,
     )
 }
 
@@ -134,5 +186,8 @@ fun OverlayCascadingListPopup(
         renderInRootScaffold = renderInRootScaffold,
         dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
+        enableGlass = true,
+        secondaryMinWidth = null,
+        secondaryHeaderTrailing = null,
     )
 }
