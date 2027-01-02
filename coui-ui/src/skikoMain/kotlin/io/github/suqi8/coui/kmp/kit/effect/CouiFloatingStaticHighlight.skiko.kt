@@ -4,20 +4,22 @@
 // SPDX-License-Identifier: MPL-2.0
 package io.github.suqi8.coui.kmp.kit.effect
 
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.RenderEffect
 
 internal actual val supportsStaticFloatingFastPath: Boolean = false
 
 internal actual class CouiFloatingStaticCache {
     actual val version: Int = 0
 
-    actual fun obtain(
+    actual fun obtainEffect(
         node: CouiFloatingSurface,
+        patchBounds: Rect,
         material: CouiFloatingMaterial,
-        shape: Shape,
         density: Float,
         contourGlowEnabled: Boolean,
-    ): StaticFloatingHighlight? = null
+        useMenuLightEdge: Boolean,
+    ): RenderEffect? = null
 
     actual fun release() = Unit
 }

@@ -4,15 +4,22 @@ package io.github.suqi8.coui.kmp.basic
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.unit.dp
-import io.github.suqi8.coui.kmp.kit.effect.CouiFloatingSurface
-import io.github.suqi8.coui.kmp.kit.effect.bakeFloatingStaticHighlightPixels
-import io.github.suqi8.coui.kmp.kit.effect.isAnalyticFloatingStaticShapeSupported
-import io.github.suqi8.coui.kmp.kit.effect.isDarkFloatingStaticMaterial
+import androidx.compose.ui.graphics.Color
+import io.github.suqi8.coui.kmp.kit.effect.CouiFloatingMaterial
+import io.github.suqi8.coui.kmp.kit.effect.CouiFloatingStaticCompositeShader
+import io.github.suqi8.coui.kmp.kit.effect.STATIC_FLOATING_MASK_PAD_PX
+import io.github.suqi8.coui.kmp.kit.effect.bakeFloatingStaticMaskPixels
+import io.github.suqi8.coui.kmp.kit.effect.floatingEdge
+import io.github.suqi8.coui.kmp.kit.effect.floatingInnerGlow
+import io.github.suqi8.coui.kmp.kit.effect.floatingShadowShapeContext
+import io.github.suqi8.coui.kmp.kit.effect.floatingShapeContext
+import io.github.suqi8.coui.kmp.kit.effect.floatingStaticEdgeScale
+import io.github.suqi8.coui.kmp.kit.effect.floatingStaticFadeAlphaX
+import io.github.suqi8.coui.kmp.kit.effect.floatingStaticMaskSize
 import io.github.suqi8.coui.kmp.kit.segmentbutton.CouiSegmentedControlDefaults
-import io.github.suqi8.coui.kmp.kit.shape.CouiCapsuleShape
-import io.github.suqi8.coui.kmp.kit.shape.CouiShape
 import io.github.suqi8.coui.kmp.kit.topappbar.CouiTopAppBarButtonDefaults
+import io.github.suqi8.coui.kmp.shader.RuntimeShader
+import io.github.suqi8.coui.kmp.shader.isRuntimeShaderSupported
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.floor
@@ -20,10 +27,11 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sign
 import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AndroidFastGlassOptimizationTest {
@@ -92,84 +100,215 @@ class AndroidFastGlassOptimizationTest {
     }
 
     @Test
-    fun floatingStaticShapeSupportGatesAnalyticShapesSafely() {
-        val capsuleNode = CouiFloatingSurface(Rect(0f, 0f, 645f, 142f), cornerWeight = 1f)
-        val stubbyNode = CouiFloatingSurface(Rect(0f, 0f, 160f, 142f), cornerWeight = 1f)
-        val circleNode = CouiFloatingSurface(Rect(0f, 0f, 142f, 142f), cornerWeight = 2f)
-        val squircleNode = CouiFloatingSurface(Rect(0f, 0f, 200f, 142f), cornerWeight = 2.5f)
-
-        assertTrue(isAnalyticFloatingStaticShapeSupported(capsuleNode, CouiCapsuleShape))
-        assertFalse(isAnalyticFloatingStaticShapeSupported(stubbyNode, CouiCapsuleShape))
-        assertTrue(isAnalyticFloatingStaticShapeSupported(circleNode, CouiTopAppBarButtonDefaults.circleShape))
-        assertFalse(isAnalyticFloatingStaticShapeSupported(squircleNode, CouiShape(24.dp, 2.5f)))
-    }
-
-    @Test
-    fun bakedStaticFloatingHighlightMatchesShaderInLightAndDarkModes() {
-        // 1. SegmentedControl capsule (645x142) in light and dark modes
-        for (dark in listOf(false, true)) {
-            val material = CouiSegmentedControlDefaults.material(dark)
-            assertEquals(dark, isDarkFloatingStaticMaterial(material))
-            val w = 645
-            val h = 142
-            val pixels = bakeFloatingStaticHighlightPixels(
-                widthPx = w.toFloat(),
-                heightPx = h.toFloat(),
-                cornerRadius = 71f,
-                cornerWeight = 1f,
-                density = 3f,
-                material = material,
-                contourGlowEnabled = true,
-                isDarkGlass = dark,
-            )
-            // Outer corners outside capsule must remain fully transparent.
-            assertEquals(0, (pixels[0] ushr 24) and 0xFF)
-            assertEquals(0, (pixels[w - 1] ushr 24) and 0xFF)
-            assertEquals(0, (pixels[(h - 1) * w] ushr 24) and 0xFF)
-            assertEquals(0, (pixels[h * w - 1] ushr 24) and 0xFF)
-
-            // Top edge highlight near top-left shoulder must be brighter than center interior.
-            val topEdgeAlpha = (0 until 4).maxOf { y -> (pixels[y * w + 120] ushr 24) and 0xFF }
-            val centerAlpha = (pixels[(h / 2) * w + (w / 2)] ushr 24) and 0xFF
-            assertTrue(
-                topEdgeAlpha > centerAlpha + 12,
-                "Expected visible directional edge highlight (dark=$dark): topEdge=$topEdgeAlpha center=$centerAlpha",
-            )
+    fun staticFloatingCompositeShaderCompilesAndMaskLayoutIsOpaqueWithZeroBorder() {
+        if (isRuntimeShaderSupported()) {
+            // Compiles CouiFloatingStaticCompositeShader with Skia's real SkSL compiler.
+            RuntimeShader(CouiFloatingStaticCompositeShader)
         }
 
-        // 2. TopAppBarSearchButton circle (142x142) in light and dark modes
-        for (dark in listOf(false, true)) {
-            val material = CouiTopAppBarButtonDefaults.material(dark, capsule = false, search = false)
-            assertEquals(dark, isDarkFloatingStaticMaterial(material))
-            val size = 142
-            val pixels = bakeFloatingStaticHighlightPixels(
-                widthPx = size.toFloat(),
-                heightPx = size.toFloat(),
-                cornerRadius = 71f,
-                cornerWeight = 2f,
-                density = 3f,
-                material = material,
-                contourGlowEnabled = true,
-                isDarkGlass = dark,
-            )
-            assertEquals(0, (pixels[0] ushr 24) and 0xFF)
-            assertEquals(0, (pixels[size * size - 1] ushr 24) and 0xFF)
-            val topArcAlpha = (0 until 5).maxOf { y -> (pixels[y * size + 71] ushr 24) and 0xFF }
-            assertTrue(topArcAlpha > 5, "Expected visible circular rim highlight (dark=$dark), got $topArcAlpha")
-        }
+        val wPx = 142f
+        val hPx = 142f
+        val (maskW, maskH) = floatingStaticMaskSize(wPx, hPx)
+        assertEquals(142 + STATIC_FLOATING_MASK_PAD_PX * 2, maskW)
+        assertEquals(142 + STATIC_FLOATING_MASK_PAD_PX * 2, maskH)
 
-        // 3. Disabled contour glow produces zero pixels.
-        val empty = bakeFloatingStaticHighlightPixels(
-            widthPx = 142f,
-            heightPx = 142f,
+        val material = CouiTopAppBarButtonDefaults.material(dark = false, capsule = false)
+        val pixels = bakeFloatingStaticMaskPixels(
+            widthPx = wPx,
+            heightPx = hPx,
             cornerRadius = 71f,
             cornerWeight = 2f,
             density = 3f,
-            material = CouiTopAppBarButtonDefaults.material(dark = false, capsule = false),
-            contourGlowEnabled = false,
-            isDarkGlass = false,
+            material = material,
+            contourGlowEnabled = true,
         )
-        assertTrue(empty.all { it == 0 })
+        // Every pixel must stay opaque (A = 0xFF) so Bitmap premultiplication never truncates R/G/B.
+        assertTrue(pixels.all { (it ushr 24) and 0xFF == 0xFF })
+        // Entire outer 1px border must have B (cover) == 0 so CLAMP never bleeds into extension margins.
+        for (x in 0 until maskW) {
+            assertEquals(0, pixels[x] and 0xFF)
+            assertEquals(0, pixels[(maskH - 1) * maskW + x] and 0xFF)
+        }
+        for (y in 0 until maskH) {
+            assertEquals(0, pixels[y * maskW] and 0xFF)
+            assertEquals(0, pixels[y * maskW + (maskW - 1)] and 0xFF)
+        }
+        // Center interior has full cover (B = 255).
+        assertEquals(255, pixels[(maskH / 2) * maskW + (maskW / 2)] and 0xFF)
+
+        // Disabled contour glow zeroes R and G while preserving exact B coverage.
+        val noGlow = bakeFloatingStaticMaskPixels(
+            widthPx = wPx,
+            heightPx = hPx,
+            cornerRadius = 71f,
+            cornerWeight = 2f,
+            density = 3f,
+            material = material,
+            contourGlowEnabled = false,
+        )
+        assertTrue(noGlow.all { ((it ushr 24) and 0xFF == 0xFF) && ((it ushr 16) and 0xFF == 0) && ((it ushr 8) and 0xFF == 0) })
+        assertEquals(255, noGlow[(maskH / 2) * maskW + (maskW / 2)] and 0xFF)
+    }
+
+    @Test
+    fun staticFloatingMaskCompositeMatchesOriginalFloatingShaderWithinOneLsb() {
+        val darkBackgrounds = listOf(
+            "pureDark" to floatArrayOf(0.12f, 0.12f, 0.12f),
+            "darkCard" to floatArrayOf(0.20f, 0.20f, 0.20f),
+            "midGray" to floatArrayOf(0.35f, 0.35f, 0.35f),
+            "brightCard" to floatArrayOf(0.55f, 0.55f, 0.55f),
+            "sunset" to floatArrayOf(0.55f, 0.28f, 0.18f),
+            "bluePhoto" to floatArrayOf(0.15f, 0.35f, 0.65f),
+        )
+        val lightBackgrounds = listOf(
+            "white" to floatArrayOf(0.945f, 0.945f, 0.945f),
+            "lightGray" to floatArrayOf(0.78f, 0.78f, 0.78f),
+            "midPhoto" to floatArrayOf(0.50f, 0.50f, 0.50f),
+            "darkPhoto" to floatArrayOf(0.25f, 0.25f, 0.25f),
+            "warmPhoto" to floatArrayOf(0.80f, 0.45f, 0.30f),
+        )
+
+        data class SurfaceCase(
+            val name: String,
+            val wPx: Float,
+            val hPx: Float,
+            val cornerRadius: Float,
+            val cornerWeight: Float,
+            val dark: Boolean,
+            val material: CouiFloatingMaterial,
+            val samplePoints: List<Pair<Int, Int>>,
+        )
+
+        val cases = listOf(
+            SurfaceCase(
+                name = "SegmentedControl-light",
+                wPx = 645f,
+                hPx = 142f,
+                cornerRadius = 71f,
+                cornerWeight = 1f,
+                dark = false,
+                material = CouiSegmentedControlDefaults.material(dark = false),
+                samplePoints = listOf(20 to 30, 80 to 2, 160 to 1, 322 to 2, 322 to 71, 560 to 140, 625 to 110),
+            ),
+            SurfaceCase(
+                name = "SegmentedControl-dark",
+                wPx = 645f,
+                hPx = 142f,
+                cornerRadius = 71f,
+                cornerWeight = 1f,
+                dark = true,
+                material = CouiSegmentedControlDefaults.material(dark = true),
+                samplePoints = listOf(20 to 30, 80 to 2, 160 to 1, 322 to 2, 322 to 71, 560 to 140, 625 to 110),
+            ),
+            SurfaceCase(
+                name = "TopAppBarButton-light",
+                wPx = 142f,
+                hPx = 142f,
+                cornerRadius = 71f,
+                cornerWeight = 2f,
+                dark = false,
+                material = CouiTopAppBarButtonDefaults.material(dark = false, capsule = false, search = false),
+                samplePoints = listOf(22 to 22, 71 to 2, 120 to 22, 71 to 71, 22 to 120, 71 to 140, 120 to 120),
+            ),
+            SurfaceCase(
+                name = "TopAppBarButton-dark",
+                wPx = 142f,
+                hPx = 142f,
+                cornerRadius = 71f,
+                cornerWeight = 2f,
+                dark = true,
+                material = CouiTopAppBarButtonDefaults.material(dark = true, capsule = false, search = false),
+                samplePoints = listOf(22 to 22, 71 to 2, 120 to 22, 71 to 71, 22 to 120, 71 to 140, 120 to 120),
+            ),
+            SurfaceCase(
+                name = "SearchCircle-light",
+                wPx = 142f,
+                hPx = 142f,
+                cornerRadius = 71f,
+                cornerWeight = 1f,
+                dark = false,
+                material = CouiTopAppBarButtonDefaults.material(dark = false, capsule = false, search = true),
+                samplePoints = listOf(22 to 22, 71 to 2, 120 to 22, 71 to 71, 120 to 120),
+            ),
+            SurfaceCase(
+                name = "TintedButton-dark",
+                wPx = 142f,
+                hPx = 142f,
+                cornerRadius = 71f,
+                cornerWeight = 2f,
+                dark = true,
+                material = CouiTopAppBarButtonDefaults.material(dark = true, capsule = false).copy(
+                    lightColor = Color(0xFFFFE0B2),
+                    themeTint = Color(0x334080FF),
+                ),
+                samplePoints = listOf(22 to 22, 71 to 2, 71 to 71, 120 to 120),
+            ),
+        )
+
+        val density = 3f
+        val pad = STATIC_FLOATING_MASK_PAD_PX
+        for (c in cases) {
+            val (maskW, _) = floatingStaticMaskSize(c.wPx, c.hPx)
+            val maskPixels = bakeFloatingStaticMaskPixels(
+                widthPx = c.wPx,
+                heightPx = c.hPx,
+                cornerRadius = c.cornerRadius,
+                cornerWeight = c.cornerWeight,
+                density = density,
+                material = c.material,
+                contourGlowEnabled = true,
+            )
+            val fadeAlphaX = floatingStaticFadeAlphaX(c.material, contourGlowEnabled = true)
+            val edgeScale = floatingStaticEdgeScale(c.material, contourGlowEnabled = true)
+            val bgs = if (c.dark) darkBackgrounds else lightBackgrounds
+            var lightWhitePeak = 0
+
+            for ((bgName, rawRgb) in bgs) {
+                for ((x, y) in c.samplePoints) {
+                    val refRgb = evalExactFloatingShaderPixel(
+                        x = x,
+                        y = y,
+                        wPx = c.wPx,
+                        hPx = c.hPx,
+                        cornerRadius = c.cornerRadius,
+                        cornerWeight = c.cornerWeight,
+                        density = density,
+                        material = c.material,
+                        rawRgb = rawRgb,
+                    )
+                    val packed = maskPixels[(y + pad) * maskW + (x + pad)]
+                    val staticRgb = evalStaticCompositePixel(
+                        packedMask = packed,
+                        fadeAlphaX = fadeAlphaX,
+                        edgeScale = edgeScale,
+                        material = c.material,
+                        rawRgb = rawRgb,
+                    )
+                    for (ch in 0 until 3) {
+                        val refByte = (refRgb[ch] * 255f).roundToInt().coerceIn(0, 255)
+                        val staticByte = (staticRgb[ch] * 255f).roundToInt().coerceIn(0, 255)
+                        val diff = abs(staticByte - refByte)
+                        assertTrue(
+                            diff <= 1,
+                            "${c.name} bg=$bgName ($x,$y) ch=$ch: static=$staticByte ref=$refByte (diff=$diff > 1/255)",
+                        )
+                    }
+                    if (!c.dark && bgName == "white") {
+                        val peak = (staticRgb.max() * 255f).roundToInt().coerceIn(0, 255)
+                        if (peak > lightWhitePeak) lightWhitePeak = peak
+                    }
+                }
+            }
+
+            // Light-mode 0.945 background rim highlight must saturate cleanly to pure white (255).
+            if (!c.dark) {
+                assertEquals(
+                    255,
+                    lightWhitePeak,
+                    "${c.name} on light white (0.945) background failed to reach 255 rim peak (got $lightWhitePeak)",
+                )
+            }
+        }
     }
 
     @Test
@@ -365,4 +504,270 @@ private fun simulateProgressive1D(
         val coord = (y + 0.5f) / ds
         sampleLinear(outC, coord) + sharp[y] * (1f - sampleLinear(outA, coord))
     }
+}
+
+private fun testLuminosity(src: FloatArray, dst: FloatArray): FloatArray {
+    val dstLum = dst[0] * 0.3f + dst[1] * 0.59f + dst[2] * 0.11f
+    val srcLum = src[0] * 0.3f + src[1] * 0.59f + src[2] * 0.11f
+    val d = srcLum - dstLum
+    val c0 = dst[0] + d
+    val c1 = dst[1] + d
+    val c2 = dst[2] + d
+    val minC = min(min(c0, c1), c2)
+    val maxC = max(max(c0, c1), c2)
+    return when {
+        minC < 0f -> floatArrayOf(
+            srcLum + (c0 - srcLum) * srcLum / (srcLum - minC),
+            srcLum + (c1 - srcLum) * srcLum / (srcLum - minC),
+            srcLum + (c2 - srcLum) * srcLum / (srcLum - minC),
+        )
+
+        maxC > 1f -> floatArrayOf(
+            srcLum + (c0 - srcLum) * (1f - srcLum) / (maxC - srcLum),
+            srcLum + (c1 - srcLum) * (1f - srcLum) / (maxC - srcLum),
+            srcLum + (c2 - srcLum) * (1f - srcLum) / (maxC - srcLum),
+        )
+
+        else -> floatArrayOf(c0, c1, c2)
+    }
+}
+
+private fun evalCouiEdgeColor(rawRgb: FloatArray, lightColor: Color): FloatArray {
+    val gray = ((rawRgb[0] * 0.2126f + rawRgb[1] * 0.7152f + rawRgb[2] * 0.0722f) * 1.2f).coerceIn(0f, 1f)
+    var edgeImprove = 1f - gray
+    edgeImprove *= edgeImprove
+    edgeImprove *= edgeImprove
+    edgeImprove *= 0.1f
+    val light = floatArrayOf(lightColor.red, lightColor.green, lightColor.blue)
+    return FloatArray(3) { ch ->
+        val c = (rawRgb[ch] + edgeImprove).coerceIn(0f, 1f)
+        if (light[ch] > 0.5f) {
+            2f * c * light[ch]
+        } else {
+            1f - 2f * (1f - c) * (1f - light[ch])
+        }
+    }
+}
+
+private fun evalFloatingSdf(px: Float, py: Float, ctx: FloatArray, offset: Int): Float {
+    val halfX = ctx[offset]
+    val halfY = ctx[offset + 1]
+    val weight = ctx[offset + 2]
+    val r = ctx[offset + 3]
+    fun sdRR(n: Float): Float {
+        val qx = abs(px) - halfX + r
+        val qy = abs(py) - halfY + r
+        if (qx > 0f && qy > 0f) {
+            val dCorner = if (n < 2.000001f) {
+                hypot(qx, qy)
+            } else {
+                val m = max(qx, qy)
+                if (m < 1e-8f) {
+                    0f
+                } else {
+                    val ux = (qx / m).coerceAtLeast(1e-8f)
+                    val uy = (qy / m).coerceAtLeast(1e-8f)
+                    m * (ux.pow(n) + uy.pow(n)).coerceAtLeast(1e-6f).pow(1f / n)
+                }
+            }
+            return dCorner - r
+        }
+        return max(qx, qy) - r
+    }
+    fun sdCap(): Float {
+        val isVert = ctx[offset + 4] > 0.5f
+        val plx = if (isVert) py else px
+        val ply = if (isVert) px else py
+        val qx = hypot(plx, 1f)
+        val qy = hypot(ply, 1f)
+        val rc = ctx[offset + 6]
+        val a = ctx[offset + 7]
+        val kMaxEff = ctx[offset + 8]
+        val xBandEff = ctx[offset + 9]
+        val yBandEff = ctx[offset + 10]
+        val s = qx - a
+        val xHard = max(s, 0f)
+        val xSoft = if (kMaxEff > 0f) 0.5f * (s + sqrt(s * s + kMaxEff * kMaxEff)) else xHard
+        val wx = 1f - testSmoothstep(0f, max(xBandEff, 1e-3f), abs(s))
+        val wy = testSmoothstep(rc - max(yBandEff, 1e-3f), rc, qy)
+        val w = (wx * wy).coerceIn(0f, 1f)
+        return hypot(xHard + (xSoft - xHard) * w, qy) - rc
+    }
+    return if (weight < 2f) {
+        if (weight > 1.005f) {
+            val t = testSmoothstep(2f, 1f, weight)
+            val dG2 = sdRR(2f)
+            dG2 + (sdCap() - dG2) * t
+        } else {
+            sdCap()
+        }
+    } else {
+        sdRR(weight)
+    }
+}
+
+private fun evalExactFloatingShaderPixel(
+    x: Int,
+    y: Int,
+    wPx: Float,
+    hPx: Float,
+    cornerRadius: Float,
+    cornerWeight: Float,
+    density: Float,
+    material: CouiFloatingMaterial,
+    rawRgb: FloatArray,
+): FloatArray {
+    val halfW = wPx * 0.5f
+    val halfH = hPx * 0.5f
+    val clampedCorner = cornerRadius.coerceIn(0f, min(halfW, halfH))
+    val ball = floatArrayOf(halfW, halfH, halfW, halfH, clampedCorner, cornerWeight, 1f, 1f)
+    val baseCtx = floatingShapeContext(halfW, halfH, cornerWeight, clampedCorner)
+    val glow = floatingInnerGlow(ball, material.innerGlowAlpha, material.strokeType, material.innerGlowScale)
+    val shadowCtx = floatingShadowShapeContext(ball, glow)
+    val edge = floatingEdge(ball, material.edgeWidthDp * density, material.edgeAlpha, material.strokeType)
+
+    val px = (x + 0.5f) - halfW
+    val py = halfH - (y + 0.5f)
+    val sdf = evalFloatingSdf(px, py, baseCtx, 0)
+    val cover = if (sdf >= 2f) {
+        0f
+    } else if (sdf <= -2f) {
+        1f
+    } else {
+        val transitionPixels = if (cornerWeight < 2f) baseCtx[11] else 4f
+        val cornerZone = if (cornerWeight < 2f) {
+            val isVert = baseCtx[4] > 0.5f
+            val plx = if (isVert) py else px
+            val zoneCap = abs(plx) - baseCtx[7]
+            if (cornerWeight > 1.005f) {
+                val t = testSmoothstep(2f, 1f, cornerWeight)
+                val zoneG2 = min(abs(px) - halfW + clampedCorner, abs(py) - halfH + clampedCorner)
+                zoneG2 + (zoneCap - zoneG2) * t
+            } else {
+                zoneCap
+            }
+        } else {
+            min(abs(px) - halfW + clampedCorner, abs(py) - halfH + clampedCorner)
+        }
+        val aaFactor = testSmoothstep(-transitionPixels - 2f, -transitionPixels * 0.2f, cornerZone)
+        val fw = abs(evalFloatingSdf(px + 0.5f, py, baseCtx, 0) - evalFloatingSdf(px - 0.5f, py, baseCtx, 0)) +
+            abs(evalFloatingSdf(px, py + 0.5f, baseCtx, 0) - evalFloatingSdf(px, py - 0.5f, baseCtx, 0))
+        val aa = max(1e-6f, 1e-6f + (fw - 1e-6f) * aaFactor)
+        1f - testSmoothstep(-aa, aa, sdf)
+    }
+    if (cover <= 1e-6f) return floatArrayOf(0f, 0f, 0f)
+    val out = rawRgb.copyOf()
+
+    // Exact blendShadowColor
+    val gray = ((out[0] * 0.2126f + out[1] * 0.7152f + out[2] * 0.0722f - 0.6f) * 1.6f).coerceIn(0f, 1f)
+    val fadeAlphaX = glow[3] * (1f - gray) * (1f - gray)
+    if (fadeAlphaX > 1e-6f) {
+        val fadeLine = -glow[6]
+        val posNewX = px - glow[7]
+        val posNewY = py - glow[8]
+        if (cornerWeight < 2f || abs(posNewX) > glow[24] || abs(posNewY) > glow[25]) {
+            val fadeSdf = evalFloatingSdf(posNewX, posNewY, shadowCtx, 0)
+            var alpha = testSmoothstep(fadeLine, 0f, fadeSdf) * testSmoothstep(fadeLine, 0f, sdf)
+            if (glow[12] > 1e-6f) {
+                val p = if (alpha > 0f) alpha.pow(glow[11]) else 0f
+                alpha = p * glow[12] + (1f - glow[12]) * alpha
+            }
+            val fadeAlpha = alpha * fadeAlphaX
+            val light = floatArrayOf(material.lightColor.red, material.lightColor.green, material.lightColor.blue)
+            for (ch in 0 until 3) {
+                val fadeC = light[ch] + out[ch]
+                out[ch] = (out[ch] + (fadeC - out[ch]) * fadeAlpha).coerceIn(0f, 1f)
+            }
+        }
+    }
+
+    // Exact blendEdge + unclamped couiEdgeColor
+    if ((edge[7] > 1e-6f || edge[8] > 1e-6f) && sdf >= -edge[27]) {
+        val len2 = px * px + py * py
+        if (len2 >= 1e-6f) {
+            val invLen = 1f / sqrt(len2)
+            val dirX = px * invLen
+            val dirY = py * invLen
+            val adx = abs(dirX)
+            val ady = abs(dirY)
+            val posNX = min(adx * halfH / max(0.001f, ady), halfW) * sign(dirX)
+            val posNY = min(ady * halfW / max(0.001f, adx), halfH) * sign(dirY)
+            val flag = edge[19] * (edge[24] * posNX + edge[25] * posNY)
+            val disPos = abs(posNX - halfW) + abs(posNY - halfH)
+            var distNear = if (flag >= 0f) abs(edge[18] - disPos) else edge[18] + disPos
+            distNear = min(edge[26] - distNear, distNear)
+            var nearA = edge[7] * testSmoothstep(edge[20], edge[21], distNear)
+            var farA = edge[8] * testSmoothstep(edge[22], edge[23], edge[16] - distNear)
+            var nearSdf = testSmoothstep(-edge[4], -edge[3], sdf)
+            var farSdf = testSmoothstep(-edge[6], -edge[5], sdf)
+            if (edge[15] > 1e-6f) {
+                val np = if (nearSdf > 0f) nearSdf.pow(edge[14]) else 0f
+                val fp = if (farSdf > 0f) farSdf.pow(edge[14]) else 0f
+                nearSdf = np * edge[15] + (1f - edge[15]) * nearSdf
+                farSdf = fp * edge[15] + (1f - edge[15]) * farSdf
+            }
+            nearA *= nearSdf
+            farA *= farSdf
+            val lineAlpha = (nearA + farA).coerceIn(0f, 1f)
+            val ec = evalCouiEdgeColor(rawRgb, material.lightColor)
+            for (ch in 0 until 3) {
+                out[ch] = out[ch] + (ec[ch] - out[ch]) * lineAlpha
+            }
+        }
+    }
+
+    for (ch in 0 until 3) out[ch] = out[ch].coerceIn(0f, 1f)
+    if (material.themeTint.alpha > 0f) {
+        val tint = floatArrayOf(material.themeTint.red, material.themeTint.green, material.themeTint.blue)
+        val lum = testLuminosity(out, tint)
+        for (ch in 0 until 3) {
+            out[ch] = out[ch] + (lum[ch] - out[ch]) * material.themeTint.alpha
+        }
+    }
+    for (ch in 0 until 3) out[ch] = (out[ch] * cover).coerceIn(0f, cover)
+    return out
+}
+
+private fun evalStaticCompositePixel(
+    packedMask: Int,
+    fadeAlphaX: Float,
+    edgeScale: Float,
+    material: CouiFloatingMaterial,
+    rawRgb: FloatArray,
+): FloatArray {
+    val maskR = ((packedMask ushr 16) and 0xFF) / 255f
+    val maskG = ((packedMask ushr 8) and 0xFF) / 255f
+    val cover = (packedMask and 0xFF) / 255f
+    if (cover <= 1e-6f) return floatArrayOf(0f, 0f, 0f)
+
+    val out = rawRgb.copyOf()
+    var fadeAlpha = maskR * fadeAlphaX
+    if (fadeAlpha > 1e-6f) {
+        val gray = ((out[0] * 0.2126f + out[1] * 0.7152f + out[2] * 0.0722f - 0.6f) * 1.6f).coerceIn(0f, 1f)
+        fadeAlpha *= (1f - gray) * (1f - gray)
+        if (fadeAlpha > 1e-6f) {
+            val light = floatArrayOf(material.lightColor.red, material.lightColor.green, material.lightColor.blue)
+            for (ch in 0 until 3) {
+                val fadeC = light[ch] + out[ch]
+                out[ch] = (out[ch] + (fadeC - out[ch]) * fadeAlpha).coerceIn(0f, 1f)
+            }
+        }
+    }
+    val lineAlpha = (maskG * edgeScale).coerceIn(0f, 1f)
+    if (lineAlpha > 1e-6f) {
+        val ec = evalCouiEdgeColor(rawRgb, material.lightColor)
+        for (ch in 0 until 3) {
+            out[ch] = out[ch] + (ec[ch] - out[ch]) * lineAlpha
+        }
+    }
+    for (ch in 0 until 3) out[ch] = out[ch].coerceIn(0f, 1f)
+    if (material.themeTint.alpha > 0f) {
+        val tint = floatArrayOf(material.themeTint.red, material.themeTint.green, material.themeTint.blue)
+        val lum = testLuminosity(out, tint)
+        for (ch in 0 until 3) {
+            out[ch] = out[ch] + (lum[ch] - out[ch]) * material.themeTint.alpha
+        }
+    }
+    for (ch in 0 until 3) out[ch] = (out[ch] * cover).coerceIn(0f, cover)
+    return out
 }

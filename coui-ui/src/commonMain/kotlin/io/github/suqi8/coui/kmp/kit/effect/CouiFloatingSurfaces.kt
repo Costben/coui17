@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -41,7 +40,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import io.github.suqi8.coui.kmp.basic.clipAnalyticRRectGroup
 import io.github.suqi8.coui.kmp.kit.backdrop.CouiBackdrop
 import io.github.suqi8.coui.kmp.kit.shape.CouiCapsuleShape
 import io.github.suqi8.coui.kmp.shader.RuntimeShader
@@ -371,7 +369,7 @@ private fun Modifier.floatingSurfaces(
             nodes.any { it.visible && it.bounds.width > 0f && it.bounds.height > 0f } &&
             nodes.all { !it.visible || (it.bounds.width > 0f && it.bounds.height > 0f) }
         ) {
-            val commands = mutableListOf<FloatingDrawCommand>()
+            val commands = mutableListOf<GraphicsLayer>()
             val patches = mutableListOf<FloatingPatch>()
             val directCaustics = mutableListOf<DirectCausticPatch>()
             fun appendPatch(
@@ -399,17 +397,13 @@ private fun Modifier.floatingSurfaces(
                     FloatingPatch(
                         layer = layer,
                         bounds = bounds,
-                        prefix = if (includePrefix) {
-                            commands.mapNotNull { (it as? FloatingDrawCommand.Layer)?.layer }
-                        } else {
-                            emptyList()
-                        },
+                        prefix = if (includePrefix) commands.toList() else emptyList(),
                         downscaledBlurLayer = downscaledBlurLayer,
                         downscaledHalfLayer = downscaledHalfLayer,
                         downscaledBlurScale = downscaledBlurScale,
                     ),
                 )
-                commands.add(FloatingDrawCommand.Layer(layer))
+                commands.add(layer)
             }
             val outlines = nodes.mapIndexed { index, node ->
                 if (!node.visible || node.bounds.width <= 0f || node.bounds.height <= 0f) {
@@ -475,7 +469,7 @@ private fun Modifier.floatingSurfaces(
                     group.forEach { index ->
                         val shadow = shadows[index]
                         if (shadow.elevation > 0f && shadow.color.alpha > 0.001f) {
-                            commands.add(FloatingDrawCommand.Layer(shadowLayers[index]))
+                            commands.add(shadowLayers[index])
                         }
                         // In foreground composition, the shader strictly emits transparent below this threshold, so skip recording and caustic layer.
                         // Full destination mode must still backfill and cannot take this shortcut.
@@ -523,7 +517,7 @@ private fun Modifier.floatingSurfaces(
                                         )
                                     }
                                     directCaustics.add(DirectCausticPatch(layer, bounds, shader.asBrush()))
-                                    commands.add(FloatingDrawCommand.Layer(layer))
+                                    commands.add(layer)
                                 }
                             } else {
                                 // Toolbar skips destination backfill; default path retains full destination instead of PLUS contribution.
@@ -582,97 +576,68 @@ private fun Modifier.floatingSurfaces(
                         null
                     }
                     val crop = node.materialRect(material.extension)
-                    val clippedForStatic = if (activeViewport === UnclippedViewportSentinel) crop else crop.intersect(activeViewport)
-                    val staticCandidate =
-                        supportsStaticFloatingFastPath &&
-                            !animating &&
-                            resolvedForegroundComposition &&
-                            !sampleDrawnSurfaces &&
-                            !useMenuLightEdge &&
-                            downscaledInput != null &&
-                            blurLayerForPatch != null &&
-                            node.scaleX == 1f &&
-                            node.scaleY == 1f &&
-                            node.alpha >= 0.999f &&
-                            material.themeTint.alpha <= 0.001f &&
-                            material.lightColor == Color.White &&
-                            clippedForStatic.width > 0f &&
-                            clippedForStatic.height > 0f &&
-                            isAnalyticFloatingStaticShapeSupported(node, shapes[index])
-                    var staticHighlight: StaticFloatingHighlight? = null
-                    if (staticCandidate) {
-                        val staticBounds = Rect(
-                            floor(clippedForStatic.left),
-                            floor(clippedForStatic.top),
-                            ceil(clippedForStatic.right),
-                            ceil(clippedForStatic.bottom),
-                        )
-                        val metaballActiveForStatic = if (renderer.standalone) {
+                    appendPatch(
+                        materialLayers[index],
+                        crop,
+                        blendMode = if (resolvedForegroundComposition) BlendMode.SrcOver else BlendMode.Src,
+                        includePrefix = !resolvedForegroundComposition || sampleDrawnSurfaces,
+                        downscaledBlurLayer = blurLayerForPatch,
+                        downscaledHalfLayer = halfLayerForPatch,
+                        downscaledBlurScale = downscaledInput?.scale ?: 1f,
+                    ) { bounds ->
+                        val height = bounds.height
+                        val origin = bounds.topLeft
+                        val ball = node.ball(height, origin)
+                        var ballsForPair: List<FloatArray>? = null
+                        var pre12ForPair: FloatArray? = null
+                        var pre13ForPair: FloatArray? = null
+                        var pre23ForPair: FloatArray? = null
+                        val metaballActive = if (renderer.standalone) {
                             false
                         } else {
                             val activeBalls = floatingBallSlots(index, materials.map { it.index }).map { slot ->
-                                if (nodes[slot].visible) nodes[slot].ball(staticBounds.height, staticBounds.topLeft) else FloatArray(8)
+                                if (nodes[slot].visible) nodes[slot].ball(height, origin) else FloatArray(8)
                             }
+                            // Native shader influence capacity is 3; unregistered slots stay zero without creating draw or content nodes.
                             val balls = List(3) { slot -> activeBalls.getOrNull(slot) ?: FloatArray(8) }
                             val pre12 = floatingPair(balls[0], balls[1], 4f * density)
                             val pre13 = floatingPair(balls[0], balls[2], 4f * density)
                             val pre23 = floatingPair(balls[1], balls[2], 4f * density)
+                            ballsForPair = balls
+                            pre12ForPair = pre12
+                            pre13ForPair = pre13
+                            pre23ForPair = pre23
                             pre12[20] > 1e-6f || pre12[18] > 0f ||
                                 pre13[20] > 1e-6f || pre13[18] > 0f ||
                                 pre23[20] > 1e-6f || pre23[18] > 0f
                         }
-                        if (!metaballActiveForStatic) {
-                            staticHighlight = staticCaches[index].obtain(
+                        val staticShaderEffect = if (
+                            supportsStaticFloatingFastPath &&
+                            !animating &&
+                            !metaballActive &&
+                            node.scaleX == 1f &&
+                            node.scaleY == 1f
+                        ) {
+                            staticCaches[index].obtainEffect(
                                 node = node,
+                                patchBounds = bounds,
                                 material = material,
-                                shape = shapes[index],
                                 density = density,
                                 contourGlowEnabled = contourGlowEnabled,
+                                useMenuLightEdge = useMenuLightEdge,
                             )
+                        } else {
+                            null
                         }
-                    }
-                    if (staticHighlight != null && blurLayerForPatch != null && downscaledInput != null) {
-                        val bounds = Rect(
-                            floor(clippedForStatic.left),
-                            floor(clippedForStatic.top),
-                            ceil(clippedForStatic.right),
-                            ceil(clippedForStatic.bottom),
-                        )
-                        val staticPatch = FloatingPatch(
-                            layer = null,
-                            bounds = bounds,
-                            prefix = emptyList(),
-                            downscaledBlurLayer = blurLayerForPatch,
-                            downscaledHalfLayer = halfLayerForPatch,
-                            downscaledBlurScale = downscaledInput.scale,
-                        )
-                        patches.add(staticPatch)
-                        commands.add(
-                            FloatingDrawCommand.StaticMaterial(
-                                patch = staticPatch,
-                                highlight = staticHighlight,
-                                clipBounds = if (activeViewport === UnclippedViewportSentinel) null else activeViewport,
-                            ),
-                        )
-                    } else {
-                        appendPatch(
-                            materialLayers[index],
-                            crop,
-                            blendMode = if (resolvedForegroundComposition) BlendMode.SrcOver else BlendMode.Src,
-                            includePrefix = !resolvedForegroundComposition || sampleDrawnSurfaces,
-                            downscaledBlurLayer = blurLayerForPatch,
-                            downscaledHalfLayer = halfLayerForPatch,
-                            downscaledBlurScale = downscaledInput?.scale ?: 1f,
-                        ) { bounds ->
-                            val height = bounds.height
-                            val origin = bounds.topLeft
-                            val ball = node.ball(height, origin)
+                        val shaderEffect = staticShaderEffect ?: run {
                             val common = floatArrayOf(
                                 bounds.width * 0.5f, height * 0.5f, ball[0], ball[1], ball[2],
                                 ball[3], ball[4], ball[5], ball[6], ball[7], height, 0f,
                             )
                             val shader: RuntimeShader
-                            if (renderer.standalone) {
+                            if (!metaballActive) {
+                                // When every neighbour sits beyond fusion range, the standalone shader
+                                // produces mathematically identical pixels without 3-ball SDF/blendPair ALU.
                                 shader = renderer.standaloneShader
                                 shader.setFloatUniform("u_size", bounds.width, height)
                                 shader.setFloatUniform("u_alpha", node.alpha)
@@ -680,42 +645,20 @@ private fun Modifier.floatingSurfaces(
                                 shader.setFloatUniform("u_commonArray", common)
                                 shader.setFloatUniform("u_baseShapeCtxArray", floatingShapeContext(ball[2], ball[3], ball[5], ball[4]))
                             } else {
-                                val activeBalls = floatingBallSlots(index, materials.map { it.index }).map { slot ->
-                                    if (nodes[slot].visible) nodes[slot].ball(height, origin) else FloatArray(8)
+                                val balls = checkNotNull(ballsForPair)
+                                shader = renderer.shaders[material.index - 1]
+                                shader.setFloatUniform("u_size", bounds.width, height)
+                                shader.setFloatUniform("u_alpha", node.alpha)
+                                shader.setFloatUniform("uUseMenuLightEdge", if (useMenuLightEdge) 1f else 0f)
+                                shader.setFloatUniform("u_commonArray", common)
+                                shader.setFloatUniform("u_materialIndex", material.index.toFloat())
+                                balls.forEachIndexed { i, linked ->
+                                    shader.setFloatUniform("u_ball${i + 1}Array", linked)
+                                    shader.setFloatUniform("u_ball${i + 1}ShapeCtxArray", floatingShapeContext(linked[2], linked[3], linked[5], linked[4]))
                                 }
-                                // Native shader influence capacity is 3; unregistered slots stay zero without creating draw or content nodes.
-                                val balls = List(3) { slot -> activeBalls.getOrNull(slot) ?: FloatArray(8) }
-                                val pre12 = floatingPair(balls[0], balls[1], 4f * density)
-                                val pre13 = floatingPair(balls[0], balls[2], 4f * density)
-                                val pre23 = floatingPair(balls[1], balls[2], 4f * density)
-                                val metaballActive =
-                                    pre12[20] > 1e-6f || pre12[18] > 0f ||
-                                        pre13[20] > 1e-6f || pre13[18] > 0f ||
-                                        pre23[20] > 1e-6f || pre23[18] > 0f
-                                if (!metaballActive) {
-                                    // When every neighbour sits beyond fusion range, the standalone shader
-                                    // produces mathematically identical pixels without 3-ball SDF/blendPair ALU.
-                                    shader = renderer.standaloneShader
-                                    shader.setFloatUniform("u_size", bounds.width, height)
-                                    shader.setFloatUniform("u_alpha", node.alpha)
-                                    shader.setFloatUniform("uUseMenuLightEdge", if (useMenuLightEdge) 1f else 0f)
-                                    shader.setFloatUniform("u_commonArray", common)
-                                    shader.setFloatUniform("u_baseShapeCtxArray", floatingShapeContext(ball[2], ball[3], ball[5], ball[4]))
-                                } else {
-                                    shader = renderer.shaders[material.index - 1]
-                                    shader.setFloatUniform("u_size", bounds.width, height)
-                                    shader.setFloatUniform("u_alpha", node.alpha)
-                                    shader.setFloatUniform("uUseMenuLightEdge", if (useMenuLightEdge) 1f else 0f)
-                                    shader.setFloatUniform("u_commonArray", common)
-                                    shader.setFloatUniform("u_materialIndex", material.index.toFloat())
-                                    balls.forEachIndexed { i, linked ->
-                                        shader.setFloatUniform("u_ball${i + 1}Array", linked)
-                                        shader.setFloatUniform("u_ball${i + 1}ShapeCtxArray", floatingShapeContext(linked[2], linked[3], linked[5], linked[4]))
-                                    }
-                                    shader.setFloatUniform("u_preCmpArray12", pre12)
-                                    shader.setFloatUniform("u_preCmpArray13", pre13)
-                                    shader.setFloatUniform("u_preCmpArray23", pre23)
-                                }
+                                shader.setFloatUniform("u_preCmpArray12", checkNotNull(pre12ForPair))
+                                shader.setFloatUniform("u_preCmpArray13", checkNotNull(pre13ForPair))
+                                shader.setFloatUniform("u_preCmpArray23", checkNotNull(pre23ForPair))
                             }
                             val edge = floatingEdge(
                                 ball,
@@ -739,22 +682,22 @@ private fun Modifier.floatingSurfaces(
                             shader.setFloatUniform("u_shadowShapeCtxArray", floatingShadowShapeContext(ball, glow))
                             shader.setColorUniform("u_color", Color.Transparent)
                             shader.setColorUniform("u_themeTint", material.themeTint)
-                            val shaderEffect = shader.asComposeRenderEffect("u_originShader")
-                            val effect = if (downscaledInput != null) {
-                                shaderEffect
-                            } else {
-                                createChainRenderEffect(shaderEffect, materialInputs[index])
-                            }
-                            // Separate material foreground from full background so the material patch margin does not overwrite destination.
-                            // shortcut: sampling source excludes sibling foregrounds; strict overlap lighting would require full destination order.
-                            if (resolvedForegroundComposition) {
-                                effect
-                            } else {
-                                createBlendModeRenderEffect(renderer.destinationEffect, effect, BlendMode.SrcOver)
-                            }
+                            shader.asComposeRenderEffect("u_originShader")
+                        }
+                        val effect = if (downscaledInput != null) {
+                            shaderEffect
+                        } else {
+                            createChainRenderEffect(shaderEffect, materialInputs[index])
+                        }
+                        // Separate material foreground from full background so the material patch margin does not overwrite destination.
+                        // shortcut: sampling source excludes sibling foregrounds; strict overlap lighting would require full destination order.
+                        if (resolvedForegroundComposition) {
+                            effect
+                        } else {
+                            createBlendModeRenderEffect(renderer.destinationEffect, effect, BlendMode.SrcOver)
                         }
                     }
-                    commands.add(FloatingDrawCommand.Layer(contentLayers[index]))
+                    commands.add(contentLayers[index])
                 }
             }
             val drawCommands = commands.toList()
@@ -858,7 +801,7 @@ private fun Modifier.floatingSurfaces(
                                     }
                                 }
                             }
-                            patch.layer?.record(size = IntSize(patch.bounds.width.toInt(), patch.bounds.height.toInt())) {
+                            patch.layer.record(size = IntSize(patch.bounds.width.toInt(), patch.bounds.height.toInt())) {
                                 scale(4f, 4f, Offset.Zero) {
                                     drawLayer(downscaledBlur)
                                 }
@@ -885,7 +828,7 @@ private fun Modifier.floatingSurfaces(
                                     drawLayer(halfLayer)
                                 }
                             }
-                            patch.layer?.record(size = IntSize(patch.bounds.width.toInt(), patch.bounds.height.toInt())) {
+                            patch.layer.record(size = IntSize(patch.bounds.width.toInt(), patch.bounds.height.toInt())) {
                                 scale(4f, 4f, Offset.Zero) {
                                     drawLayer(downscaledBlur)
                                 }
@@ -906,13 +849,13 @@ private fun Modifier.floatingSurfaces(
                                 }
                             }
                         }
-                        patch.layer?.record(size = IntSize(patch.bounds.width.toInt(), patch.bounds.height.toInt())) {
+                        patch.layer.record(size = IntSize(patch.bounds.width.toInt(), patch.bounds.height.toInt())) {
                             scale(2f, 2f, Offset.Zero) {
                                 drawLayer(downscaledBlur)
                             }
                         }
                     } else {
-                        patch.layer?.record(size = IntSize(patch.bounds.width.toInt(), patch.bounds.height.toInt())) {
+                        patch.layer.record(size = IntSize(patch.bounds.width.toInt(), patch.bounds.height.toInt())) {
                             translate(-patch.bounds.left, -patch.bounds.top) {
                                 if (backdrop != null && backdrop.hasContent) {
                                     backdrop.draw(this, currentTarget)
@@ -922,50 +865,12 @@ private fun Modifier.floatingSurfaces(
                         }
                     }
                 }
-                drawCommands.forEach { command ->
-                    when (command) {
-                        is FloatingDrawCommand.Layer -> {
-                            val layer = command.layer
-                            if (beforeContent != null) {
-                                val index = contentLayers.indexOf(layer)
-                                if (index >= 0) beforeContent.invoke(this, index, beforeClips[index])
-                            }
-                            drawLayer(layer)
-                        }
-
-                        is FloatingDrawCommand.StaticMaterial -> {
-                            val blurLayer = command.patch.downscaledBlurLayer
-                            if (blurLayer != null) {
-                                val invScale = 1f / command.patch.downscaledBlurScale
-                                val highlight = command.highlight
-                                val drawStatic: DrawScope.() -> Unit = {
-                                    clipAnalyticRRectGroup(highlight.clipPaths) {
-                                        translate(command.patch.bounds.left, command.patch.bounds.top) {
-                                            scale(invScale, invScale, Offset.Zero) {
-                                                drawLayer(blurLayer)
-                                            }
-                                        }
-                                    }
-                                    highlight.image?.let { img ->
-                                        translate(highlight.bounds.left, highlight.bounds.top) {
-                                            drawImage(
-                                                image = img,
-                                                blendMode = highlight.blendMode,
-                                            )
-                                        }
-                                    }
-                                }
-                                val clipBounds = command.clipBounds
-                                if (clipBounds != null) {
-                                    clipRect(clipBounds.left, clipBounds.top, clipBounds.right, clipBounds.bottom) {
-                                        drawStatic()
-                                    }
-                                } else {
-                                    drawStatic()
-                                }
-                            }
-                        }
+                drawCommands.forEach { layer ->
+                    if (beforeContent != null) {
+                        val index = contentLayers.indexOf(layer)
+                        if (index >= 0) beforeContent.invoke(this, index, beforeClips[index])
                     }
+                    drawLayer(layer)
                 }
             }
         } else {
@@ -988,18 +893,8 @@ private fun Modifier.floatingSurfaces(
     }
 }
 
-private sealed interface FloatingDrawCommand {
-    data class Layer(val layer: GraphicsLayer) : FloatingDrawCommand
-
-    data class StaticMaterial(
-        val patch: FloatingPatch,
-        val highlight: StaticFloatingHighlight,
-        val clipBounds: Rect?,
-    ) : FloatingDrawCommand
-}
-
 private data class FloatingPatch(
-    val layer: GraphicsLayer?,
+    val layer: GraphicsLayer,
     val bounds: Rect,
     val prefix: List<GraphicsLayer>,
     val downscaledBlurLayer: GraphicsLayer? = null,

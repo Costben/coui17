@@ -5,19 +5,23 @@
 package io.github.suqi8.coui.kmp.kit.effect
 
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Shader
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.toArgb
 import java.util.concurrent.Executors
-import kotlin.math.ceil
 import kotlin.math.roundToInt
+import android.graphics.RenderEffect as AndroidRenderEffect
+import android.graphics.RuntimeShader as AndroidRuntimeShader
 
 private val FloatingStaticBakeExecutor = Executors.newSingleThreadExecutor { r ->
     Thread(r, "CouiFloatingBake").apply { isDaemon = true }
@@ -27,83 +31,108 @@ private val FloatingStaticMainHandler = Handler(Looper.getMainLooper())
 
 internal actual val supportsStaticFloatingFastPath: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
-private data class FloatingStaticCacheKey(
+private data class FloatingStaticMaskKey(
     val width2: Int,
     val height2: Int,
     val corner2: Int,
     val weight100: Int,
     val density100: Int,
-    val edgeAlpha1000: Int,
     val edgeWidth100: Int,
-    val innerGlowAlpha1000: Int,
     val innerGlowScale1000: Int,
     val strokeType: Int,
-    val isDarkGlass: Boolean,
-    val contourGlowEnabled: Boolean,
+    val bakeGlow: Boolean,
+    val bakeEdge: Boolean,
+)
+
+private class CachedStaticMask(
+    @Suppress("unused")
+    val bitmap: Bitmap,
+    val shader: BitmapShader,
 )
 
 internal actual class CouiFloatingStaticCache {
-    private val bitmapLru = LinkedHashMap<FloatingStaticCacheKey, ImageBitmap>(6, 0.75f, true)
-    private var pendingKey: FloatingStaticCacheKey? = null
+    private val maskLru = LinkedHashMap<FloatingStaticMaskKey, CachedStaticMask>(6, 0.75f, true)
+    private var pendingKey: FloatingStaticMaskKey? = null
     private var released = false
-    private var cachedClipKey: Long = Long.MIN_VALUE
-    private var cachedClipBounds: androidx.compose.ui.geometry.Rect? = null
-    private var cachedClipPaths: List<androidx.compose.ui.graphics.Path>? = null
+    private var compositeShader: AndroidRuntimeShader? = null
 
     private var versionState by mutableIntStateOf(0)
 
     actual val version: Int
         get() = versionState
 
-    actual fun obtain(
+    actual fun obtainEffect(
         node: CouiFloatingSurface,
+        patchBounds: Rect,
         material: CouiFloatingMaterial,
-        shape: Shape,
         density: Float,
         contourGlowEnabled: Boolean,
-    ): StaticFloatingHighlight? {
+        useMenuLightEdge: Boolean,
+    ): RenderEffect? {
         @Suppress("UNUSED_VARIABLE")
         val tick = version
-        if (released || !supportsStaticFloatingFastPath) return null
-        if (!isAnalyticFloatingStaticShapeSupported(node, shape)) return null
+        if (released || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+        if (node.bounds.width <= 0f || node.bounds.height <= 0f) return null
+        if (patchBounds.width <= 0f || patchBounds.height <= 0f) return null
+        return obtainEffectApi33(
+            node = node,
+            patchBounds = patchBounds,
+            material = material,
+            density = density,
+            contourGlowEnabled = contourGlowEnabled,
+            useMenuLightEdge = useMenuLightEdge,
+        )
+    }
 
-        val isDarkGlass = isDarkFloatingStaticMaterial(material)
-        val blendMode = if (isDarkGlass) BlendMode.Plus else BlendMode.SrcOver
-        val clipPaths = obtainClipPaths(node, shape)
-        if (clipPaths.isEmpty()) return null
-
-        val needsBitmap = contourGlowEnabled && (material.edgeAlpha > 1e-4f || material.innerGlowAlpha > 1e-4f)
-        if (!needsBitmap) {
-            return StaticFloatingHighlight(
-                image = null,
-                blendMode = blendMode,
-                clipPaths = clipPaths,
-                bounds = node.bounds,
-            )
-        }
-
-        val key = FloatingStaticCacheKey(
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun obtainEffectApi33(
+        node: CouiFloatingSurface,
+        patchBounds: Rect,
+        material: CouiFloatingMaterial,
+        density: Float,
+        contourGlowEnabled: Boolean,
+        useMenuLightEdge: Boolean,
+    ): RenderEffect? {
+        val bakeGlow = contourGlowEnabled && material.innerGlowAlpha > 1e-4f
+        val bakeEdge = contourGlowEnabled && material.edgeAlpha > 1e-4f
+        val key = FloatingStaticMaskKey(
             width2 = (node.bounds.width * 2f).roundToInt(),
             height2 = (node.bounds.height * 2f).roundToInt(),
             corner2 = (node.resolvedCornerRadius * 2f).roundToInt(),
             weight100 = (node.cornerWeight * 100f).roundToInt(),
             density100 = (density * 100f).roundToInt(),
-            edgeAlpha1000 = (material.edgeAlpha * 1000f).roundToInt(),
-            edgeWidth100 = (material.edgeWidthDp * 100f).roundToInt(),
-            innerGlowAlpha1000 = (material.innerGlowAlpha * 1000f).roundToInt(),
-            innerGlowScale1000 = (material.innerGlowScale * 1000f).roundToInt(),
+            edgeWidth100 = if (bakeEdge) (material.edgeWidthDp * 100f).roundToInt() else 0,
+            innerGlowScale1000 = if (bakeGlow) (material.innerGlowScale * 1000f).roundToInt() else 0,
             strokeType = material.strokeType,
-            isDarkGlass = isDarkGlass,
-            contourGlowEnabled = contourGlowEnabled,
+            bakeGlow = bakeGlow,
+            bakeEdge = bakeEdge,
         )
 
-        bitmapLru[key]?.let { img ->
-            return StaticFloatingHighlight(
-                image = img,
-                blendMode = blendMode,
-                clipPaths = clipPaths,
-                bounds = node.bounds,
+        maskLru[key]?.let { cached ->
+            val shader = compositeShader
+                ?: AndroidRuntimeShader(CouiFloatingStaticCompositeShader).also { compositeShader = it }
+            // setInputBuffer bypasses color-space conversion and premultiplication so AGSL reads
+            // exact (R=rawGlow, G=0.5*rawLine, B=cover) values on sRGB and Display-P3 displays alike.
+            shader.setInputBuffer("u_maskShader", cached.shader)
+            shader.setFloatUniform("u_size", patchBounds.width, patchBounds.height)
+            shader.setFloatUniform(
+                "u_maskOrigin",
+                node.bounds.left - patchBounds.left - STATIC_FLOATING_MASK_PAD_PX,
+                node.bounds.top - patchBounds.top - STATIC_FLOATING_MASK_PAD_PX,
             )
+            shader.setFloatUniform("u_alpha", node.alpha)
+            shader.setFloatUniform("u_fadeAlphaX", floatingStaticFadeAlphaX(material, contourGlowEnabled))
+            shader.setFloatUniform("u_edgeScale", floatingStaticEdgeScale(material, contourGlowEnabled))
+            shader.setFloatUniform("uUseMenuLightEdge", if (useMenuLightEdge) 1f else 0f)
+            shader.setFloatUniform(
+                "u_lightColor",
+                material.lightColor.red,
+                material.lightColor.green,
+                material.lightColor.blue,
+            )
+            shader.setColorUniform("u_themeTint", material.themeTint.toArgb())
+            return AndroidRenderEffect.createRuntimeShaderEffect(shader, "u_originShader")
+                .asComposeRenderEffect()
         }
 
         if (pendingKey != key) {
@@ -112,10 +141,9 @@ internal actual class CouiFloatingStaticCache {
             val heightPx = node.bounds.height
             val cornerRadius = node.resolvedCornerRadius
             val cornerWeight = node.cornerWeight
-            val wInt = ceil(widthPx).toInt().coerceAtLeast(1)
-            val hInt = ceil(heightPx).toInt().coerceAtLeast(1)
+            val (maskW, maskH) = floatingStaticMaskSize(widthPx, heightPx)
             FloatingStaticBakeExecutor.execute {
-                val pixels = bakeFloatingStaticHighlightPixels(
+                val pixels = bakeFloatingStaticMaskPixels(
                     widthPx = widthPx,
                     heightPx = heightPx,
                     cornerRadius = cornerRadius,
@@ -123,19 +151,20 @@ internal actual class CouiFloatingStaticCache {
                     density = density,
                     material = material,
                     contourGlowEnabled = contourGlowEnabled,
-                    isDarkGlass = isDarkGlass,
                 )
-                val bmp = Bitmap.createBitmap(pixels, wInt, hInt, Bitmap.Config.ARGB_8888)
+                val bmp = Bitmap.createBitmap(pixels, maskW, maskH, Bitmap.Config.ARGB_8888)
+                val bitmapShader = BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
                 FloatingStaticMainHandler.post {
                     if (released || pendingKey !== key) {
                         bmp.recycle()
                         return@post
                     }
                     pendingKey = null
-                    bitmapLru[key] = bmp.asImageBitmap()
-                    if (bitmapLru.size > 4) {
-                        val eldest = bitmapLru.keys.first()
-                        bitmapLru.remove(eldest)
+                    maskLru[key] = CachedStaticMask(bmp, bitmapShader)
+                    if (maskLru.size > 4) {
+                        val eldest = maskLru.keys.first()
+                        // Recorded display lists may still reference evicted masks; let GC reclaim them.
+                        maskLru.remove(eldest)
                     }
                     versionState++
                 }
@@ -144,27 +173,10 @@ internal actual class CouiFloatingStaticCache {
         return null
     }
 
-    private fun obtainClipPaths(
-        node: CouiFloatingSurface,
-        shape: Shape,
-    ): List<androidx.compose.ui.graphics.Path> {
-        val clipKey = ((node.resolvedCornerRadius * 10f).roundToInt().toLong() shl 32) xor
-            ((node.cornerWeight * 100f).roundToInt().toLong() and 0xFFFFFFFFL)
-        if (cachedClipKey == clipKey && cachedClipBounds == node.bounds && cachedClipPaths != null) {
-            return cachedClipPaths!!
-        }
-        return buildFloatingStaticClipPaths(node, shape).also {
-            cachedClipKey = clipKey
-            cachedClipBounds = node.bounds
-            cachedClipPaths = it
-        }
-    }
-
     actual fun release() {
         released = true
         pendingKey = null
-        cachedClipPaths = null
-        cachedClipBounds = null
-        bitmapLru.clear()
+        compositeShader = null
+        maskLru.clear()
     }
 }
