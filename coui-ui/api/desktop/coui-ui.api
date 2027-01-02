@@ -1806,6 +1806,8 @@ public final class io/github/suqi8/coui/kmp/basic/FullPagePullToRefreshState {
 	public final fun snapToRefreshing (Lkotlin/jvm/functions/Function0;)V
 	public static synthetic fun snapToRefreshing$default (Lio/github/suqi8/coui/kmp/basic/FullPagePullToRefreshState;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
 	public final fun startRefresh (Lkotlin/jvm/functions/Function0;)V
+	public final fun startRefreshWithMomentum (FFILkotlin/jvm/functions/Function0;)V
+	public static synthetic fun startRefreshWithMomentum$default (Lio/github/suqi8/coui/kmp/basic/FullPagePullToRefreshState;FFILkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
 }
 
 public final class io/github/suqi8/coui/kmp/basic/FullPagePullToRefreshTexts {

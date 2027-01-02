@@ -339,6 +339,50 @@ class FullPagePullToRefreshState internal constructor(
         onRefresh?.invoke()
     }
 
+    /**
+     * Starts a refresh with momentum handoff from an incoming fling or scroll-to-top motion.
+     *
+     * Synchronously snaps to [initialOffsetPx] when positive, then animates the remaining distance
+     * to the refresh threshold using a duration matched to [initialVelocityPxPerSec] under
+     * [DecelerateQuadEasing], and invokes [onRefresh] once settled.
+     */
+    fun startRefreshWithMomentum(
+        initialVelocityPxPerSec: Float = 0f,
+        initialOffsetPx: Float = 0f,
+        maxDurationMillis: Int = 240,
+        onRefresh: (() -> Unit)? = null,
+    ) {
+        if (refreshState == FullPageRefreshState.Refreshing ||
+            refreshState == FullPageRefreshState.RefreshComplete
+        ) {
+            onRefresh?.invoke()
+            return
+        }
+        completionJob?.cancel()
+        completionJob = null
+        animationJob?.cancel()
+        animationJob = null
+        isRefreshingInternal = true
+        refreshState = FullPageRefreshState.Refreshing
+        val target = if (refreshThresholdPx > 0f) refreshThresholdPx else 240f
+        if (initialOffsetPx > 0f) {
+            snapTo(initialOffsetPx.coerceIn(0f, target))
+        }
+        coroutineScope.launch {
+            val distance = abs(target - dragOffset)
+            val clampedMax = maxDurationMillis.coerceAtLeast(110)
+            val duration = if (initialVelocityPxPerSec > 1f && distance > 0.5f) {
+                ((2f * distance / initialVelocityPxPerSec) * 1000f)
+                    .roundToInt()
+                    .coerceIn(110, clampedMax)
+            } else {
+                clampedMax
+            }
+            animateDragTo(target, durationMillisOverride = duration)
+            onRefresh?.invoke()
+        }
+    }
+
     internal fun onTouchStart() {
         if (isTouching) return
         isTouching = true
@@ -475,7 +519,10 @@ class FullPagePullToRefreshState internal constructor(
         return availableY
     }
 
-    internal suspend fun animateDragTo(target: Float) {
+    internal suspend fun animateDragTo(
+        target: Float,
+        durationMillisOverride: Int? = null,
+    ) {
         val start = dragOffset
         val distance = abs(target - start)
         if (distance < 0.5f) {
@@ -485,15 +532,17 @@ class FullPagePullToRefreshState internal constructor(
         // The downward settle (pull -> threshold) keeps the reference timing; the rebound back to
         // the resting position runs on its own, shorter scale so releasing feels snappy instead of
         // gliding up. Only the return trip is affected.
-        val baseDuration = ((distance / refreshThresholdPx) * 500f).roundToInt()
-        val duration = if (target <= 0f) {
-            (baseDuration * REBOUND_DURATION_SCALE)
-                .roundToInt()
-                .coerceIn(0, REBOUND_MAX_DURATION_MILLIS)
-        } else {
-            baseDuration.coerceIn(0, 500)
+        val duration = durationMillisOverride ?: run {
+            val baseDuration = ((distance / refreshThresholdPx) * 500f).roundToInt()
+            if (target <= 0f) {
+                (baseDuration * REBOUND_DURATION_SCALE)
+                    .roundToInt()
+                    .coerceIn(0, REBOUND_MAX_DURATION_MILLIS)
+            } else {
+                baseDuration.coerceIn(0, 500)
+            }
         }
-        if (duration == 0) {
+        if (duration <= 0) {
             snapTo(target)
             return
         }

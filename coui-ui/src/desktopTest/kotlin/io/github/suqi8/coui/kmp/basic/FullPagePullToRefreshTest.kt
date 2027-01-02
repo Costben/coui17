@@ -195,4 +195,174 @@ class FullPagePullToRefreshTest {
         assertEquals(FullPageRefreshState.Idle, state.refreshState)
         assertEquals(0f, state.dragOffset, 0.5f)
     }
+
+    @Test
+    fun startRefreshWithMomentumSnapsInitialOffsetAndSettlesFasterWithHighVelocity() = runSkikoComposeUiTest(
+        size = Size(360f, 640f),
+        density = Density(1f),
+    ) {
+        var isRefreshing by mutableStateOf(false)
+        var refreshCount by mutableIntStateOf(0)
+        lateinit var state: FullPagePullToRefreshState
+
+        setContent {
+            COUITheme {
+                state = rememberFullPagePullToRefreshState()
+                FullPagePullToRefresh(
+                    isRefreshing = isRefreshing,
+                    onRefresh = { isRefreshing = true },
+                    state = state,
+                    contentPadding = PaddingValues(top = 56.dp),
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(top = 56.dp),
+                    ) {
+                        items(40) { index -> Text("Item $index") }
+                    }
+                }
+            }
+        }
+
+        waitForIdle()
+        mainClock.autoAdvance = false
+
+        // High initial velocity clamps duration to 110ms and synchronously snaps initialOffsetPx.
+        runOnIdle {
+            state.startRefreshWithMomentum(
+                initialVelocityPxPerSec = 3_000f,
+                initialOffsetPx = 30f,
+                maxDurationMillis = 240,
+            ) {
+                refreshCount++
+                isRefreshing = true
+            }
+            assertEquals(FullPageRefreshState.Refreshing, state.refreshState)
+            assertEquals(30f, state.dragOffset, 0.5f)
+        }
+
+        // Settled within 110ms (high initial velocity -> short duration).
+        mainClock.advanceTimeBy(140)
+        assertEquals(1, refreshCount)
+        assertEquals(FullPageRefreshState.Refreshing, state.refreshState)
+        assertEquals(93.187f, state.dragOffset, 1f)
+
+        // Complete refresh and verify normal hold + rebound back to Idle.
+        runOnIdle { isRefreshing = false }
+        mainClock.advanceTimeBy(32)
+        assertEquals(FullPageRefreshState.RefreshComplete, state.refreshState)
+
+        mainClock.advanceTimeBy(1_200)
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(FullPageRefreshState.Idle, state.refreshState)
+        assertEquals(0f, state.dragOffset, 0.5f)
+
+        // Contrast with zero velocity: uses maxDurationMillis (240ms), not yet settled at 140ms.
+        mainClock.autoAdvance = false
+        runOnIdle {
+            state.startRefreshWithMomentum(
+                initialVelocityPxPerSec = 0f,
+                initialOffsetPx = 30f,
+                maxDurationMillis = 240,
+            ) {
+                refreshCount++
+                isRefreshing = true
+            }
+            assertEquals(30f, state.dragOffset, 0.5f)
+        }
+
+        mainClock.advanceTimeBy(140)
+        assertEquals(1, refreshCount)
+        assertTrue(state.dragOffset < 92f, "Zero-velocity handoff should still be animating at 140ms")
+
+        mainClock.advanceTimeBy(160)
+        assertEquals(2, refreshCount)
+        assertEquals(93.187f, state.dragOffset, 1f)
+    }
+
+    @Test
+    fun startRefreshWithMomentumIsIdempotentDuringRefreshingAndComplete() = runSkikoComposeUiTest(
+        size = Size(360f, 640f),
+        density = Density(1f),
+    ) {
+        var isRefreshing by mutableStateOf(false)
+        var refreshCount by mutableIntStateOf(0)
+        var immediateCallbackCount by mutableIntStateOf(0)
+        lateinit var state: FullPagePullToRefreshState
+
+        setContent {
+            COUITheme {
+                state = rememberFullPagePullToRefreshState()
+                FullPagePullToRefresh(
+                    isRefreshing = isRefreshing,
+                    onRefresh = { isRefreshing = true },
+                    state = state,
+                    contentPadding = PaddingValues(top = 56.dp),
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(top = 56.dp),
+                    ) {
+                        items(40) { index -> Text("Item $index") }
+                    }
+                }
+            }
+        }
+
+        waitForIdle()
+        runOnIdle {
+            state.startRefreshWithMomentum(
+                initialVelocityPxPerSec = 2_000f,
+                initialOffsetPx = 24f,
+            ) {
+                refreshCount++
+                isRefreshing = true
+            }
+        }
+        waitForIdle()
+        assertEquals(1, refreshCount)
+        assertEquals(FullPageRefreshState.Refreshing, state.refreshState)
+        assertEquals(93.187f, state.dragOffset, 1f)
+
+        // Calling again while Refreshing must not snap offset back or restart refresh animation.
+        runOnIdle {
+            state.startRefreshWithMomentum(
+                initialVelocityPxPerSec = 2_000f,
+                initialOffsetPx = 10f,
+            ) {
+                immediateCallbackCount++
+            }
+            assertEquals(FullPageRefreshState.Refreshing, state.refreshState)
+            assertEquals(93.187f, state.dragOffset, 1f)
+            assertEquals(1, immediateCallbackCount)
+        }
+        waitForIdle()
+        assertEquals(1, refreshCount)
+        assertEquals(93.187f, state.dragOffset, 1f)
+
+        // Calling again during RefreshComplete hold must stay in RefreshComplete and still rebound.
+        mainClock.autoAdvance = false
+        runOnIdle { isRefreshing = false }
+        mainClock.advanceTimeBy(32)
+        assertEquals(FullPageRefreshState.RefreshComplete, state.refreshState)
+
+        runOnIdle {
+            state.startRefreshWithMomentum(
+                initialVelocityPxPerSec = 2_000f,
+                initialOffsetPx = 10f,
+            ) {
+                immediateCallbackCount++
+            }
+            assertEquals(FullPageRefreshState.RefreshComplete, state.refreshState)
+            assertEquals(93.187f, state.dragOffset, 1f)
+            assertEquals(2, immediateCallbackCount)
+        }
+
+        mainClock.advanceTimeBy(1_200)
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(FullPageRefreshState.Idle, state.refreshState)
+        assertEquals(0f, state.dragOffset, 0.5f)
+    }
 }
