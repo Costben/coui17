@@ -21,20 +21,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -53,6 +51,7 @@ import io.github.suqi8.coui.kmp.blur.BlendColorEntry
 import io.github.suqi8.coui.kmp.blur.BlurBlendMode
 import io.github.suqi8.coui.kmp.blur.InternalCouiBlurApi
 import io.github.suqi8.coui.kmp.blur.acquireBackdropSampling
+import io.github.suqi8.coui.kmp.blur.isPreDownscaledHalfResFor
 import io.github.suqi8.coui.kmp.blur.releaseBackdropSampling
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import java.util.concurrent.Executors
@@ -139,10 +138,11 @@ private fun FastMetaBallGlassApi33(
     val isDark = COUITheme.colorScheme.background.luminance() < 0.5f
     val halfBlurLayer = rememberGraphicsLayer()
     val quarterBlurLayer = rememberGraphicsLayer()
+    val quarterBlurredLayer = rememberGraphicsLayer()
     val animEdgeLayer = rememberGraphicsLayer()
     val liveState = remember { FastLiveMetaBallState() }
     val rimCache = remember { StaticRimBitmapCache() }
-    val singleClipPath = remember { Path() }
+    val singleClipScratch = remember { AnalyticRRectClipScratch() }
     DisposableEffect(rimCache) {
         onDispose { rimCache.release() }
     }
@@ -188,23 +188,46 @@ private fun FastMetaBallGlassApi33(
                     val qW = ceil(hW * 0.5f).toInt().coerceAtLeast(1)
                     val qH = ceil(hH * 0.5f).toInt().coerceAtLeast(1)
 
-                    halfBlurLayer.record(this, layoutDirection, IntSize(hW, hH)) {
-                        translate(pL * 0.5f, pT * 0.5f) {
-                            with(backdrop) {
-                                drawBackdrop(
-                                    density = this@onDrawWithContent,
-                                    coordinates = target,
-                                    layerBlock = null,
-                                    downscaleFactor = 2,
-                                )
+                    val useDirectQuarterFromHalf = backdrop.isPreDownscaledHalfResFor(
+                        coordinates = target,
+                        consumerHeightPx = size.height + pB,
+                    )
+                    val resX: Float
+                    val resY: Float
+                    if (useDirectQuarterFromHalf) {
+                        quarterBlurLayer.record(this, layoutDirection, IntSize(qW, qH)) {
+                            translate(pL * 0.25f, pT * 0.25f) {
+                                with(backdrop) {
+                                    drawBackdrop(
+                                        density = this@onDrawWithContent,
+                                        coordinates = target,
+                                        layerBlock = null,
+                                        downscaleFactor = 4,
+                                    )
+                                }
                             }
                         }
-                    }
-                    val resX = backdrop.offsetResidualX
-                    val resY = backdrop.offsetResidualY
-                    quarterBlurLayer.record(this, layoutDirection, IntSize(qW, qH)) {
-                        scale(0.5f, 0.5f, Offset.Zero) {
-                            drawLayer(halfBlurLayer)
+                        resX = backdrop.offsetResidualX
+                        resY = backdrop.offsetResidualY
+                    } else {
+                        halfBlurLayer.record(this, layoutDirection, IntSize(hW, hH)) {
+                            translate(pL * 0.5f, pT * 0.5f) {
+                                with(backdrop) {
+                                    drawBackdrop(
+                                        density = this@onDrawWithContent,
+                                        coordinates = target,
+                                        layerBlock = null,
+                                        downscaleFactor = 2,
+                                    )
+                                }
+                            }
+                        }
+                        resX = backdrop.offsetResidualX
+                        resY = backdrop.offsetResidualY
+                        quarterBlurLayer.record(this, layoutDirection, IntSize(qW, qH)) {
+                            scale(0.5f, 0.5f, Offset.Zero) {
+                                drawLayer(halfBlurLayer)
+                            }
                         }
                     }
                     quarterBlurLayer.renderEffect = quarterBlurEffect
@@ -259,13 +282,7 @@ private fun FastMetaBallGlassApi33(
                             val tx = -pL - resX
                             val ty = -pT - resY
                             val rect = Rect(cx - hw, cy - hh, cx + hw, cy + hh)
-                            singleClipPath.rewind()
-                            if (hw > hh && cr >= hh - 0.001f) {
-                                singleClipPath.addSegmentCapsule(rect)
-                            } else {
-                                singleClipPath.addRoundRect(RoundRect(rect, CornerRadius(cr, cr)))
-                            }
-                            clipPath(singleClipPath) {
+                            singleClipScratch.clipAnalyticSegmentCapsule(this, rect, cr) {
                                 translate(tx, ty) {
                                     scale(4f, 4f, Offset.Zero) {
                                         drawLayer(quarterBlurLayer)
@@ -283,14 +300,27 @@ private fun FastMetaBallGlassApi33(
                             }
                         }
                     } else if (key != null && rimImage != null) {
-                        val clipPaths = rimCache.obtainClipPaths(key)
+                        val clipGroups = rimCache.obtainAnalyticClipGroups(key)
                         val tx = -pL - resX
                         val ty = -pT - resY
-                        for (path in clipPaths) {
-                            clipPath(path) {
+                        // For multi-particle resting bars (e.g. left button + main capsule + right
+                        // button), bake the 0.25x RenderEffect output once into a cached offscreen
+                        // RenderLayer so the 3 disjoint analytic RRect clips sample a plain GPU
+                        // texture instead of re-evaluating the blur ImageFilter per clip bounds.
+                        val sourceLayer = if (clipGroups.size > 1) {
+                            quarterBlurredLayer.compositingStrategy = CompositingStrategy.Offscreen
+                            quarterBlurredLayer.record(this, layoutDirection, IntSize(qW, qH)) {
+                                drawLayer(quarterBlurLayer)
+                            }
+                            quarterBlurredLayer
+                        } else {
+                            quarterBlurLayer
+                        }
+                        for (group in clipGroups) {
+                            clipAnalyticRRectGroup(group) {
                                 translate(tx, ty) {
                                     scale(4f, 4f, Offset.Zero) {
-                                        drawLayer(quarterBlurLayer)
+                                        drawLayer(sourceLayer)
                                     }
                                 }
                             }
@@ -407,8 +437,8 @@ private class FastLiveMetaBallState {
 
 private class StaticRimBitmapCache {
     private val bitmapLru = LinkedHashMap<RimBitmapCacheKey, ImageBitmap>(6, 0.75f, true)
-    private var cachedPathKey: RimBitmapCacheKey? = null
-    private var cachedPaths: List<Path>? = null
+    private var cachedClipKey: RimBitmapCacheKey? = null
+    private var cachedClipGroups: List<List<Path>>? = null
     private var lastRawWidth = -1
     private var lastRawHeight = -1
     private var lastRawDensityBits = 0
@@ -527,9 +557,9 @@ private class StaticRimBitmapCache {
         )
     }
 
-    fun obtainClipPaths(key: RimBitmapCacheKey): List<Path> {
-        if (cachedPathKey == key && cachedPaths != null) return cachedPaths!!
-        val paths = ArrayList<Path>(key.particles.size)
+    fun obtainAnalyticClipGroups(key: RimBitmapCacheKey): List<List<Path>> {
+        if (cachedClipKey == key && cachedClipGroups != null) return cachedClipGroups!!
+        val groups = ArrayList<List<Path>>(key.particles.size)
         for (p in key.particles) {
             val cx = p.cx2 * 0.5f
             val cy = p.cy2 * 0.5f
@@ -537,19 +567,11 @@ private class StaticRimBitmapCache {
             val hh = p.h2 * 0.25f
             val cr = min(p.cr2 * 0.5f, min(hw, hh))
             val rect = Rect(cx - hw, cy - hh, cx + hw, cy + hh)
-            paths.add(
-                Path().apply {
-                    if (hw > hh && cr >= hh - 0.001f) {
-                        addSegmentCapsule(rect)
-                    } else {
-                        addRoundRect(RoundRect(rect, CornerRadius(cr, cr)))
-                    }
-                },
-            )
+            groups.add(buildAnalyticSegmentCapsuleRoundRects(rect, cr).toSingleRRectPaths())
         }
-        cachedPathKey = key
-        cachedPaths = paths
-        return paths
+        cachedClipKey = key
+        cachedClipGroups = groups
+        return groups
     }
 
     fun obtainRimImage(
@@ -624,8 +646,8 @@ private class StaticRimBitmapCache {
         lastRawParticles = null
         lastBuiltKey = null
         restingSingleKey = null
-        cachedPaths = null
-        cachedPathKey = null
+        cachedClipGroups = null
+        cachedClipKey = null
         pendingKey = null
         // Recorded display lists can still reference images removed from the cache.
         bitmapLru.clear()

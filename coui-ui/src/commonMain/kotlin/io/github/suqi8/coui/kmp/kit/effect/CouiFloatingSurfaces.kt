@@ -5,6 +5,7 @@
 package io.github.suqi8.coui.kmp.kit.effect
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -256,6 +257,12 @@ private fun Modifier.floatingSurfaces(
     val materialLayers = List(renderer.surfaceCount) { rememberGraphicsLayer() }
     val materialHalfLayers = List(renderer.surfaceCount) { rememberGraphicsLayer() }
     val materialBlurLayers = List(renderer.surfaceCount) { rememberGraphicsLayer() }
+    val staticCaches = remember(renderer) { List(renderer.surfaceCount) { CouiFloatingStaticCache() } }
+    if (supportsStaticFloatingFastPath) {
+        DisposableEffect(staticCaches) {
+            onDispose { staticCaches.forEach { it.release() } }
+        }
+    }
     val resolvedForegroundComposition = foregroundComposition || backdrop == null || !backdrop.hasContent
     // Capsule outline depends only on pixel size; retain only the active outline per slot without accumulating animation history.
     val capsuleOutlines = remember(renderer) {
@@ -351,6 +358,9 @@ private fun Modifier.floatingSurfaces(
             viewportClip = null
         }
     }.drawWithCache {
+        if (supportsStaticFloatingFastPath) {
+            staticCaches.forEach { it.version }
+        }
         val activeViewport = viewportClip
         val nodes = surfaces()
         require(nodes.size == renderer.surfaceCount)
@@ -565,9 +575,10 @@ private fun Modifier.floatingSurfaces(
                     } else {
                         null
                     }
+                    val crop = node.materialRect(material.extension)
                     appendPatch(
                         materialLayers[index],
-                        node.materialRect(material.extension),
+                        crop,
                         blendMode = if (resolvedForegroundComposition) BlendMode.SrcOver else BlendMode.Src,
                         includePrefix = !resolvedForegroundComposition || sampleDrawnSurfaces,
                         downscaledBlurLayer = blurLayerForPatch,
@@ -577,18 +588,12 @@ private fun Modifier.floatingSurfaces(
                         val height = bounds.height
                         val origin = bounds.topLeft
                         val ball = node.ball(height, origin)
-                        val common = floatArrayOf(
-                            bounds.width * 0.5f, height * 0.5f, ball[0], ball[1], ball[2],
-                            ball[3], ball[4], ball[5], ball[6], ball[7], height, 0f,
-                        )
-                        val shader: RuntimeShader
-                        if (renderer.standalone) {
-                            shader = renderer.standaloneShader
-                            shader.setFloatUniform("u_size", bounds.width, height)
-                            shader.setFloatUniform("u_alpha", node.alpha)
-                            shader.setFloatUniform("uUseMenuLightEdge", if (useMenuLightEdge) 1f else 0f)
-                            shader.setFloatUniform("u_commonArray", common)
-                            shader.setFloatUniform("u_baseShapeCtxArray", floatingShapeContext(ball[2], ball[3], ball[5], ball[4]))
+                        var ballsForPair: List<FloatArray>? = null
+                        var pre12ForPair: FloatArray? = null
+                        var pre13ForPair: FloatArray? = null
+                        var pre23ForPair: FloatArray? = null
+                        val metaballActive = if (renderer.standalone) {
+                            false
                         } else {
                             val activeBalls = floatingBallSlots(index, materials.map { it.index }).map { slot ->
                                 if (nodes[slot].visible) nodes[slot].ball(height, origin) else FloatArray(8)
@@ -598,10 +603,38 @@ private fun Modifier.floatingSurfaces(
                             val pre12 = floatingPair(balls[0], balls[1], 4f * density)
                             val pre13 = floatingPair(balls[0], balls[2], 4f * density)
                             val pre23 = floatingPair(balls[1], balls[2], 4f * density)
-                            val metaballActive =
-                                pre12[20] > 1e-6f || pre12[18] > 0f ||
-                                    pre13[20] > 1e-6f || pre13[18] > 0f ||
-                                    pre23[20] > 1e-6f || pre23[18] > 0f
+                            ballsForPair = balls
+                            pre12ForPair = pre12
+                            pre13ForPair = pre13
+                            pre23ForPair = pre23
+                            pre12[20] > 1e-6f || pre12[18] > 0f ||
+                                pre13[20] > 1e-6f || pre13[18] > 0f ||
+                                pre23[20] > 1e-6f || pre23[18] > 0f
+                        }
+                        val staticShaderEffect = if (
+                            supportsStaticFloatingFastPath &&
+                            !animating &&
+                            !metaballActive &&
+                            node.scaleX == 1f &&
+                            node.scaleY == 1f
+                        ) {
+                            staticCaches[index].obtainEffect(
+                                node = node,
+                                patchBounds = bounds,
+                                material = material,
+                                density = density,
+                                contourGlowEnabled = contourGlowEnabled,
+                                useMenuLightEdge = useMenuLightEdge,
+                            )
+                        } else {
+                            null
+                        }
+                        val shaderEffect = staticShaderEffect ?: run {
+                            val common = floatArrayOf(
+                                bounds.width * 0.5f, height * 0.5f, ball[0], ball[1], ball[2],
+                                ball[3], ball[4], ball[5], ball[6], ball[7], height, 0f,
+                            )
+                            val shader: RuntimeShader
                             if (!metaballActive) {
                                 // When every neighbour sits beyond fusion range, the standalone shader
                                 // produces mathematically identical pixels without 3-ball SDF/blendPair ALU.
@@ -612,6 +645,7 @@ private fun Modifier.floatingSurfaces(
                                 shader.setFloatUniform("u_commonArray", common)
                                 shader.setFloatUniform("u_baseShapeCtxArray", floatingShapeContext(ball[2], ball[3], ball[5], ball[4]))
                             } else {
+                                val balls = checkNotNull(ballsForPair)
                                 shader = renderer.shaders[material.index - 1]
                                 shader.setFloatUniform("u_size", bounds.width, height)
                                 shader.setFloatUniform("u_alpha", node.alpha)
@@ -622,34 +656,34 @@ private fun Modifier.floatingSurfaces(
                                     shader.setFloatUniform("u_ball${i + 1}Array", linked)
                                     shader.setFloatUniform("u_ball${i + 1}ShapeCtxArray", floatingShapeContext(linked[2], linked[3], linked[5], linked[4]))
                                 }
-                                shader.setFloatUniform("u_preCmpArray12", pre12)
-                                shader.setFloatUniform("u_preCmpArray13", pre13)
-                                shader.setFloatUniform("u_preCmpArray23", pre23)
+                                shader.setFloatUniform("u_preCmpArray12", checkNotNull(pre12ForPair))
+                                shader.setFloatUniform("u_preCmpArray13", checkNotNull(pre13ForPair))
+                                shader.setFloatUniform("u_preCmpArray23", checkNotNull(pre23ForPair))
                             }
+                            val edge = floatingEdge(
+                                ball,
+                                material.edgeWidthDp * density,
+                                if (contourGlowEnabled) material.edgeAlpha else 0f,
+                                material.strokeType,
+                            )
+                            val glow = floatingInnerGlow(
+                                ball,
+                                if (contourGlowEnabled) material.innerGlowAlpha else 0f,
+                                material.strokeType,
+                                material.innerGlowScale,
+                            )
+                            for (parameters in listOf(edge, glow)) {
+                                parameters[0] = material.lightColor.red
+                                parameters[1] = material.lightColor.green
+                                parameters[2] = material.lightColor.blue
+                            }
+                            shader.setFloatUniform("u_edgeArray", edge)
+                            shader.setFloatUniform("u_shadowArray", glow)
+                            shader.setFloatUniform("u_shadowShapeCtxArray", floatingShadowShapeContext(ball, glow))
+                            shader.setColorUniform("u_color", Color.Transparent)
+                            shader.setColorUniform("u_themeTint", material.themeTint)
+                            shader.asComposeRenderEffect("u_originShader")
                         }
-                        val edge = floatingEdge(
-                            ball,
-                            material.edgeWidthDp * density,
-                            if (contourGlowEnabled) material.edgeAlpha else 0f,
-                            material.strokeType,
-                        )
-                        val glow = floatingInnerGlow(
-                            ball,
-                            if (contourGlowEnabled) material.innerGlowAlpha else 0f,
-                            material.strokeType,
-                            material.innerGlowScale,
-                        )
-                        for (parameters in listOf(edge, glow)) {
-                            parameters[0] = material.lightColor.red
-                            parameters[1] = material.lightColor.green
-                            parameters[2] = material.lightColor.blue
-                        }
-                        shader.setFloatUniform("u_edgeArray", edge)
-                        shader.setFloatUniform("u_shadowArray", glow)
-                        shader.setFloatUniform("u_shadowShapeCtxArray", floatingShadowShapeContext(ball, glow))
-                        shader.setColorUniform("u_color", Color.Transparent)
-                        shader.setColorUniform("u_themeTint", material.themeTint)
-                        val shaderEffect = shader.asComposeRenderEffect("u_originShader")
                         val effect = if (downscaledInput != null) {
                             shaderEffect
                         } else {
