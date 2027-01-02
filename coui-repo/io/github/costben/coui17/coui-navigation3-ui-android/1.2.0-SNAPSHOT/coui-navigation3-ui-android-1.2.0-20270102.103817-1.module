@@ -1,0 +1,158 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-navigation3-ui/1.2.0-SNAPSHOT/coui-navigation3-ui-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-navigation3-ui",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "androidApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-navigation3-ui.aar",
+          "url": "coui-navigation3-ui-android-1.2.0-SNAPSHOT.aar",
+          "size": 138122,
+          "sha512": "6d0b1f28d3c443e42f7cdb424a89aa865af3c346e21f2b20e579a7900df53e82b25ec48dac77a20b188bbd058302d2ada68c0cb9ee41ccfa2da2315d3ed11fed",
+          "sha256": "c6be63f78e4916b194b532d37b53c55cb15fb3703774340a2048635f0b3ca050",
+          "sha1": "5e6b0c79ac9f65f39ba56855bca9eb60d5493d70",
+          "md5": "ad10f9d4a50c70dc0e7b83887fefa5f8"
+        }
+      ]
+    },
+    {
+      "name": "androidRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "androidx.activity",
+          "module": "activity-compose",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-squircle",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "androidx.collection",
+          "module": "collection",
+          "version": {
+            "requires": "1.6.0"
+          }
+        },
+        {
+          "group": "androidx.navigation3",
+          "module": "navigation3-runtime",
+          "version": {
+            "requires": "1.1.4"
+          }
+        },
+        {
+          "group": "androidx.navigationevent",
+          "module": "navigationevent-compose",
+          "version": {
+            "requires": "1.1.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.lifecycle",
+          "module": "lifecycle-runtime",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.lifecycle",
+          "module": "lifecycle-runtime-compose",
+          "version": {
+            "requires": "2.11.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-navigation3-ui.aar",
+          "url": "coui-navigation3-ui-android-1.2.0-SNAPSHOT.aar",
+          "size": 138122,
+          "sha512": "6d0b1f28d3c443e42f7cdb424a89aa865af3c346e21f2b20e579a7900df53e82b25ec48dac77a20b188bbd058302d2ada68c0cb9ee41ccfa2da2315d3ed11fed",
+          "sha256": "c6be63f78e4916b194b532d37b53c55cb15fb3703774340a2048635f0b3ca050",
+          "sha1": "5e6b0c79ac9f65f39ba56855bca9eb60d5493d70",
+          "md5": "ad10f9d4a50c70dc0e7b83887fefa5f8"
+        }
+      ]
+    },
+    {
+      "name": "androidSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "files": [
+        {
+          "name": "coui-navigation3-ui-android-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-navigation3-ui-android-1.2.0-SNAPSHOT-sources.jar",
+          "size": 34660,
+          "sha512": "35927cf53908b7f476396adf6f4345187d90e6ca6a29d525cc1e0fe6fc78a7926ef3fa5a071c5c414d9aacdc6b37d87152c1b704d6def4f9f8d1d83b39437531",
+          "sha256": "d8ad79ace3be3307865a821b358d6db6459b72406c9f28362d2d44d394e260ea",
+          "sha1": "70de5bdab3b4b20c24ca062993a95d8572c90eee",
+          "md5": "d5453fa36bca22cf7db543028a3b713c"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-squircle/1.2.0-SNAPSHOT/coui-squircle-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-squircle",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "desktopApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-squircle-desktop-1.2.0-SNAPSHOT.jar",
+          "url": "coui-squircle-desktop-1.2.0-SNAPSHOT.jar",
+          "size": 107983,
+          "sha512": "6afef3ca205b6a3f07b8d39c331926a3f75e8014d2f0948ea3259dda5ea2f3d62d0c3d83a879e688f647cf7651e6fdfed23b92ca9ac0d6a4328dc4cc0cd480f2",
+          "sha256": "4c6e9b5023324137e1acdaa64ff192f8f670472c4a9db1a8645b3e8478e5bb15",
+          "sha1": "170fdf1dee97310bf434de09f7cf22342a972626",
+          "md5": "f7c236bc831afd7dbba4faefb698d91d"
+        }
+      ]
+    },
+    {
+      "name": "desktopRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-squircle-desktop-1.2.0-SNAPSHOT.jar",
+          "url": "coui-squircle-desktop-1.2.0-SNAPSHOT.jar",
+          "size": 107983,
+          "sha512": "6afef3ca205b6a3f07b8d39c331926a3f75e8014d2f0948ea3259dda5ea2f3d62d0c3d83a879e688f647cf7651e6fdfed23b92ca9ac0d6a4328dc4cc0cd480f2",
+          "sha256": "4c6e9b5023324137e1acdaa64ff192f8f670472c4a9db1a8645b3e8478e5bb15",
+          "sha1": "170fdf1dee97310bf434de09f7cf22342a972626",
+          "md5": "f7c236bc831afd7dbba4faefb698d91d"
+        }
+      ]
+    },
+    {
+      "name": "desktopSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "files": [
+        {
+          "name": "coui-squircle-desktop-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-squircle-desktop-1.2.0-SNAPSHOT-sources.jar",
+          "size": 71189,
+          "sha512": "56e3102dd87ced905463f6927955c80b485c3bc1ec8d400cc985ffe86f3ed2d7238c660339ad5b7b165dfd2a1006f31a8d3a56c5b8ce74b12e23618a3cb95760",
+          "sha256": "60439f2308f52311e75ff03f4a0ec1e46b349496e9dbd0a554d9db826c62578b",
+          "sha1": "0693fe06217859b90d1d691bf91fa3557267a4cb",
+          "md5": "504a065088bfb7e36748a01b620671f9"
+        }
+      ]
+    }
+  ]
+}

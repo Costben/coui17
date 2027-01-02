@@ -1,0 +1,109 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-core/1.2.0-SNAPSHOT/coui-core-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-core",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "desktopApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-core-desktop-1.2.0-SNAPSHOT.jar",
+          "url": "coui-core-desktop-1.2.0-SNAPSHOT.jar",
+          "size": 16531,
+          "sha512": "d2f2928873b33a9f391a297c7c0857d592127a1b240ddebd52215b0b0e74a6ce9c27e96a3403eedeca1295b36f4360750e6ab0ecf54939ff85e2b56e7cda8754",
+          "sha256": "5d152b032ba696528d3e072b39e215a81f6dbf14ae46db942c7821a8413b4b0c",
+          "sha1": "fe001866335e3488b0c1230726dd28d884fc4a19",
+          "md5": "8ce6449546026f8797d70de3aa8ed9b5"
+        }
+      ]
+    },
+    {
+      "name": "desktopRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-core-desktop-1.2.0-SNAPSHOT.jar",
+          "url": "coui-core-desktop-1.2.0-SNAPSHOT.jar",
+          "size": 16531,
+          "sha512": "d2f2928873b33a9f391a297c7c0857d592127a1b240ddebd52215b0b0e74a6ce9c27e96a3403eedeca1295b36f4360750e6ab0ecf54939ff85e2b56e7cda8754",
+          "sha256": "5d152b032ba696528d3e072b39e215a81f6dbf14ae46db942c7821a8413b4b0c",
+          "sha1": "fe001866335e3488b0c1230726dd28d884fc4a19",
+          "md5": "8ce6449546026f8797d70de3aa8ed9b5"
+        }
+      ]
+    },
+    {
+      "name": "desktopSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "files": [
+        {
+          "name": "coui-core-desktop-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-core-desktop-1.2.0-SNAPSHOT-sources.jar",
+          "size": 7007,
+          "sha512": "5cad35f39385cf19bf92616f492c19117ca49db5654a75b2629e3d1b59065c664e1db049741409d895dd4861cf90bca919421c0858bc949af2fd6282bd2dd8b5",
+          "sha256": "e0f9916b8e3e13529f189e878afba80ed83e98cd57b473a335eed692c069102a",
+          "sha1": "cc7063b4f59262a49a6b1b81fd2143b7e66ebe45",
+          "md5": "d52082576078f3f42aa964b72db620a5"
+        }
+      ]
+    }
+  ]
+}

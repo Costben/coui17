@@ -1,0 +1,179 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-ui/1.2.0-SNAPSHOT/coui-ui-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-ui",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "desktopApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-blur",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-squircle",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-ui-desktop-1.2.0-SNAPSHOT.jar",
+          "url": "coui-ui-desktop-1.2.0-SNAPSHOT.jar",
+          "size": 7239139,
+          "sha512": "b4695ca4d252cd7f417f09648ce298bc0599b3c9e9017d75c57cd2282de7231a4e348d76a111119471fac1d884fafb0be9549845f799c657576d0cbf82feb69b",
+          "sha256": "99e1b7ef7c375bf72009423f8dcef234f070daf7d5d65ebf5e7d65fb1a2a98cc",
+          "sha1": "fc8e13e3730b4dbf84665c64e64e31e335affe4b",
+          "md5": "0f551fc85869719107fbb87ea1b9e6bf"
+        }
+      ]
+    },
+    {
+      "name": "desktopRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-blur",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-core",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-squircle",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "androidx.navigationevent",
+          "module": "navigationevent-compose",
+          "version": {
+            "requires": "1.1.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.material3",
+          "module": "material3-window-size-class",
+          "version": {
+            "requires": "1.9.0"
+          }
+        },
+        {
+          "group": "com.materialkolor",
+          "module": "material-color-utilities",
+          "version": {
+            "requires": "6.0.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-ui-desktop-1.2.0-SNAPSHOT.jar",
+          "url": "coui-ui-desktop-1.2.0-SNAPSHOT.jar",
+          "size": 7239139,
+          "sha512": "b4695ca4d252cd7f417f09648ce298bc0599b3c9e9017d75c57cd2282de7231a4e348d76a111119471fac1d884fafb0be9549845f799c657576d0cbf82feb69b",
+          "sha256": "99e1b7ef7c375bf72009423f8dcef234f070daf7d5d65ebf5e7d65fb1a2a98cc",
+          "sha1": "fc8e13e3730b4dbf84665c64e64e31e335affe4b",
+          "md5": "0f551fc85869719107fbb87ea1b9e6bf"
+        }
+      ]
+    },
+    {
+      "name": "desktopSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "files": [
+        {
+          "name": "coui-ui-desktop-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-ui-desktop-1.2.0-SNAPSHOT-sources.jar",
+          "size": 1348429,
+          "sha512": "dcbe63a5cdf7e11e64532b0ed1526047a1c814978a9eb6853159564736ba1e51b3ba12250157c7eb9bddf0501a690b275af0823cab1c989d86a695cd84a64c0a",
+          "sha256": "896d5cd14232dc07a5fb89f85f9e8b0e90e0d0ea1d997ee6927e1e24efc73e53",
+          "sha1": "a60d13e2d487bd0b069dda30734ce8e035ca0a77",
+          "md5": "c7df0ce3224cea9f6fb73e2fe36a8e21"
+        }
+      ]
+    }
+  ]
+}

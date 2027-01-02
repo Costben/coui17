@@ -1,0 +1,165 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-nav/1.2.0-SNAPSHOT/coui-nav-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-nav",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "androidApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-nav.aar",
+          "url": "coui-nav-android-1.2.0-SNAPSHOT.aar",
+          "size": 207633,
+          "sha512": "74d6ddb5b645c4ad881a700efe03ac9bb54834a0d56574c001d052ec18e540db59f70c4b5cb7bab437bb78034e9f6c15b72e88c90d822a7771da03a8b4e4933e",
+          "sha256": "71c3f4ac1787d01a5d1989dc7770c569658645eb2a8da3681e3026b0c8267d39",
+          "sha1": "a9596d492b118cf125d1bccd7bd99b5a51246ee5",
+          "md5": "9aba98f35b085734fa210190ce429680"
+        }
+      ]
+    },
+    {
+      "name": "androidRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-squircle",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "androidx.navigationevent",
+          "module": "navigationevent-compose",
+          "version": {
+            "requires": "1.1.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.lifecycle",
+          "module": "lifecycle-runtime",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.lifecycle",
+          "module": "lifecycle-runtime-compose",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.lifecycle",
+          "module": "lifecycle-viewmodel",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.lifecycle",
+          "module": "lifecycle-viewmodel-compose",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-collections-immutable",
+          "version": {
+            "requires": "0.5.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-serialization-json",
+          "version": {
+            "requires": "1.11.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-nav.aar",
+          "url": "coui-nav-android-1.2.0-SNAPSHOT.aar",
+          "size": 207633,
+          "sha512": "74d6ddb5b645c4ad881a700efe03ac9bb54834a0d56574c001d052ec18e540db59f70c4b5cb7bab437bb78034e9f6c15b72e88c90d822a7771da03a8b4e4933e",
+          "sha256": "71c3f4ac1787d01a5d1989dc7770c569658645eb2a8da3681e3026b0c8267d39",
+          "sha1": "a9596d492b118cf125d1bccd7bd99b5a51246ee5",
+          "md5": "9aba98f35b085734fa210190ce429680"
+        }
+      ]
+    },
+    {
+      "name": "androidSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "files": [
+        {
+          "name": "coui-nav-android-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-nav-android-1.2.0-SNAPSHOT-sources.jar",
+          "size": 72472,
+          "sha512": "97e51004577c724eed6c3b07c9dff690b1f3a1bbed0ee2b096ddd5e923a63f0fc3f93d608a4881de0207a743cc9363cd715d4326bb05b3140e875debf777dff3",
+          "sha256": "1b728f3fb0fbbece7807c1cc347c4477a2b7046398f3adae000a2884003f30d2",
+          "sha1": "8587b1e009b8a784f469ea35207266e2bb04e5be",
+          "md5": "693362ac8d13249c747d411d85416b02"
+        }
+      ]
+    }
+  ]
+}

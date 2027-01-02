@@ -1,0 +1,176 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../coui-blur/1.2.0-SNAPSHOT/coui-blur-1.2.0-SNAPSHOT.module",
+    "group": "io.github.costben.coui17",
+    "module": "coui-blur",
+    "version": "1.2.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "iosSimulatorArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-blur-iosSimulatorArm64Main-1.2.0-SNAPSHOT.klib",
+          "url": "coui-blur-iossimulatorarm64-1.2.0-SNAPSHOT.klib",
+          "size": 341708,
+          "sha512": "c0d34966bc43c80a2425ef4e98791d5abf172572862cbf5e829831690a9cacc8dc9f2127b4989220b7a2fb6db013b815084f1051bffdcbd396b5903e698c8b38",
+          "sha256": "588aaf8918890b4d64f30a62db2feb1efed16b1f745d05452b45cb62383daf04",
+          "sha1": "86b790e3d4cf04b0547fdf4a4945b2ccc25b93c9",
+          "md5": "894c4c16428ab51d4ae01be89fa06ee1"
+        }
+      ]
+    },
+    {
+      "name": "iosSimulatorArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "files": [
+        {
+          "name": "coui-blur-iossimulatorarm64-1.2.0-SNAPSHOT-sources.jar",
+          "url": "coui-blur-iossimulatorarm64-1.2.0-SNAPSHOT-sources.jar",
+          "size": 94796,
+          "sha512": "05344165916052a3ded1b43cf3a555afcd876c06f3a6e4109bfbba273ef4ece4a658b3c8ce7201aa7d627ea9c5cef44e4fc1a71f5162b369ae7a0323b6d68d3f",
+          "sha256": "0f0e3033670823fd80f8ab00ec49b6e61f205e09e8372669ebb18587ac72631e",
+          "sha1": "d9e4269688269f89185c1960231e6a5b14b44cfc",
+          "md5": "da194f19cdc1eeeb6993c80248043c52"
+        }
+      ]
+    },
+    {
+      "name": "iosSimulatorArm64ResourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.libraryelements": "kotlin-multiplatformresources",
+        "org.gradle.usage": "kotlin-multiplatformresources",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-blur-1.2.0-SNAPSHOT.kotlin_resources.zip",
+          "url": "coui-blur-iossimulatorarm64-1.2.0-SNAPSHOT-kotlin_resources.kotlin_resources.zip",
+          "size": 356,
+          "sha512": "ac5495bde10179579cf2b6441bd20e9b64abd1967cfe39bc83eed7ca8abd32db5a7977afc2ea2298f135a6c7cd6058b84ee651000bdfed0ba98f49e8691a009e",
+          "sha256": "67044280fdc9229ee3b43e41a423bc758ab540f519a06098791f6f3b0da62c18",
+          "sha1": "ab55f262ee01f0f7c5e81a64d94b6af310b829b0",
+          "md5": "9abe5b499b0bc72718fafe960ac2361b"
+        }
+      ]
+    },
+    {
+      "name": "iosSimulatorArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.costben.coui17",
+          "module": "coui-shader",
+          "version": {
+            "requires": "1.2.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.10"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "coui-blur-iossimulatorarm64-1.2.0-SNAPSHOT-metadata.jar",
+          "url": "coui-blur-iossimulatorarm64-1.2.0-SNAPSHOT-metadata.jar",
+          "size": 3354,
+          "sha512": "5a4efdea0dcbe9fc6d45d31f1f98fd28a3602bbc244493af862e25f30f4e33ae93564638abb13a69562c3fcd247723757bfb8779e2c8fe2548f304791b222472",
+          "sha256": "c5f7d1bb57430e865bc52b624b6c00f52e9906423582d469bf7d6e6597478c0e",
+          "sha1": "7e687c506f8f4e1eca1211307bbf49f7e95e7cbf",
+          "md5": "d814f6ec4b148300a368e07ee9ff4a3d"
+        }
+      ]
+    }
+  ]
+}
