@@ -2117,6 +2117,13 @@ fun popupGravityPath(
  *   opaque surface and its material edge instead.
  * @param interactionEnabled Whether the mounted surface accepts touches and row actions. Hosts
  *   disable it as soon as dismissal starts, while retaining the surface for its exit animation.
+ * @param externalScale Optional scale applied by an enclosing `graphicsLayer` outside this
+ *   container (for example, a cascading primary menu shrinking behind an expanded submenu or a
+ *   rotated stage menu). Multiplied into the backdrop's inverse scale compensation alongside
+ *   [fractionProgress] so the blurred background stays 1:1 screen-aligned and redraws as it moves.
+ * @param externalTranslationY Optional vertical translation in pixels applied by an enclosing
+ *   `graphicsLayer` outside this container. Observed by the backdrop's enclosing-layer block so
+ *   vertical shifts re-sample the latest coordinates even against a static background.
  * @param content The content of the popup.
  */
 @Composable
@@ -2134,6 +2141,8 @@ fun ListPopupContent(
     interactionEnabled: Boolean = true,
     staticBackdrop: ImageBitmap? = null,
     staticBackdropWindowSize: IntSize = IntSize.Zero,
+    externalScale: () -> Float = { 1f },
+    externalTranslationY: () -> Float = { 0f },
     content: @Composable () -> Unit,
 ) {
     val backgroundColor = popupSurfaceColor()
@@ -2179,14 +2188,19 @@ fun ListPopupContent(
         Modifier
     }
 
-    // The entrance scale below wraps the glass, so the blur would sample the page through it and
-    // the page behind the menu would appear to zoom. Handing the same scale to the glass as an
-    // enclosing transform inverts it on the sampling only: the panel scales, the backdrop stays 1:1.
-    val glassScaleCompensation: GraphicsLayerScope.() -> Unit = remember(fractionProgress) {
+    // The entrance scale and any enclosing shrink/shift layer wrap the glass, so without inverting
+    // the combined scale and subscribing to external translation changes the blur would either drag
+    // a stale frame over a static background or zoom the sampled page.
+    val glassScaleCompensation: GraphicsLayerScope.() -> Unit = remember(
+        fractionProgress,
+        externalScale,
+        externalTranslationY,
+    ) {
         {
-            val scale = fractionProgress()
+            val scale = fractionProgress() * externalScale()
             scaleX = scale
             scaleY = scale
+            translationY = externalTranslationY()
         }
     }
 
@@ -2256,6 +2270,48 @@ fun ListPopupContent(
             content()
         }
     }
+}
+
+@Suppress("DEPRECATION")
+@Deprecated(
+    message = "Migrated to the overload that adds externalScale and externalTranslationY parameters.",
+    level = DeprecationLevel.HIDDEN,
+)
+@Composable
+fun ListPopupContent(
+    popupContentSize: IntSize,
+    onPopupContentSizeChange: (IntSize) -> Unit,
+    fractionProgress: () -> Float,
+    alphaProgress: () -> Float,
+    pathProgress: () -> Float,
+    gravityPath: BezierGravityPathGeometry,
+    popupLayoutPosition: PopupLayoutPosition,
+    localTransformOrigin: TransformOrigin,
+    modifier: Modifier = Modifier,
+    enableGlass: Boolean = false,
+    interactionEnabled: Boolean = true,
+    staticBackdrop: ImageBitmap? = null,
+    staticBackdropWindowSize: IntSize = IntSize.Zero,
+    content: @Composable () -> Unit,
+) {
+    ListPopupContent(
+        popupContentSize = popupContentSize,
+        onPopupContentSizeChange = onPopupContentSizeChange,
+        fractionProgress = fractionProgress,
+        alphaProgress = alphaProgress,
+        pathProgress = pathProgress,
+        gravityPath = gravityPath,
+        popupLayoutPosition = popupLayoutPosition,
+        localTransformOrigin = localTransformOrigin,
+        modifier = modifier,
+        enableGlass = enableGlass,
+        interactionEnabled = interactionEnabled,
+        staticBackdrop = staticBackdrop,
+        staticBackdropWindowSize = staticBackdropWindowSize,
+        externalScale = { 1f },
+        externalTranslationY = { 0f },
+        content = content,
+    )
 }
 
 @Composable

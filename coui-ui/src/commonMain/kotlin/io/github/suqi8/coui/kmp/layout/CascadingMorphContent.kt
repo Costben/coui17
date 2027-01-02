@@ -57,6 +57,7 @@ import io.github.suqi8.coui.kmp.basic.PopupLayoutPosition
 import io.github.suqi8.coui.kmp.basic.PopupListDivider
 import io.github.suqi8.coui.kmp.basic.couiGlassSurface
 import io.github.suqi8.coui.kmp.basic.couiTouchMotion
+import io.github.suqi8.coui.kmp.basic.popupEngineBlurRadiusPx
 import io.github.suqi8.coui.kmp.basic.popupGlassBlendColors
 import io.github.suqi8.coui.kmp.basic.popupMenuSpotLightParams
 import io.github.suqi8.coui.kmp.basic.rememberGlassHighlight
@@ -111,6 +112,8 @@ internal fun CascadingPrimaryContent(
         localTransformOrigin = transformOrigin,
         enableGlass = enableGlass,
         interactionEnabled = LocalPopupInteractionEnabled.current,
+        externalScale = primaryScale,
+        externalTranslationY = primaryTranslationY,
         // The submenu shrink wraps the whole card, enter transform and surface included.
         modifier = Modifier.graphicsLayer {
             val s = primaryScale()
@@ -321,6 +324,7 @@ internal fun CascadingSecondaryContent(
     val squircleEnabled = isSquircleEnabled()
     val isDark = COUITheme.colorScheme.background.luminance() < 0.5f
     val blurEnabled = isBlurEnabled()
+    val blurRadius = with(density) { popupEngineBlurRadiusPx().toDp().value }
     val backdrop = if (enableGlass && blurEnabled) LocalBackdrop.current else null
     val highlight = rememberGlassHighlight(GlassContainer.Panel, backdrop)
     val interactionEnabled = LocalPopupInteractionEnabled.current
@@ -351,11 +355,19 @@ internal fun CascadingSecondaryContent(
         )
     }
 
-    val secondaryGlassScaleCompensation: GraphicsLayerScope.() -> Unit = remember(groupScale) {
+    val secondaryGlassScaleCompensation: GraphicsLayerScope.() -> Unit = remember(
+        groupScale,
+        groupTranslation,
+        progress,
+        translateStartPx,
+    ) {
         {
             val s = groupScale()
             scaleX = s
             scaleY = s
+            val t = groupTranslation()
+            translationX = t.x
+            translationY = t.y + (1f - progress()) * translateStartPx
         }
     }
 
@@ -395,10 +407,12 @@ internal fun CascadingSecondaryContent(
                         shape = cardShape,
                         containerColor = surfaceColor,
                         fallback = Modifier.drawBehind { drawRect(surfaceColor) },
+                        blurRadius = blurRadius,
                         blendColors = popupGlassBlendColors(),
                         highlight = highlight,
                         // Same compensation as the primary panel: the group scale above must not
-                        // zoom the page sampled behind the card.
+                        // zoom the page sampled behind the card, and reading progress/translation
+                        // refreshes backdrop sampling while the submenu slides upward.
                         enclosingLayerBlock = secondaryGlassScaleCompensation,
                     ),
             ) {

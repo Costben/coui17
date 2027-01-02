@@ -16,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,12 +25,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -61,16 +65,28 @@ import io.github.suqi8.coui.kmp.basic.ListPopupLayoutInfo
 import io.github.suqi8.coui.kmp.basic.LocalPopupInteractionEnabled
 import io.github.suqi8.coui.kmp.basic.PopupCornerRadius
 import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
+import io.github.suqi8.coui.kmp.basic.PopupShadow
 import io.github.suqi8.coui.kmp.basic.popupGravityPath
 import io.github.suqi8.coui.kmp.basic.popupSurfaceColor
 import io.github.suqi8.coui.kmp.basic.rememberListPopupLayoutInfo
+import io.github.suqi8.coui.kmp.blur.Backdrop
+import io.github.suqi8.coui.kmp.blur.InternalCouiBlurApi
+import io.github.suqi8.coui.kmp.blur.LayerBackdrop
+import io.github.suqi8.coui.kmp.blur.LocalBackdrop
+import io.github.suqi8.coui.kmp.blur.isBlurEnabled
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
+import io.github.suqi8.coui.kmp.blur.rememberLayeredBackdrop
+import io.github.suqi8.coui.kmp.blur.unwrapLayerBackdrop
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.LocalDismissState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.sign
+import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerCompositingStrategy
 
 /** Corner radius of the cascading popup container, shared with [PopupCornerRadius] (28dp squircle). */
 internal val CascadingPopupCornerRadius = PopupCornerRadius
@@ -686,6 +702,7 @@ private val ProbeOnHeaderClick: () -> Unit = {}
 private val ProbeOnLeafSelected: (DropdownItem) -> Unit = {}
 private val ProbeHeaderTrailing: @Composable () -> Unit = {}
 
+@OptIn(InternalCouiBlurApi::class)
 @Suppress("LongParameterList")
 @Composable
 private fun CascadingMorphSubLayout(
@@ -741,6 +758,51 @@ private fun CascadingMorphSubLayout(
     val secondaryMinWidthOverride = activeExpanded?.let { secondaryMinWidth?.invoke(it) }
     val headerTrailing = activeExpanded?.let { secondaryHeaderTrailing?.invoke(it) }
 
+    // Record the primary menu's finished glass + shadow + dimmed rows into a tight-bounded
+    // offscreen LayerBackdrop so an expanded secondary menu blurs "page + primary menu" instead of
+    // seeing straight through the primary card. Offscreen rasterizes the primary card once into a
+    // GPU texture so Skiko does not replay its blur shader twice; when no submenu is open, zero
+    // consumers keep LayerBackdropNode in direct drawContent() passthrough with zero allocation.
+    val blurEnabled = isBlurEnabled()
+    val outerBackdrop = if (enableGlass && blurEnabled) LocalBackdrop.current else null
+    val primaryGraphicsLayer = if (outerBackdrop != null) {
+        rememberGraphicsLayer().also { layer ->
+            if (!layer.isReleased && layer.compositingStrategy != LayerCompositingStrategy.Offscreen) {
+                layer.compositingStrategy = LayerCompositingStrategy.Offscreen
+            }
+        }
+    } else {
+        null
+    }
+    val primaryLayer: LayerBackdrop? = if (outerBackdrop != null && primaryGraphicsLayer != null) {
+        val upstreamLayer = outerBackdrop.unwrapLayerBackdrop()
+        if (upstreamLayer != null) {
+            rememberLayerBackdrop(
+                upstream = upstreamLayer,
+                graphicsLayer = primaryGraphicsLayer,
+            )
+        } else {
+            rememberLayerBackdrop(
+                graphicsLayer = primaryGraphicsLayer,
+            )
+        }
+    } else {
+        null
+    }
+    val secondaryBackdrop: Backdrop? = if (outerBackdrop != null && primaryLayer != null) {
+        rememberLayeredBackdrop(
+            parent = outerBackdrop,
+            overlay = primaryLayer,
+        )
+    } else {
+        null
+    }
+    var primaryUpwardShiftPx by remember { mutableIntStateOf(0) }
+    val primaryTranslationY: () -> Float = remember(primaryShift, expandFraction) {
+        { primaryShift.y * expandFraction() }
+    }
+    val isCapturingPrimary = primaryLayer != null && activeExpanded != null
+
     SubcomposeLayout(modifier = modifier.fillMaxSize()) { constraints ->
         val resolvedMaxHeightPx = maxHeight?.roundToPx()?.coerceAtLeast(50.dp.roundToPx())
             ?: (windowBounds.height - popupMargin.top - popupMargin.bottom)
@@ -775,32 +837,71 @@ private fun CascadingMorphSubLayout(
         }
         val primaryPivotX = if (pivotAtRightEdge) 1f else 0f
 
+        // Tight bounding box around the primary card covering its exterior PopupShadow (~2.5 sigma
+        // tail past the offset silhouette) plus any upward shift when a tall submenu pushes it up.
+        val shadowBlurPadPx = ceil((PopupShadow.radius.toPx() * 1.5f + PopupShadow.spread.toPx()).coerceAtLeast(0f)).toInt()
+        val shadowOffsetXPx = ceil(abs(PopupShadow.offset.x.toPx())).toInt()
+        val shadowOffsetYPosPx = ceil(PopupShadow.offset.y.toPx().coerceAtLeast(0f)).toInt()
+        val shadowOffsetYNegPx = ceil((-PopupShadow.offset.y.toPx()).coerceAtLeast(0f)).toInt()
+        val activeUpwardShiftPx = if (activeExpanded != null) primaryUpwardShiftPx else 0
+        val capturePadLeftPx = if (primaryLayer != null) shadowBlurPadPx + shadowOffsetXPx else 0
+        val capturePadRightPx = if (primaryLayer != null) shadowBlurPadPx + shadowOffsetXPx else 0
+        val capturePadTopPx = if (primaryLayer != null) shadowBlurPadPx + shadowOffsetYNegPx + activeUpwardShiftPx else 0
+        val capturePadBottomPx = if (primaryLayer != null) shadowBlurPadPx + shadowOffsetYPosPx else 0
+
         val primaryPlaceables = subcompose(SLOT_PRIMARY) {
-            CascadingPrimaryContent(
-                entries = entries,
-                expandedPath = expandedPath,
-                onExpand = onExpand,
-                onLeafSelected = onLeafSelected,
-                onAnchorBounds = setAnchorBounds,
+            PrimaryBackdropCaptureContainer(
+                primaryLayer = primaryLayer,
+                isCapturing = isCapturingPrimary,
+                contentConstraints = primaryConstraints,
+                padLeftPx = capturePadLeftPx,
+                padTopPx = capturePadTopPx,
+                padRightPx = capturePadRightPx,
+                padBottomPx = capturePadBottomPx,
+                primaryScale = primaryScale,
+                primaryTranslationY = primaryTranslationY,
+                primaryAlpha = primaryAlpha,
                 enterFraction = enterFraction,
                 enterAlpha = enterAlpha,
-                pathProgress = enterPath,
-                gravityPath = gravityPath,
-                popupLayoutPosition = layoutInfo.popupLayoutPosition,
-                transformOrigin = layoutInfo.localTransformOrigin,
-                shrinkTransformOrigin = TransformOrigin(primaryPivotX, 0f),
-                minWidth = minWidth,
-                dropdownColors = dropdownColors,
-                primaryScale = primaryScale,
-                primaryAlpha = primaryAlpha,
-                primaryTranslationY = { primaryShift.y * expandFraction() },
-                onCollapseSecondary = onCollapseSecondary,
-                enableGlass = enableGlass,
-            )
-        }.map { it.measure(primaryConstraints) }
+                enterPath = enterPath,
+                entries = entries,
+            ) {
+                CascadingPrimaryContent(
+                    entries = entries,
+                    expandedPath = expandedPath,
+                    onExpand = onExpand,
+                    onLeafSelected = onLeafSelected,
+                    onAnchorBounds = setAnchorBounds,
+                    enterFraction = enterFraction,
+                    enterAlpha = enterAlpha,
+                    pathProgress = enterPath,
+                    gravityPath = gravityPath,
+                    popupLayoutPosition = layoutInfo.popupLayoutPosition,
+                    transformOrigin = layoutInfo.localTransformOrigin,
+                    shrinkTransformOrigin = TransformOrigin(primaryPivotX, 0f),
+                    minWidth = minWidth,
+                    dropdownColors = dropdownColors,
+                    primaryScale = primaryScale,
+                    primaryAlpha = primaryAlpha,
+                    primaryTranslationY = primaryTranslationY,
+                    onCollapseSecondary = onCollapseSecondary,
+                    enableGlass = enableGlass,
+                )
+            }
+        }.map { it.measure(Constraints()) }
 
-        val primaryWidth = primaryPlaceables.maxOfOrZero { it.width }
-        val primaryHeight = primaryPlaceables.sumOfOrZero { it.height }
+        val rawPrimaryWidth = primaryPlaceables.maxOfOrZero { it.width }
+        val rawPrimaryHeight = primaryPlaceables.sumOfOrZero { it.height }
+        val primaryWidth = if (rawPrimaryWidth > 0) {
+            (rawPrimaryWidth - capturePadLeftPx - capturePadRightPx).coerceAtLeast(0)
+        } else {
+            0
+        }
+        val primaryHeight = if (rawPrimaryHeight > 0) {
+            (rawPrimaryHeight - capturePadTopPx - capturePadBottomPx).coerceAtLeast(0)
+        } else {
+            0
+        }
         val primaryMeasuredSize = IntSize(primaryWidth, primaryHeight)
         onPrimarySizeChange(primaryMeasuredSize)
 
@@ -886,6 +987,10 @@ private fun CascadingMorphSubLayout(
                     } else {
                         0f
                     }
+                    val neededUpwardShiftPx = ceil(maxOf(0f, -primaryShift.y)).toInt()
+                    if (primaryUpwardShiftPx != neededUpwardShiftPx) {
+                        primaryUpwardShiftPx = neededUpwardShiftPx
+                    }
                     val secondaryConstraints = Constraints.fixed(secondaryRect.width, secondaryRect.height)
                     // COUI's main-menu enter/exit scales and fades `mRootView`, the parent of both
                     // cards, so a submenu that is open when the popup closes leaves with the main
@@ -913,31 +1018,38 @@ private fun CascadingMorphSubLayout(
                         )
                     }
                     val placeables = subcompose(SLOT_SECONDARY) {
-                        CascadingSecondaryContent(
-                            triggerItem = activeExpanded,
-                            size = secondarySize,
-                            anchorTopInWindow = anchorRect.top,
-                            anchorHeightPx = anchorRect.height,
-                            primaryBottomInWindow = primaryRect.bottom,
-                            secondaryTopInWindow = secondaryRect.top,
-                            progress = expandFraction,
-                            groupScale = enterFraction,
-                            groupTranslation = groupTranslation,
-                            groupAlpha = enterAlpha,
-                            onCollapseSecondary = onCollapseSecondary,
-                            onLeafSelected = onLeafSelected,
-                            dropdownColors = dropdownColors,
-                            surfaceColor = surfaceColor,
-                            enableGlass = enableGlass,
-                            minWidth = secondaryMinWidthOverride,
-                            headerTrailing = headerTrailing,
-                        )
+                        CompositionLocalProvider(
+                            LocalBackdrop provides (secondaryBackdrop ?: LocalBackdrop.current),
+                        ) {
+                            CascadingSecondaryContent(
+                                triggerItem = activeExpanded,
+                                size = secondarySize,
+                                anchorTopInWindow = anchorRect.top,
+                                anchorHeightPx = anchorRect.height,
+                                primaryBottomInWindow = primaryRect.bottom,
+                                secondaryTopInWindow = secondaryRect.top,
+                                progress = expandFraction,
+                                groupScale = enterFraction,
+                                groupTranslation = groupTranslation,
+                                groupAlpha = enterAlpha,
+                                onCollapseSecondary = onCollapseSecondary,
+                                onLeafSelected = onLeafSelected,
+                                dropdownColors = dropdownColors,
+                                surfaceColor = surfaceColor,
+                                enableGlass = enableGlass,
+                                minWidth = secondaryMinWidthOverride,
+                                headerTrailing = headerTrailing,
+                            )
+                        }
                     }.map { it.measure(secondaryConstraints) }
                     SecondaryLayout(placeables, secondaryRect)
                 } else {
                     null
                 }
             } else {
+                if (primaryUpwardShiftPx != 0) {
+                    primaryUpwardShiftPx = 0
+                }
                 null
             }
 
@@ -945,9 +1057,10 @@ private fun CascadingMorphSubLayout(
         layout(constraints.maxWidth, constraints.maxHeight) {
             val primaryDxLocal = primaryOffsetWindow.x - host.x
             val primaryDyLocal = primaryOffsetWindow.y - host.y
-            var py = primaryDyLocal
+            val primaryPlaceX = primaryDxLocal - capturePadLeftPx
+            var py = primaryDyLocal - capturePadTopPx
             primaryPlaceables.forEach { placeable ->
-                placeable.place(primaryDxLocal, py)
+                placeable.place(primaryPlaceX, py)
                 py += placeable.height
             }
             // Reported in the dismiss layer's local coordinates so it can tell a tap on the popup
@@ -1185,6 +1298,85 @@ internal fun computeSecondaryRect(
         right = left + secondarySize.width,
         bottom = top + secondarySize.height,
     )
+}
+
+/**
+ * Tight-bounded container that hosts [Modifier.layerBackdrop] outside [CascadingPrimaryContent]'s
+ * shrink/shift `graphicsLayer` in unscaled 1:1 window coordinates.
+ *
+ * The padded bounds cover the primary card's exterior [PopupShadow] plus any upward shift so the
+ * recorded offscreen texture never clips the shifted card or its drop shadow while avoiding a
+ * full-screen offscreen buffer on tablets.
+ */
+@Suppress("LongParameterList")
+@Composable
+private fun PrimaryBackdropCaptureContainer(
+    primaryLayer: LayerBackdrop?,
+    isCapturing: Boolean,
+    contentConstraints: Constraints,
+    padLeftPx: Int,
+    padTopPx: Int,
+    padRightPx: Int,
+    padBottomPx: Int,
+    primaryScale: () -> Float,
+    primaryTranslationY: () -> Float,
+    primaryAlpha: () -> Float,
+    enterFraction: () -> Float,
+    enterAlpha: () -> Float,
+    enterPath: () -> Float,
+    entries: List<DropdownEntry>,
+    content: @Composable () -> Unit,
+) {
+    val captureModifier = if (primaryLayer != null) {
+        Modifier
+            .layerBackdrop(primaryLayer)
+            .drawBehind {
+                if (isCapturing) {
+                    // Subscribe this node's draw pass to the primary card's animated layer states
+                    // so Skiko re-records primaryLayer.graphicsLayer on every animation frame
+                    // (child graphicsLayer mutations alone do not invalidate an ancestor SkPicture).
+                    primaryScale()
+                    primaryTranslationY()
+                    primaryAlpha()
+                    enterFraction()
+                    enterAlpha()
+                    enterPath()
+                    entries.size
+                }
+            }
+    } else {
+        Modifier
+    }
+    Layout(
+        content = content,
+        modifier = captureModifier,
+    ) { measurables, _ ->
+        val placeables = measurables.map { it.measure(contentConstraints) }
+        val contentWidth = placeables.maxOfOrZero { it.width }
+        val contentHeight = placeables.sumOfOrZero { it.height }
+        if (contentWidth <= 0 || contentHeight <= 0) {
+            layout(0, 0) {}
+        } else if (primaryLayer == null) {
+            layout(contentWidth, contentHeight) {
+                var y = 0
+                placeables.forEach { placeable ->
+                    placeable.place(0, y)
+                    y += placeable.height
+                }
+            }
+        } else {
+            layout(
+                width = contentWidth + padLeftPx + padRightPx,
+                height = contentHeight + padTopPx + padBottomPx,
+            ) {
+                var y = padTopPx
+                placeables.forEach { placeable ->
+                    placeable.place(padLeftPx, y)
+                    y += placeable.height
+                }
+            }
+        }
+    }
 }
 
 private inline fun <T> List<T>.maxOfOrZero(selector: (T) -> Int): Int = if (isEmpty()) 0 else maxOf(selector)
